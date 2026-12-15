@@ -1,22 +1,23 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { centre, nodes, connections, catalogues, type BibleNode, type Connection } from "../lib/data";
+import { centre, catalogues } from "../lib/data";
 
 // The board: passages as nodes in 3D space, red thread pathways between them.
 // Only the neighbourhood renders, never the whole Bible at once,
 // so it stays light on a small tablet. Drag to turn the board, tap a page.
 
-interface Placed { node: BibleNode; x: number; y: number; z: number; }
+interface Placed { id: string; label: string; x: number; y: number; z: number; centre?: boolean; }
+interface ChapterLink { book: string; chapter: number; votes: number; fromVerse: number; toVerse: number; bestVotes: number; }
 
-function place(): Placed[] {
-  const others = nodes.filter((n) => n.id !== centre.id);
-  const placed: Placed[] = [{ node: centre, x: 0, y: 0, z: 0 }];
-  others.forEach((node, i) => {
-    const angle = (i / others.length) * Math.PI * 2;
+function place(centreLabel: string, links: ChapterLink[], nameOf: (code: string) => string): Placed[] {
+  const placed: Placed[] = [{ id: "centre", label: centreLabel, x: 0, y: 0, z: 0, centre: true }];
+  links.forEach((link, i) => {
+    const angle = (i / Math.max(links.length, 1)) * Math.PI * 2;
     const ring = 1 + (i % 2) * 0.45;
     placed.push({
-      node,
+      id: `${link.book}.${link.chapter}`,
+      label: `${nameOf(link.book)} ${link.chapter}`,
       x: Math.cos(angle) * ring,
       y: Math.sin(angle) * ring * 0.72,
       z: Math.sin(angle * 2) * 0.55,
@@ -27,7 +28,8 @@ function place(): Placed[] {
 
 export default function Home() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [open, setOpen] = useState<{ node: BibleNode; link?: Connection } | null>(null);
+  const [open, setOpen] = useState<{ title: string; ref: string; text: string; link?: ChapterLink } | null>(null);
+  const [links, setLinks] = useState<ChapterLink[]>([]);
   const [catalogue, setCatalogue] = useState<string | null>(null);
   const [books, setBooks] = useState<{ code: string; name: string; chapters: number }[]>([]);
   const [bookCode, setBookCode] = useState("JHN");
@@ -46,6 +48,14 @@ export default function Home() {
       setVerses(d.chapters[String(chapter)] ?? []);
     }).catch(() => setVerses([]));
   }, [bookCode, chapter]);
+  useEffect(() => {
+    fetch(`/data/connections/${bookCode}.json`).then((r) => r.json()).then((d) => {
+      const list: ChapterLink[] = (d[String(chapter)] ?? [])
+        .filter((l: ChapterLink) => !(l.book === bookCode && l.chapter === chapter))
+        .slice(0, 10);
+      setLinks(list);
+    }).catch(() => setLinks([]));
+  }, [bookCode, chapter]);
   const state = useRef({ rotY: 0.4, rotX: 0.25, dragging: false, lastX: 0, lastY: 0, moved: 0, hits: [] as { id: string; x: number; y: number; r: number }[] });
 
   useEffect(() => {
@@ -53,7 +63,8 @@ export default function Home() {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const placed = place();
+    const nameOf = (code: string) => books.find((b) => b.code === code)?.name ?? code;
+    const placed = place(`${bookName} ${chapter}`, links, nameOf);
     let raf = 0;
 
     const draw = () => {
@@ -74,20 +85,21 @@ export default function Home() {
         const persp = 3.2 / (3.2 + z2);
         return { x: w / 2 + x1 * scale * persp, y: h / 2 + y1 * scale * persp, z: z2, persp };
       };
-      const pts = new Map(placed.map((p) => [p.node.id, project(p)]));
+      const pts = new Map(placed.map((p) => [p.id, project(p)]));
       // pathways
       ctx.lineWidth = 1.4;
-      for (const c of connections) {
-        const a = pts.get(c.from)!, b = pts.get(c.to)!;
+      for (const link of links) {
+        const a = pts.get("centre")!, b = pts.get(`${link.book}.${link.chapter}`)!;
+        if (!b) continue;
         ctx.strokeStyle = "rgba(192,57,43,0.75)";
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       }
       // pages, far to near
-      const sorted = [...placed].sort((a, b) => pts.get(b.node.id)!.z - pts.get(a.node.id)!.z);
+      const sorted = [...placed].sort((a, b) => pts.get(b.id)!.z - pts.get(a.id)!.z);
       state.current.hits = [];
       for (const p of sorted) {
-        const pt = pts.get(p.node.id)!;
-        const isCentre = p.node.id === centre.id;
+        const pt = pts.get(p.id)!;
+        const isCentre = !!p.centre;
         const pw = (isCentre ? 92 : 68) * pt.persp;
         const ph = pw * 1.28;
         ctx.fillStyle = isCentre ? "#f5eedd" : "#e9dfc8";
@@ -101,16 +113,16 @@ export default function Home() {
         ctx.fillStyle = "#1c1a14";
         ctx.font = `${Math.max(10, 11 * pt.persp)}px ui-monospace, monospace`;
         ctx.textAlign = "center";
-        const words = p.node.ref.split(" ");
+        const words = p.label.split(" ");
         words.forEach((word, i) => ctx.fillText(word, pt.x, pt.y - 4 + i * 13 * pt.persp));
-        state.current.hits.push({ id: p.node.id, x: pt.x, y: pt.y, r: pw * 0.62 });
+        state.current.hits.push({ id: p.id, x: pt.x, y: pt.y, r: pw * 0.62 });
       }
       if (!state.current.dragging) state.current.rotY += 0.0016;
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [links, bookName, chapter, books]);
 
   const onDown = (e: React.PointerEvent) => {
     state.current.dragging = true; state.current.moved = 0;
@@ -131,10 +143,19 @@ export default function Home() {
     const rect = canvasRef.current!.getBoundingClientRect();
     const x = e.clientX - rect.left, y = e.clientY - rect.top;
     const hit = [...s.hits].reverse().find((hit) => Math.hypot(hit.x - x, hit.y - y) < hit.r);
-    if (!hit || hit.id === centre.id) return;
-    const node = nodes.find((n) => n.id === hit.id)!;
-    const link = connections.find((c) => c.to === hit.id);
-    setOpen({ node, link });
+    if (!hit || hit.id === "centre") return;
+    const link = links.find((l) => `${l.book}.${l.chapter}` === hit.id);
+    if (!link) return;
+    const targetName = books.find((b) => b.code === link.book)?.name ?? link.book;
+    fetch(`/data/bsb/${link.book}.json`).then((r) => r.json()).then((d) => {
+      const verse = (d.chapters[String(link.chapter)] ?? []).find((v: { v: number }) => v.v === link.toVerse);
+      setOpen({
+        title: `${targetName} ${link.chapter}`,
+        ref: `${targetName} ${link.chapter}:${link.toVerse} · Berean Standard Bible`,
+        text: verse?.text ?? "",
+        link,
+      });
+    }).catch(() => {});
   };
 
   const active = catalogues.find((c) => c.id === catalogue);
@@ -186,9 +207,9 @@ export default function Home() {
           <div className="lens">
             <b>THE LENS</b>
             <br />
-            Connections count when the same words, phrase or named subject appear in both
-            passages. Every pathway on the board states its type and its evidence.
-            Nothing here tells you what it means.
+            The board shows this chapter's strongest pathways from OpenBible.info
+            cross-references, weighted by reader votes. Every pathway states its
+            evidence. Nothing here tells you what it means.
           </div>
         </section>
 
@@ -207,18 +228,26 @@ export default function Home() {
       {open && (
         <div className="transmission-backdrop" onClick={() => setOpen(null)}>
           <div className="transmission" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-            <div className="signal-line">▸ Transmission received · {open.link?.type ?? "connection"}</div>
-            <h3>{open.node.title}</h3>
-            <div className="t-ref">{open.node.ref} · Berean Standard Bible</div>
-            <p className="t-text">{open.node.text}</p>
+            <div className="signal-line">▸ Transmission received · pathway</div>
+            <h3>{open.title}</h3>
+            <div className="t-ref">{open.ref}</div>
+            <p className="t-text">{open.text}</p>
             {open.link && (
               <div className="evidence">
                 <b>WHY THIS IS CONNECTED</b>
-                <br />{open.link.evidence}
+                <br />{bookName} {chapter}:{open.link.fromVerse} and {open.title}:{open.link.toVerse} are
+                linked by {open.link.bestVotes} reader votes; this chapter pair carries {open.link.votes} in total.
                 <br /><br />
                 <b>THE LENS</b>
-                <br />{open.link.lens}
+                <br />Pathways from OpenBible.info cross-references (CC BY), drawn largely from the
+                Treasury of Scripture Knowledge. Votes show how many readers judged the verses belong
+                together. Shown, not interpreted.
               </div>
+            )}
+            {open.link && (
+              <button className="close" onClick={() => {
+                setBookCode(open.link!.book); setChapter(open.link!.chapter); setOpen(null);
+              }}>Read this chapter</button>
             )}
             <button className="close" onClick={() => setOpen(null)}>Close transmission</button>
           </div>
