@@ -34,6 +34,7 @@ export default function Home() {
   const [links, setLinks] = useState<ChapterLink[]>([]);
   const [catalogue, setCatalogue] = useState<string | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
+  const [columns, setColumns] = useState<string[]>(["quotations"]);
   const [books, setBooks] = useState<{ code: string; name: string; chapters: number }[]>([]);
   const [bookCode, setBookCode] = useState("GEN");
   const [chapter, setChapter] = useState(1);
@@ -192,6 +193,10 @@ export default function Home() {
       </header>
 
       <nav className="access" aria-label="Access menu">
+        <button aria-pressed={columns.includes("quotations")}
+          onClick={() => setColumns(columns.includes("quotations") ? columns.filter((c) => c !== "quotations") : [...columns, "quotations"])}>
+          🔗 Quotations
+        </button>
         {catalogues.map((c) => (
           <button key={c.id} aria-pressed={catalogue === c.id}
             onClick={() => setCatalogue(catalogue === c.id ? null : c.id)}>
