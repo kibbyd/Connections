@@ -215,3 +215,10 @@ main { grid-template-columns: minmax(0, 46rem); }
 .transmission { position: relative; }
 .modal-x { position: absolute; top: 10px; right: 14px; background: none; border: none; font-size: 1.8rem; line-height: 1; cursor: pointer; color: inherit; opacity: .75; padding: 4px 8px; }
 .modal-x:hover { opacity: 1; }
+.interlinear { width: min(960px, 96vw); }
+.inter-table { table-layout: fixed; }
+.inter-table th:nth-child(1){width:20%} .inter-table th:nth-child(2){width:18%}
+.inter-table th:nth-child(3){width:18%} .inter-table th:nth-child(4){width:18%}
+.inter-table th:nth-child(5){width:13%} .inter-table th:nth-child(6){width:13%}
+.inter-table td { overflow-wrap: anywhere; }
+.inter-table .inter-original { white-space: normal; }
