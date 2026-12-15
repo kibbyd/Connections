@@ -266,3 +266,13 @@ main { grid-template-columns: minmax(0, 46rem); }
 .occ-book-name { font-weight: 700; margin-bottom: 5px; }
 .occ-refs { display: flex; flex-wrap: wrap; gap: 6px; }
 .occ-refs .occ-ref { padding: 4px 10px; font-variant-numeric: tabular-nums; }
+
+.cat-button { border: 1px solid rgba(138,125,92,.6); background: none; border-radius: 999px; padding: 6px 14px; cursor: pointer; color: inherit; }
+.cat-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+.cat-tab { border: 1px solid rgba(138,125,92,.6); background: none; border-radius: 999px; padding: 6px 14px; cursor: pointer; color: inherit; }
+.cat-current { background: rgba(242,212,146,.55); font-weight: 700; }
+.cat-rule { font-style: italic; opacity: .85; }
+.cat-entry { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid rgba(138,125,92,.25); }
+.cat-name { font-weight: 700; }
+.cat-detail { opacity: .75; }
+.cat-refs { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
