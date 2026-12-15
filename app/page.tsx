@@ -302,6 +302,7 @@ export default function Home() {
         <div className="transmission-backdrop" onClick={() => setInterVerse(null)}>
           <div className="transmission interlinear" role="dialog" aria-modal="true" aria-label={`Interlinear ${bookName} ${chapter}:${interVerse}`} onClick={(e) => e.stopPropagation()}>
             <button className="modal-x" aria-label="Close interlinear" onClick={() => setInterVerse(null)}>×</button>
+            <button className="modal-x" aria-label="Close transmission" onClick={() => setOpen(null)}>×</button>
             <div className="signal-line">▸ Interlinear</div>
             <h3>{bookName} {chapter}:{interVerse}</h3>
             <p className="t-text">{interlinear[String(chapter)][String(interVerse)].map((w) => w.english).join(" ")}</p>
@@ -344,7 +345,7 @@ export default function Home() {
                 <div className="occ-nav">
                   <button className="occ-btn" disabled={tagIndex === 0} onClick={() => setTagIndex(tagIndex - 1)}>◀ Previous</button>
                   <button className="occ-btn" onClick={() => setOpenTag(null)}>Back to {tagOrigin}</button>
-                  <button className="occ-btn" onClick={() => { setBookCode(ref[0]); setChapter(ref[1]); setOpenTag(null); }}>Read chapter</button>
+                  <button className="occ-btn" onClick={() => { setBookCode(ref[0]); setChapter(ref[1]); setOpenTag(null); }}>Chapter</button>
                   <button className="occ-btn" disabled={tagIndex >= openTag.refs.length - 1} onClick={() => setTagIndex(tagIndex + 1)}>Next ▶</button>
                 </div>
               </div>) : null; })()}
@@ -366,7 +367,7 @@ export default function Home() {
                 <div className="occ-nav">
                   <button className="occ-btn" disabled={occIndex === 0} onClick={() => setOccIndex(occIndex - 1)}>◀ Previous</button>
                   <button className="occ-btn" onClick={() => setOccStrong(null)}>Back to {occOrigin}</button>
-                  <button className="occ-btn" onClick={() => { setBookCode(ref[0]); setChapter(ref[1]); setOccStrong(null); setInterVerse(null); }}>Read chapter</button>
+                  <button className="occ-btn" onClick={() => { setBookCode(ref[0]); setChapter(ref[1]); setOccStrong(null); setInterVerse(null); }}>Chapter</button>
                   <button className="occ-btn" disabled={occIndex >= list.length - 1} onClick={() => setOccIndex(occIndex + 1)}>Next ▶</button>
                 </div>
                 <div className="occ-guide">
@@ -421,9 +422,8 @@ export default function Home() {
             {open.link && (
               <button className="close" onClick={() => {
                 setBookCode(open.link!.book); setChapter(open.link!.chapter); setOpen(null); setMapOpen(false);
-              }}>Read this chapter</button>
+              }}>Chapter</button>
             )}
-            <button className="close" onClick={() => setOpen(null)}>Close transmission</button>
           </div>
         </div>
       )}
