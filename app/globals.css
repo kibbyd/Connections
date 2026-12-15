@@ -144,3 +144,8 @@ footer { padding: 0.9rem 1.2rem; border-top: 1px solid var(--line); color: var(-
   .transmission .close { display: block; width: 100%; }
   .transmission .close + .close { margin-left: 0; margin-top: 0.8rem; }
 }
+.type-badge {
+  display: inline-block; margin-left: 0.9rem; padding: 0.22rem 0.7rem;
+  background: #f2d492; color: #5c3d05; border: 1px solid #c9a24b; border-radius: 999px;
+  font-size: 0.72rem; letter-spacing: 0.22em; vertical-align: middle;
+}

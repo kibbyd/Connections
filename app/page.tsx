@@ -7,8 +7,9 @@ import { centre, catalogues } from "../lib/data";
 // Only the neighbourhood renders, never the whole Bible at once,
 // so it stays light on a small tablet. Drag to turn the board, tap a page.
 
-interface Placed { id: string; label: string; x: number; y: number; z: number; centre?: boolean; }
-interface ChapterLink { book: string; chapter: number; fromVerse: number; toVerse: number; kind?: string; pairs?: [number, number][]; }
+interface Placed { id: string; label: string; x: number; y: number; z: number; centre?: boolean; type?: string; }
+const TYPE_COLOURS: Record<string, string> = { QUOTE: "#f2d492", FULFILMENT: "#b7d7c5", REFERENCE: "#c9cbe8", PERSON: "#e8c9c9", PLACE: "#c9dde8" };
+interface ChapterLink { book: string; chapter: number; fromVerse: number; toVerse: number; kind?: string; type?: string; pairs?: [number, number][]; }
 
 function place(centreLabel: string, links: ChapterLink[], nameOf: (code: string) => string): Placed[] {
   const placed: Placed[] = [{ id: "centre", label: centreLabel, x: 0, y: 0, z: 0, centre: true }];
@@ -21,6 +22,7 @@ function place(centreLabel: string, links: ChapterLink[], nameOf: (code: string)
       x: Math.cos(angle) * ring,
       y: Math.sin(angle) * ring * 0.72,
       z: Math.sin(angle * 2) * 0.55,
+      type: link.type ?? "QUOTE",
     });
   });
   return placed;
@@ -109,7 +111,7 @@ export default function Home() {
         const isCentre = !!p.centre;
         const pw = (isCentre ? 92 : 68) * pt.persp;
         const ph = pw * 1.28;
-        ctx.fillStyle = isCentre ? "#f5eedd" : "#e9dfc8";
+        ctx.fillStyle = isCentre ? "#f5eedd" : (TYPE_COLOURS[p.type ?? "QUOTE"] ?? "#e9dfc8");
         ctx.strokeStyle = isCentre ? "#6fd3e7" : "#8a7d5c";
         ctx.lineWidth = isCentre ? 2 : 1;
         ctx.beginPath();
@@ -124,6 +126,11 @@ export default function Home() {
         ctx.font = `${Math.max(8, size)}px ui-monospace, monospace`;
         ctx.textAlign = "center";
         words.forEach((word, i) => ctx.fillText(word, pt.x, pt.y - 4 + i * 13 * pt.persp));
+        if (!isCentre && p.type) {
+          ctx.fillStyle = "#8a2f23";
+          ctx.font = `bold ${Math.max(7, 8 * pt.persp)}px ui-monospace, monospace`;
+          ctx.fillText(p.type, pt.x, pt.y - 4 + words.length * 13 * pt.persp + 4);
+        }
         state.current.hits.push({ id: p.id, x: pt.x, y: pt.y, r: pw * 0.62 });
       }
       if (!state.current.dragging) state.current.rotY += 0.0016;
@@ -239,7 +246,7 @@ export default function Home() {
       {open && (
         <div className="transmission-backdrop" onClick={() => setOpen(null)}>
           <div className="transmission" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-            <div className="signal-line">▸ Transmission received · pathway</div>
+            <div className="signal-line">▸ Transmission received{open.link?.type ? <span className="type-badge">{open.link.type}</span> : null}</div>
             <h3>{open.title}</h3>
             <div className="t-verse">
               <div className="t-ref">{open.sourceRef}</div>
