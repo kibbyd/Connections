@@ -44,11 +44,15 @@ export default function Home() {
   const [chapterCount, setChapterCount] = useState(50);
   const [interlinear, setInterlinear] = useState<Record<string, Record<string, InterWord[]>>>({});
   const [interVerse, setInterVerse] = useState<number | null>(null);
+  const [strongs, setStrongs] = useState<Record<string, { definition: string; kjv: string }>>({});
 
   useEffect(() => {
     fetch("/data/bsb/index.json").then((r) => r.json()).then((d) => setBooks(d.books)).catch(() => {});
   }, []);
   useEffect(() => { setOpen(null); setInterVerse(null); }, [bookCode, chapter]);
+  useEffect(() => {
+    fetch("/data/strongs.json").then((r) => r.json()).then(setStrongs).catch(() => {});
+  }, []);
   useEffect(() => {
     fetch(`/data/interlinear/${bookCode}.json`).then((r) => (r.ok ? r.json() : {})).then(setInterlinear).catch(() => setInterlinear({}));
   }, [bookCode]);
@@ -276,6 +280,12 @@ export default function Home() {
                     {(w.strongs || w.pos) && <span>{[w.strongs, w.pos].filter(Boolean).join(" · ")}</span>}
                     {w.morphology && <span className="inter-meta">{w.morphology}</span>}
                   </div>
+                  {w.strongs && strongs[w.strongs] && (
+                    <div className="inter-definition">
+                      <strong>{w.strongs}</strong> {strongs[w.strongs].definition}
+                      {strongs[w.strongs].kjv && <div className="inter-kjv">KJV: {strongs[w.strongs].kjv}</div>}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

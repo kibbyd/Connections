@@ -229,3 +229,6 @@ main { grid-template-columns: minmax(0, 46rem); }
 .inter-card-top .inter-english { font-weight: 700; font-size: 1.05rem; }
 .inter-card-top .inter-original { font-size: 1.4rem; }
 .inter-card-lines { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 6px; opacity: .9; }
+
+.inter-definition { margin-top: 8px; line-height: 1.45; }
+.inter-kjv { opacity: .75; margin-top: 2px; }
