@@ -345,6 +345,7 @@ export default function Home() {
                 <div className="occ-nav">
                   <button className="occ-btn" disabled={tagIndex === 0} onClick={() => setTagIndex(tagIndex - 1)}>◀ Previous</button>
                   <button className="occ-btn" onClick={() => setOpenTag(null)}>Back to {tagOrigin}</button>
+                  <button className="occ-btn" onClick={() => { setBookCode(ref[0]); setChapter(ref[1]); setOpenTag(null); }}>Read chapter</button>
                   <button className="occ-btn" disabled={tagIndex >= openTag.refs.length - 1} onClick={() => setTagIndex(tagIndex + 1)}>Next ▶</button>
                 </div>
               </div>) : null; })()}
@@ -366,6 +367,7 @@ export default function Home() {
                 <div className="occ-nav">
                   <button className="occ-btn" disabled={occIndex === 0} onClick={() => setOccIndex(occIndex - 1)}>◀ Previous</button>
                   <button className="occ-btn" onClick={() => setOccStrong(null)}>Back to {occOrigin}</button>
+                  <button className="occ-btn" onClick={() => { setBookCode(ref[0]); setChapter(ref[1]); setOccStrong(null); setInterVerse(null); }}>Read chapter</button>
                   <button className="occ-btn" disabled={occIndex >= list.length - 1} onClick={() => setOccIndex(occIndex + 1)}>Next ▶</button>
                 </div>
                 <div className="occ-guide">
