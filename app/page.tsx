@@ -259,6 +259,7 @@ export default function Home() {
       {interVerse !== null && interlinear[String(chapter)]?.[String(interVerse)] && (
         <div className="transmission-backdrop" onClick={() => setInterVerse(null)}>
           <div className="transmission interlinear" role="dialog" aria-modal="true" aria-label={`Interlinear ${bookName} ${chapter}:${interVerse}`} onClick={(e) => e.stopPropagation()}>
+            <button className="modal-x" aria-label="Close interlinear" onClick={() => setInterVerse(null)}>×</button>
             <div className="signal-line">▸ Interlinear</div>
             <h3>{bookName} {chapter}:{interVerse}</h3>
             <p className="t-text">{interlinear[String(chapter)][String(interVerse)].map((w) => w.english).join(" ")}</p>
@@ -276,7 +277,7 @@ export default function Home() {
                 </tr>
               ))}
               </tbody></table></div>
-            <button className="close" onClick={() => setInterVerse(null)}>Close interlinear</button>
+            
           </div>
         </div>
       )}
