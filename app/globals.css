@@ -196,8 +196,8 @@ main { grid-template-columns: minmax(0, 46rem); }
 .column-link .type-badge { margin-left: 0; flex: 0 0 auto; }
 @media (max-width: 899px) { .column { border-left: none; border-top: 1px solid var(--line); position: static; max-height: none; } }
 .interlinear { max-width: min(880px, 94vw); max-height: 88vh; overflow-y: auto; }
-.inter-grid { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
-.inter-word { border: 1px solid rgba(138,125,92,.45); border-radius: 8px; padding: 10px 12px; min-width: 110px; flex: 1 1 110px; }
+.inter-grid { display: flex; flex-direction: column; gap: 0; margin: 16px 0; }
+.inter-word { border-bottom: 1px solid rgba(138,125,92,.35); padding: 12px 4px; display: grid; grid-template-columns: 1fr auto; column-gap: 16px; align-items: baseline; } .inter-word .inter-english { font-size: 1.05rem; } .inter-word .inter-original { text-align: right; } .inter-word .inter-translit, .inter-word .inter-root, .inter-word .inter-meta { grid-column: 1 / -1; }
 .inter-english { font-weight: 700; }
 .inter-original { font-size: 1.35rem; margin: 4px 0; }
 .inter-translit { font-style: italic; opacity: .85; }
