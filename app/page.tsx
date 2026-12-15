@@ -48,6 +48,10 @@ export default function Home() {
   const [strongs, setStrongs] = useState<Record<string, { definition: string; kjv: string }>>({});
   const [occurrences, setOccurrences] = useState<Record<string, [string, number, number][]>>({});
   const [occStrong, setOccStrong] = useState<string | null>(null);
+  const [occIndex, setOccIndex] = useState(0);
+  const [occOrigin, setOccOrigin] = useState<string>("");
+  const [occText, setOccText] = useState<string>("");
+  const bookCache = useRef<Record<string, any>>({});
 
   useEffect(() => {
     fetch("/data/bsb/index.json").then((r) => r.json()).then((d) => setBooks(d.books)).catch(() => {});
@@ -83,6 +87,15 @@ export default function Home() {
       setLinks(list);
     }).catch(() => setLinks([]));
   }, [bookCode, chapter]);
+  useEffect(() => {
+    if (!occStrong) return;
+    const ref = (occurrences[occStrong] ?? [])[occIndex];
+    if (!ref) return;
+    const [code, ch, v] = ref;
+    const show = (d: any) => setOccText((d.chapters[String(ch)] ?? []).find((x: { v: number }) => x.v === v)?.text ?? "");
+    if (bookCache.current[code]) show(bookCache.current[code]);
+    else fetch(`/data/bsb/${code}.json`).then((r) => r.json()).then((d) => { bookCache.current[code] = d; show(d); }).catch(() => setOccText(""));
+  }, [occStrong, occIndex, occurrences]);
   const state = useRef({ rotY: 0.4, rotX: 0.25, dragging: false, hover: false, lastX: 0, lastY: 0, moved: 0, hits: [] as { id: string; x: number; y: number; r: number }[] });
 
   useEffect(() => {
@@ -288,7 +301,7 @@ export default function Home() {
                   </div>
                   {w.strongs && strongs[w.strongs] && (
                     <div className="inter-definition">
-                      <button className="strong-link" onClick={() => setOccStrong(w.strongs)}>{w.strongs} · {(occurrences[w.strongs] ?? []).length} verses</button> {strongs[w.strongs].definition}
+                      <button className="strong-link" onClick={() => { setOccStrong(w.strongs); setOccOrigin(`${bookName} ${chapter}:${interVerse}`); const list = occurrences[w.strongs] ?? []; const at = list.findIndex(([c, ch, v]) => c === bookCode && ch === chapter && v === interVerse); setOccIndex(at >= 0 ? at : 0); }}>{w.strongs} · {(occurrences[w.strongs] ?? []).length} verses</button> {strongs[w.strongs].definition}
                       {strongs[w.strongs].kjv && <div className="inter-kjv">KJV: {strongs[w.strongs].kjv}</div>}
                     </div>
                   )}
@@ -306,14 +319,23 @@ export default function Home() {
             <div className="signal-line">▸ {occStrong}</div>
             <h3>{(occurrences[occStrong] ?? []).length} verses</h3>
             {strongs[occStrong] && <p className="t-text">{strongs[occStrong].definition}</p>}
-            <div className="occ-list">
-              {(occurrences[occStrong] ?? []).map(([code, ch, v]) => (
-                <button key={`${code}.${ch}.${v}`} className="occ-ref"
-                  onClick={() => { setBookCode(code); setChapter(ch); setOccStrong(null); setInterVerse(null); }}>
-                  {books.find((b) => b.code === code)?.name ?? code} {ch}:{v}
-                </button>
-              ))}
-            </div>
+            {(() => { const list = occurrences[occStrong] ?? []; const ref = list[occIndex]; return ref ? (
+              <div className="occ-channel">
+                <div className="occ-ref-line">{books.find((b) => b.code === ref[0])?.name ?? ref[0]} {ref[1]}:{ref[2]} · {occIndex + 1} of {list.length}</div>
+                <p className="t-text occ-verse">{occText}</p>
+                <div className="occ-nav">
+                  <button className="occ-btn" disabled={occIndex === 0} onClick={() => setOccIndex(occIndex - 1)}>◀ Previous</button>
+                  <button className="occ-btn" onClick={() => setOccStrong(null)}>Back to {occOrigin}</button>
+                  <button className="occ-btn" disabled={occIndex >= list.length - 1} onClick={() => setOccIndex(occIndex + 1)}>Next ▶</button>
+                </div>
+                <div className="occ-list">
+                  {list.map(([code, ch, v], i) => (
+                    <button key={`${code}.${ch}.${v}`} className={`occ-ref${i === occIndex ? " occ-current" : ""}`} onClick={() => setOccIndex(i)}>
+                      {books.find((b) => b.code === code)?.name ?? code} {ch}:{v}
+                    </button>
+                  ))}
+                </div>
+              </div>) : null; })()}
           </div>
         </div>
       )}

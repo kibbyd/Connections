@@ -237,3 +237,10 @@ main { grid-template-columns: minmax(0, 46rem); }
 .occ-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; max-height: 55vh; overflow-y: auto; }
 .occ-ref { border: 1px solid rgba(138,125,92,.5); background: none; border-radius: 999px; padding: 6px 12px; cursor: pointer; color: inherit; }
 .occ-ref:hover { background: rgba(242,212,146,.35); }
+
+.occ-ref-line { font-weight: 700; margin-top: 10px; }
+.occ-verse { min-height: 4.5em; }
+.occ-nav { display: flex; justify-content: space-between; gap: 10px; margin: 12px 0; }
+.occ-btn { border: 1px solid rgba(138,125,92,.6); background: none; border-radius: 999px; padding: 8px 16px; cursor: pointer; color: inherit; }
+.occ-btn:disabled { opacity: .35; cursor: default; }
+.occ-current { background: rgba(242,212,146,.55); font-weight: 700; }
