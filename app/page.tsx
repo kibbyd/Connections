@@ -229,13 +229,14 @@ export default function Home() {
             {verses.map((verse) => {
               const verseLinks = links.filter((l) => l.fromVerse === verse.v);
               return (
-                <p key={verse.v}><sup>{verse.v}</sup>{verse.text}
+                <p key={verse.v}>
                   {verseLinks.map((l) => (
                     <button key={`${l.book}.${l.chapter}`} className="verse-link"
                       title={`${l.type ?? "QUOTE"}: ${books.find((b) => b.code === l.book)?.name ?? l.book} ${l.chapter}:${l.toVerse}`}
                       aria-label={`Connection from verse ${verse.v} to ${books.find((b) => b.code === l.book)?.name ?? l.book} ${l.chapter}:${l.toVerse}`}
                       onClick={() => openLink(l)}>🔗</button>
                   ))}
+                  <sup>{verse.v}</sup>{verse.text}
                 </p>
               );
             })}
