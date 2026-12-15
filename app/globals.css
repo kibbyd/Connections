@@ -103,3 +103,10 @@ footer { padding: 0.9rem 1.2rem; border-top: 1px solid var(--line); color: var(-
   main { display: flex; flex-direction: column; }
   .board-wrap { order: -1; min-height: 380px; border-top: none; border-bottom: 1px solid var(--line); }
 }
+.layer-toggle { display: flex; gap: 0.5rem; justify-content: center; padding: 0.9rem 1rem 0; flex-wrap: wrap; }
+.layer-toggle button {
+  background: transparent; color: var(--muted); border: 1px solid var(--line);
+  border-radius: 999px; padding: 0.5rem 1rem; font-size: 0.95rem; cursor: pointer; font-family: inherit;
+}
+.layer-toggle button.on { color: var(--signal); border-color: var(--signal); }
+.board-empty { text-align: center; color: var(--muted); padding: 1rem 1.5rem 0; font-size: 1rem; }

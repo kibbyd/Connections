@@ -8,7 +8,7 @@ import { centre, catalogues } from "../lib/data";
 // so it stays light on a small tablet. Drag to turn the board, tap a page.
 
 interface Placed { id: string; label: string; x: number; y: number; z: number; centre?: boolean; }
-interface ChapterLink { book: string; chapter: number; votes: number; fromVerse: number; toVerse: number; bestVotes: number; }
+interface ChapterLink { book: string; chapter: number; votes?: number; fromVerse: number; toVerse: number; bestVotes?: number; kind?: string; }
 
 function place(centreLabel: string, links: ChapterLink[], nameOf: (code: string) => string): Placed[] {
   const placed: Placed[] = [{ id: "centre", label: centreLabel, x: 0, y: 0, z: 0, centre: true }];
@@ -30,13 +30,14 @@ export default function Home() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [open, setOpen] = useState<{ title: string; ref: string; text: string; link?: ChapterLink } | null>(null);
   const [links, setLinks] = useState<ChapterLink[]>([]);
+  const [layer, setLayer] = useState<"quotations" | "readers">("quotations");
   const [catalogue, setCatalogue] = useState<string | null>(null);
   const [books, setBooks] = useState<{ code: string; name: string; chapters: number }[]>([]);
-  const [bookCode, setBookCode] = useState("JHN");
+  const [bookCode, setBookCode] = useState("GEN");
   const [chapter, setChapter] = useState(1);
   const [verses, setVerses] = useState<{ v: number; text: string }[]>([]);
-  const [bookName, setBookName] = useState("John");
-  const [chapterCount, setChapterCount] = useState(21);
+  const [bookName, setBookName] = useState("Genesis");
+  const [chapterCount, setChapterCount] = useState(50);
 
   useEffect(() => {
     fetch("/data/bsb/index.json").then((r) => r.json()).then((d) => setBooks(d.books)).catch(() => {});
@@ -49,13 +50,20 @@ export default function Home() {
     }).catch(() => setVerses([]));
   }, [bookCode, chapter]);
   useEffect(() => {
-    fetch(`/data/connections/${bookCode}.json`).then((r) => r.json()).then((d) => {
+    const file = layer === "quotations" ? "quotations" : "connections";
+    fetch(`/data/${file}/${bookCode}.json`).then((r) => r.json()).then((d) => {
+      const seen = new Set<string>();
       const list: ChapterLink[] = (d[String(chapter)] ?? [])
         .filter((l: ChapterLink) => !(l.book === bookCode && l.chapter === chapter))
+        .filter((l: ChapterLink) => {
+          const key = `${l.book}.${l.chapter}`;
+          if (seen.has(key)) return false;
+          seen.add(key); return true;
+        })
         .slice(0, 10);
       setLinks(list);
     }).catch(() => setLinks([]));
-  }, [bookCode, chapter]);
+  }, [bookCode, chapter, layer]);
   const state = useRef({ rotY: 0.4, rotX: 0.25, dragging: false, lastX: 0, lastY: 0, moved: 0, hits: [] as { id: string; x: number; y: number; r: number }[] });
 
   useEffect(() => {
@@ -186,7 +194,7 @@ export default function Home() {
           <div className="picker">
             <select aria-label="Book" value={bookCode}
               onChange={(e) => { setBookCode(e.target.value); setChapter(1); }}>
-              {books.length === 0 && <option value="JHN">John</option>}
+              {books.length === 0 && <option value="GEN">Genesis</option>}
               {books.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
             </select>
             <select aria-label="Chapter" value={chapter}
@@ -207,9 +215,9 @@ export default function Home() {
           <div className="lens">
             <b>THE LENS</b>
             <br />
-            The board shows this chapter's strongest pathways from OpenBible.info
-            cross-references, weighted by reader votes. Every pathway states its
-            evidence. Nothing here tells you what it means.
+            The board defaults to quotations the Bible itself draws — one passage
+            citing another. Reader-voted pathways are a separate layer, labelled
+            as a poll. Nothing here tells you what it means.
           </div>
         </section>
 
@@ -235,13 +243,26 @@ export default function Home() {
             {open.link && (
               <div className="evidence">
                 <b>WHY THIS IS CONNECTED</b>
-                <br />{bookName} {chapter}:{open.link.fromVerse} and {open.title}:{open.link.toVerse} are
-                linked by {open.link.bestVotes} reader votes; this chapter pair carries {open.link.votes} in total.
-                <br /><br />
-                <b>THE LENS</b>
-                <br />Pathways from OpenBible.info cross-references (CC BY), drawn largely from the
-                Treasury of Scripture Knowledge. Votes show how many readers judged the verses belong
-                together. Shown, not interpreted.
+                {open.link.kind ? (
+                  <>
+                    <br />{open.link.kind === "quotes"
+                      ? <>{bookName} {chapter}:{open.link.fromVerse} quotes {open.title}:{open.link.toVerse}.</>
+                      : <>{bookName} {chapter}:{open.link.fromVerse} is quoted in {open.title}:{open.link.toVerse}.</>}
+                    <br /><br />
+                    <b>THE LENS</b>
+                    <br />A connection the Bible itself draws: the Berean Standard Bible notes this
+                    verse as cited there. No poll, no opinion. Shown, not interpreted.
+                  </>
+                ) : (
+                  <>
+                    <br />{bookName} {chapter}:{open.link.fromVerse} and {open.title}:{open.link.toVerse} are
+                    linked by {open.link.bestVotes} reader votes; this chapter pair carries {open.link.votes} in total.
+                    <br /><br />
+                    <b>THE LENS</b>
+                    <br />Reader pathways from OpenBible.info cross-references (CC BY). Votes show how
+                    many readers judged the verses belong together — a poll, labelled as one.
+                  </>
+                )}
               </div>
             )}
             {open.link && (
