@@ -229,7 +229,7 @@ export default function Home() {
                   {interlinear[String(chapter)]?.[String(verse.v)] && (
                     <button className="verse-link" title={`Interlinear: ${bookName} ${chapter}:${verse.v}`}
                       aria-label={`Interlinear for verse ${verse.v}`}
-                      onClick={() => setInterVerse(verse.v)}>🌐</button>
+                      onClick={() => setInterVerse(verse.v)}>א</button>
                   )}
                   <sup>{verse.v}</sup>{verse.text}
                 </p>
