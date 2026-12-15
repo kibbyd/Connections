@@ -99,3 +99,7 @@ footer { padding: 0.9rem 1.2rem; border-top: 1px solid var(--line); color: var(-
   color: var(--signal); font-family: ui-monospace, Menlo, monospace;
   font-size: 0.72rem; margin-right: 0.45rem; vertical-align: super;
 }
+@media (max-width: 819px) {
+  main { display: flex; flex-direction: column; }
+  .board-wrap { order: -1; min-height: 380px; border-top: none; border-bottom: 1px solid var(--line); }
+}
