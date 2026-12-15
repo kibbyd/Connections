@@ -1,1 +1,1 @@
-{"6":[{"book":"EXO","chapter":20,"fromVerse":2,"toVerse":12,"kind":"quotes"},{"book":"DEU","chapter":5,"fromVerse":2,"toVerse":16,"kind":"quotes"}],"4":[{"book":"PSA","chapter":68,"fromVerse":8,"toVerse":18,"kind":"quotes"}]}
+{"4":[{"book":"PSA","chapter":68,"kind":"quotes","pairs":[[8,18]]}],"5":[{"book":"GEN","chapter":2,"kind":"quotes","pairs":[[31,24]]}],"6":[{"book":"DEU","chapter":5,"kind":"quotes","pairs":[[2,16],[3,16]]},{"book":"EXO","chapter":20,"kind":"quotes","pairs":[[2,12],[3,12]]}]}

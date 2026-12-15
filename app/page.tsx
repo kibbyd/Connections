@@ -8,7 +8,7 @@ import { centre, catalogues } from "../lib/data";
 // so it stays light on a small tablet. Drag to turn the board, tap a page.
 
 interface Placed { id: string; label: string; x: number; y: number; z: number; centre?: boolean; }
-interface ChapterLink { book: string; chapter: number; fromVerse: number; toVerse: number; kind?: string; }
+interface ChapterLink { book: string; chapter: number; fromVerse: number; toVerse: number; kind?: string; pairs?: [number, number][]; }
 
 function place(centreLabel: string, links: ChapterLink[], nameOf: (code: string) => string): Placed[] {
   const placed: Placed[] = [{ id: "centre", label: centreLabel, x: 0, y: 0, z: 0, centre: true }];
@@ -52,6 +52,7 @@ export default function Home() {
     fetch(`/data/quotations/${bookCode}.json`).then((r) => r.json()).then((d) => {
       const seen = new Set<string>();
       const list: ChapterLink[] = (d[String(chapter)] ?? [])
+        .map((l: ChapterLink) => ({ ...l, fromVerse: l.pairs?.[0]?.[0] ?? l.fromVerse, toVerse: l.pairs?.[0]?.[1] ?? l.toVerse }))
         .filter((l: ChapterLink) => !(l.book === bookCode && l.chapter === chapter))
         .filter((l: ChapterLink) => {
           const key = `${l.book}.${l.chapter}`;

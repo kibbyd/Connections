@@ -1,1 +1,1 @@
-{"11":[{"book":"1PE","chapter":4,"fromVerse":31,"toVerse":18,"kind":"quoted-by"}],"26":[{"book":"2PE","chapter":2,"fromVerse":11,"toVerse":22,"kind":"quoted-by"}]}
+{"26":[{"book":"2PE","chapter":2,"kind":"quoted-by","pairs":[[11,22]]}],"3":[{"book":"HEB","chapter":12,"kind":"quoted-by","pairs":[[11,5],[12,5],[11,6],[12,6]]}],"24":[{"book":"ROM","chapter":2,"kind":"quoted-by","pairs":[[12,6]]}],"1":[{"book":"ROM","chapter":3,"kind":"quoted-by","pairs":[[16,15]]}],"25":[{"book":"ROM","chapter":12,"kind":"quoted-by","pairs":[[21,20],[22,20]]}]}

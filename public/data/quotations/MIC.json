@@ -1,1 +1,1 @@
-{"5":[{"book":"MAT","chapter":2,"fromVerse":2,"toVerse":6,"kind":"quoted-by"}],"7":[{"book":"MAT","chapter":10,"fromVerse":6,"toVerse":35,"kind":"quoted-by"},{"book":"LUK","chapter":12,"fromVerse":6,"toVerse":53,"kind":"quoted-by"}]}
+{"5":[{"book":"MAT","chapter":2,"kind":"quoted-by","pairs":[[2,6]]}],"7":[{"book":"MAT","chapter":10,"kind":"quoted-by","pairs":[[6,35],[6,36]]}]}
