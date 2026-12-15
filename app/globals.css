@@ -110,3 +110,10 @@ footer { padding: 0.9rem 1.2rem; border-top: 1px solid var(--line); color: var(-
 }
 .layer-toggle button.on { color: var(--signal); border-color: var(--signal); }
 .board-empty { text-align: center; color: var(--muted); padding: 1rem 1.5rem 0; font-size: 1rem; }
+.transmission .close { margin-top: 0.9rem; }
+.transmission .close + .close { margin-left: 0.9rem; }
+.access-menu { gap: 0.9rem; }
+.t-verse .t-ref { margin-bottom: 0.3rem; }
+.t-verse .t-text { margin: 0; }
+.t-thread { width: 2px; height: 2.2rem; background: var(--thread); margin: 0.6rem 0 0.6rem 1.2rem; }
+.t-kind { color: var(--muted); font-size: 1rem; margin: 1rem 0 0.2rem; }

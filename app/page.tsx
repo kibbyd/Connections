@@ -28,7 +28,7 @@ function place(centreLabel: string, links: ChapterLink[], nameOf: (code: string)
 
 export default function Home() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [open, setOpen] = useState<{ title: string; ref: string; text: string; link?: ChapterLink } | null>(null);
+  const [open, setOpen] = useState<{ title: string; ref: string; text: string; sourceRef: string; sourceText: string; link?: ChapterLink } | null>(null);
   const [links, setLinks] = useState<ChapterLink[]>([]);
   const [catalogue, setCatalogue] = useState<string | null>(null);
   const [books, setBooks] = useState<{ code: string; name: string; chapters: number }[]>([]);
@@ -155,10 +155,13 @@ export default function Home() {
     const targetName = books.find((b) => b.code === link.book)?.name ?? link.book;
     fetch(`/data/bsb/${link.book}.json`).then((r) => r.json()).then((d) => {
       const verse = (d.chapters[String(link.chapter)] ?? []).find((v: { v: number }) => v.v === link.toVerse);
+      const source = verses.find((v) => v.v === link.fromVerse);
       setOpen({
         title: `${targetName} ${link.chapter}`,
-        ref: `${targetName} ${link.chapter}:${link.toVerse} · Berean Standard Bible`,
+        ref: `${targetName} ${link.chapter}:${link.toVerse}`,
         text: verse?.text ?? "",
+        sourceRef: `${bookName} ${chapter}:${link.fromVerse}`,
+        sourceText: source?.text ?? "",
         link,
       });
     }).catch(() => {});
@@ -241,19 +244,21 @@ export default function Home() {
           <div className="transmission" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             <div className="signal-line">▸ Transmission received · pathway</div>
             <h3>{open.title}</h3>
-            <div className="t-ref">{open.ref}</div>
-            <p className="t-text">{open.text}</p>
+            <div className="t-verse">
+              <div className="t-ref">{open.sourceRef}</div>
+              <p className="t-text">{open.sourceText}</p>
+            </div>
+            <div className="t-thread" aria-hidden="true" />
+            <div className="t-verse">
+              <div className="t-ref">{open.ref}</div>
+              <p className="t-text">{open.text}</p>
+            </div>
             {open.link && (
-              <div className="evidence">
-                <b>WHY THIS IS CONNECTED</b>
-                <br />{open.link.kind === "quotes"
-                  ? <>{bookName} {chapter}:{open.link.fromVerse} quotes {open.title}:{open.link.toVerse}.</>
-                  : <>{bookName} {chapter}:{open.link.fromVerse} is quoted in {open.title}:{open.link.toVerse}.</>}
-                <br /><br />
-                <b>THE LENS</b>
-                <br />A connection the Bible itself draws: the Berean Standard Bible notes this
-                verse as cited there. Shown, not interpreted.
-              </div>
+              <p className="t-kind">
+                {open.link.kind === "quotes"
+                  ? `${open.sourceRef} quotes ${open.ref}.`
+                  : `${open.sourceRef} is quoted in ${open.ref}.`}
+              </p>
             )}
             {open.link && (
               <button className="close" onClick={() => {
