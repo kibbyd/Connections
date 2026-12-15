@@ -60,7 +60,13 @@ def main() -> None:
                     chapters.setdefault(str(chapter), []).append({"v": verse, "text": text})
             verse, buf = None, []
 
+        footnote_ids = set()
+        for f in book.iter("f"):
+            for d in f.iter():
+                footnote_ids.add(id(d))
         for el in book.iter():
+            if id(el) in footnote_ids and el.tag != "f":
+                continue
             if el.tag == "c":
                 flush()
                 chapter = int(el.get("id"))

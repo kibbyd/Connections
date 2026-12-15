@@ -117,9 +117,11 @@ export default function Home() {
         ctx.fillStyle = "#c0392b";
         ctx.beginPath(); ctx.arc(pt.x, pt.y - ph / 2 + 7, 3.2, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#1c1a14";
-        ctx.font = `${Math.max(10, 11 * pt.persp)}px ui-monospace, monospace`;
-        ctx.textAlign = "center";
         const words = p.label.split(" ");
+        const longest = Math.max(...words.map((w) => w.length));
+        const size = Math.min(11 * pt.persp, (pw * 1.7) / Math.max(longest, 1));
+        ctx.font = `${Math.max(8, size)}px ui-monospace, monospace`;
+        ctx.textAlign = "center";
         words.forEach((word, i) => ctx.fillText(word, pt.x, pt.y - 4 + i * 13 * pt.persp));
         state.current.hits.push({ id: p.id, x: pt.x, y: pt.y, r: pw * 0.62 });
       }
