@@ -276,3 +276,4 @@ main { grid-template-columns: minmax(0, 46rem); }
 .cat-name { font-weight: 700; }
 .cat-detail { opacity: .75; }
 .cat-refs { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.tag-icon { color: #8a6d1f; font-size: .95em; }

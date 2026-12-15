@@ -49,7 +49,8 @@ export default function Home() {
   const [occurrences, setOccurrences] = useState<Record<string, [string, number, number][]>>({});
   const [occStrong, setOccStrong] = useState<string | null>(null);
   const [cataloguesIndex, setCataloguesIndex] = useState<{ slug: string; title: string; rule: string; entries: { name: string; detail: string; refs: [string, number, number][] }[] }[]>([]);
-  const [catOpen, setCatOpen] = useState<string | null>(null);
+  const [tags, setTags] = useState<Record<string, { verse: number; icon: string; kind: string; name: string; detail: string; refs: [string, number, number][] }[]>>({});
+  const [openTag, setOpenTag] = useState<{ icon: string; kind: string; name: string; detail: string; refs: [string, number, number][] } | null>(null);
   const [occIndex, setOccIndex] = useState(0);
   const [occOrigin, setOccOrigin] = useState<string>("");
   const [occText, setOccText] = useState<string>("");
@@ -60,12 +61,12 @@ export default function Home() {
   }, []);
   useEffect(() => { setOpen(null); setInterVerse(null); }, [bookCode, chapter]);
   useEffect(() => {
-    fetch("/data/catalogues-index.json").then((r) => r.json()).then(setCataloguesIndex).catch(() => {});
     fetch("/data/strongs.json").then((r) => r.json()).then(setStrongs).catch(() => {});
     Promise.all(["H", "G"].map((x) => fetch(`/data/strongs-occurrences-${x}.json`).then((r) => r.json()).catch(() => ({}))))
       .then(([h, g]) => setOccurrences({ ...h, ...g }));
   }, []);
   useEffect(() => {
+    fetch(`/data/tags/${bookCode}.json`).then((r) => r.ok ? r.json() : {}).then(setTags).catch(() => setTags({}));
     fetch(`/data/interlinear/${bookCode}.json`).then((r) => (r.ok ? r.json() : {})).then(setInterlinear).catch(() => setInterlinear({}));
   }, [bookCode]);
   useEffect(() => {
@@ -238,7 +239,6 @@ export default function Home() {
                 <option key={n} value={n}>Chapter {n}</option>
               ))}
             </select>
-            <button className="cat-button" onClick={() => setCatOpen(catOpen ? null : "kings")}>Catalogues</button>
           </div>
           <div className="ref">{bookName} {chapter} · Berean Standard Bible</div>
           <h2>{bookName} {chapter}</h2>
@@ -252,6 +252,10 @@ export default function Home() {
                       title={`${l.type ?? "QUOTE"}: ${books.find((b) => b.code === l.book)?.name ?? l.book} ${l.chapter}:${l.toVerse}`}
                       aria-label={`Connection from verse ${verse.v} to ${books.find((b) => b.code === l.book)?.name ?? l.book} ${l.chapter}:${l.toVerse}`}
                       onClick={() => { setMapVerse(verse.v); setMapOpen(true); }}>🔗</button>
+                  ))}
+                  {(tags[String(chapter)] ?? []).filter((t) => t.verse === verse.v).map((t, i) => (
+                    <button key={i} className="verse-link tag-icon" title={`${t.kind}: ${t.name}`}
+                      aria-label={`${t.kind}: ${t.name}`} onClick={() => setOpenTag(t)}>{t.icon}</button>
                   ))}
                   {interlinear[String(chapter)]?.[String(verse.v)] && (
                     <button className="verse-link aleph" title={`Interlinear: ${bookName} ${chapter}:${verse.v}`}
@@ -316,36 +320,20 @@ export default function Home() {
         </div>
       )}
 
-      {catOpen && (
-        <div className="transmission-backdrop" onClick={() => setCatOpen(null)}>
-          <div className="transmission interlinear" role="dialog" aria-modal="true" aria-label="Catalogues" onClick={(e) => e.stopPropagation()}>
-            <button className="modal-x" aria-label="Close catalogues" onClick={() => setCatOpen(null)}>×</button>
-            <div className="cat-tabs">
-              {cataloguesIndex.map((c) => (
-                <button key={c.slug} className={`cat-tab${c.slug === catOpen ? " cat-current" : ""}`} onClick={() => setCatOpen(c.slug)}>{c.title}</button>
+      {openTag && (
+        <div className="transmission-backdrop" onClick={() => setOpenTag(null)}>
+          <div className="transmission" role="dialog" aria-modal="true" aria-label={openTag.name} onClick={(e) => e.stopPropagation()}>
+            <button className="modal-x" aria-label="Close" onClick={() => setOpenTag(null)}>×</button>
+            <div className="signal-line">{openTag.icon} {openTag.kind.toUpperCase()}</div>
+            <p className="t-text"><strong>{openTag.name}</strong>{openTag.detail ? ` — ${openTag.detail}` : ""}</p>
+            <div className="occ-refs">
+              {openTag.refs.map(([code, ch, v]) => (
+                <button key={`${code}.${ch}.${v}`} className="occ-ref"
+                  onClick={() => { setBookCode(code); setChapter(ch); setOpenTag(null); }}>
+                  {books.find((b) => b.code === code)?.name ?? code} {ch}:{v}
+                </button>
               ))}
             </div>
-            {cataloguesIndex.filter((c) => c.slug === catOpen).map((c) => (
-              <div key={c.slug}>
-                <p className="cat-rule">{c.rule}</p>
-                <div className="cat-entries">
-                  {c.entries.map((e) => (
-                    <div key={e.name} className="cat-entry">
-                      <span className="cat-name">{e.name}</span>
-                      {e.detail && <span className="cat-detail">{e.detail}</span>}
-                      <span className="cat-refs">
-                        {e.refs.map(([code, ch, v]) => (
-                          <button key={`${code}.${ch}.${v}`} className="occ-ref"
-                            onClick={() => { setBookCode(code); setChapter(ch); setCatOpen(null); }}>
-                            {books.find((b) => b.code === code)?.name ?? code} {ch}:{v}
-                          </button>
-                        ))}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
           </div>
         </div>
       )}
