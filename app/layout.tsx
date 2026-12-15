@@ -16,7 +16,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-GB">
-      <body>{children}</body>
+      <body>
+        {children}
+        <footer style={{ textAlign: "center", fontSize: 12, opacity: 0.6, padding: "8px 0" }}>Build check</footer>
+      </body>
     </html>
   );
 }
