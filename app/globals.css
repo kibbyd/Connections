@@ -260,3 +260,9 @@ main { grid-template-columns: minmax(0, 46rem); }
   .transmission, .map-modal { max-height: calc(100dvh - 1rem); width: 100%; }
   .interlinear { max-width: 100%; }
 }
+
+.occ-guide { margin: 14px 0; max-height: 40vh; overflow-y: auto; }
+.occ-book { margin-bottom: 10px; }
+.occ-book-name { font-weight: 700; margin-bottom: 5px; }
+.occ-refs { display: flex; flex-wrap: wrap; gap: 6px; }
+.occ-refs .occ-ref { padding: 4px 10px; font-variant-numeric: tabular-nums; }

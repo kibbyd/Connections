@@ -328,11 +328,21 @@ export default function Home() {
                   <button className="occ-btn" onClick={() => setOccStrong(null)}>Back to {occOrigin}</button>
                   <button className="occ-btn" disabled={occIndex >= list.length - 1} onClick={() => setOccIndex(occIndex + 1)}>Next ▶</button>
                 </div>
-                <div className="occ-list">
-                  {list.map(([code, ch, v], i) => (
-                    <button key={`${code}.${ch}.${v}`} className={`occ-ref${i === occIndex ? " occ-current" : ""}`} onClick={() => setOccIndex(i)}>
-                      {books.find((b) => b.code === code)?.name ?? code} {ch}:{v}
-                    </button>
+                <div className="occ-guide">
+                  {list.reduce<{ code: string; refs: { ch: number; v: number; i: number }[] }[]>((groups, [code, ch, v], i) => {
+                    const last = groups[groups.length - 1];
+                    if (last && last.code === code) last.refs.push({ ch, v, i });
+                    else groups.push({ code, refs: [{ ch, v, i }] });
+                    return groups;
+                  }, []).map((g) => (
+                    <div key={g.code} className="occ-book">
+                      <div className="occ-book-name">{books.find((b) => b.code === g.code)?.name ?? g.code}</div>
+                      <div className="occ-refs">
+                        {g.refs.map(({ ch, v, i }) => (
+                          <button key={i} className={`occ-ref${i === occIndex ? " occ-current" : ""}`} onClick={() => setOccIndex(i)}>{ch}:{v}</button>
+                        ))}
+                      </div>
+                    </div>
                   ))}
                 </div>
               </div>) : null; })()}
