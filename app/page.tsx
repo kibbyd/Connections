@@ -33,6 +33,7 @@ export default function Home() {
   const [open, setOpen] = useState<{ title: string; ref: string; text: string; sourceRef: string; sourceText: string; link?: ChapterLink } | null>(null);
   const [links, setLinks] = useState<ChapterLink[]>([]);
   const [catalogue, setCatalogue] = useState<string | null>(null);
+  const [mapOpen, setMapOpen] = useState(false);
   const [books, setBooks] = useState<{ code: string; name: string; chapters: number }[]>([]);
   const [bookCode, setBookCode] = useState("GEN");
   const [chapter, setChapter] = useState(1);
@@ -43,6 +44,7 @@ export default function Home() {
   useEffect(() => {
     fetch("/data/bsb/index.json").then((r) => r.json()).then((d) => setBooks(d.books)).catch(() => {});
   }, []);
+  useEffect(() => { setOpen(null); }, [bookCode, chapter]);
   useEffect(() => {
     fetch(`/data/bsb/${bookCode}.json`).then((r) => r.json()).then((d) => {
       setBookName(d.name);
@@ -65,7 +67,7 @@ export default function Home() {
       setLinks(list);
     }).catch(() => setLinks([]));
   }, [bookCode, chapter]);
-  const state = useRef({ rotY: 0.4, rotX: 0.25, dragging: false, lastX: 0, lastY: 0, moved: 0, hits: [] as { id: string; x: number; y: number; r: number }[] });
+  const state = useRef({ rotY: 0.4, rotX: 0.25, dragging: false, hover: false, lastX: 0, lastY: 0, moved: 0, hits: [] as { id: string; x: number; y: number; r: number }[] });
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -138,7 +140,7 @@ export default function Home() {
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [links, bookName, chapter, books]);
+  }, [links, bookName, chapter, books, mapOpen]);
 
   const onDown = (e: React.PointerEvent) => {
     state.current.dragging = true; state.current.moved = 0;
@@ -214,6 +216,9 @@ export default function Home() {
                 <option key={n} value={n}>Chapter {n}</option>
               ))}
             </select>
+            <button className="map-open" onClick={() => setMapOpen(true)}>
+              Connections map{links.length ? ` (${links.length})` : ""}
+            </button>
           </div>
           <div className="ref">{bookName} {chapter} · Berean Standard Bible</div>
           <h2>{bookName} {chapter}</h2>
@@ -231,11 +236,22 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="board-wrap" aria-label="Connection board">
-          <canvas ref={canvasRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerEnter={() => { state.current.hover = true; }} onPointerLeave={() => { state.current.hover = false; }} />
-          <div className="board-hint">DRAG TO TURN THE BOARD · TAP A PAGE TO RECEIVE ITS TRANSMISSION</div>
-        </section>
       </main>
+
+      {mapOpen && (
+        <div className="map-backdrop" onClick={() => setMapOpen(false)}>
+          <div className="map-modal" role="dialog" aria-modal="true" aria-label="Connections map" onClick={(e) => e.stopPropagation()}>
+            <div className="map-head">
+              <span>{bookName} {chapter} · connections</span>
+              <button className="map-close" onClick={() => setMapOpen(false)}>Close map</button>
+            </div>
+            <section className="board-wrap" aria-label="Connection board">
+              <canvas ref={canvasRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerEnter={() => { state.current.hover = true; }} onPointerLeave={() => { state.current.hover = false; }} />
+              <div className="board-hint">DRAG TO TURN THE BOARD · TAP A PAGE TO RECEIVE ITS TRANSMISSION</div>
+            </section>
+          </div>
+        </div>
+      )}
 
       <footer>
         Passages are nodes. Connections are pathways. A catalogue entry is a claim, so it
@@ -266,7 +282,7 @@ export default function Home() {
             )}
             {open.link && (
               <button className="close" onClick={() => {
-                setBookCode(open.link!.book); setChapter(open.link!.chapter); setOpen(null);
+                setBookCode(open.link!.book); setChapter(open.link!.chapter); setOpen(null); setMapOpen(false);
               }}>Read this chapter</button>
             )}
             <button className="close" onClick={() => setOpen(null)}>Close transmission</button>

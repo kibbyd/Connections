@@ -149,3 +149,27 @@ footer { padding: 0.9rem 1.2rem; border-top: 1px solid var(--line); color: var(-
   background: #f2d492; color: #5c3d05; border: 1px solid #c9a24b; border-radius: 999px;
   font-size: 0.72rem; letter-spacing: 0.22em; vertical-align: middle;
 }
+.map-open {
+  background: var(--panel); color: var(--signal); border: 1px solid var(--signal);
+  border-radius: 999px; padding: 0.55rem 1.1rem; font: inherit; cursor: pointer;
+}
+.map-backdrop {
+  position: fixed; inset: 0; z-index: 40; background: rgba(4, 8, 12, 0.82);
+  display: flex; align-items: center; justify-content: center; padding: 1rem;
+}
+.map-modal {
+  width: min(56rem, 100%); height: min(42rem, 92vh); background: #0a0f14;
+  border: 1px solid var(--signal); border-radius: 12px; display: flex; flex-direction: column;
+  box-shadow: 0 0 44px rgba(111, 211, 231, 0.25);
+}
+.map-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  padding: 0.8rem 1.1rem; border-bottom: 1px solid var(--line); color: var(--paper);
+  font-family: ui-monospace, monospace; letter-spacing: 0.08em;
+}
+.map-close {
+  background: transparent; color: var(--signal); border: 1px solid var(--signal);
+  border-radius: 999px; padding: 0.45rem 1rem; font: inherit; cursor: pointer;
+}
+.map-modal .board-wrap { flex: 1; min-height: 0; border: none; }
+.transmission-backdrop { z-index: 50; }
