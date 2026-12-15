@@ -262,18 +262,20 @@ export default function Home() {
             <div className="signal-line">▸ Interlinear</div>
             <h3>{bookName} {chapter}:{interVerse}</h3>
             <p className="t-text">{interlinear[String(chapter)][String(interVerse)].map((w) => w.english).join(" ")}</p>
-            <div className="inter-grid">
+            <div className="inter-table-wrap"><table className="inter-table">
+              <thead><tr><th>English</th><th>Original</th><th>Transliteration</th><th>Root</th><th>Strong's</th><th>Morphology</th></tr></thead>
+              <tbody>
               {interlinear[String(chapter)][String(interVerse)].map((w, i) => (
-                <div key={i} className="inter-word">
-                  <div className="inter-english">{w.english}</div>
-                  {w.inflected && <div className="inter-original" dir="auto">{w.inflected}</div>}
-                  {w.transliteration && <div className="inter-translit">{w.transliteration}</div>}
-                  {w.root && <div className="inter-root" dir="auto">{w.root}{w.rootTransliteration ? ` · ${w.rootTransliteration}` : ""}</div>}
-                  {(w.strongs || w.pos) && <div className="inter-meta">{[w.strongs, w.pos].filter(Boolean).join(" · ")}</div>}
-                  {w.morphology && <div className="inter-meta">{w.morphology}</div>}
-                </div>
+                <tr key={i}>
+                  <td className="inter-english">{w.english}</td>
+                  <td className="inter-original" dir="auto">{w.inflected}</td>
+                  <td className="inter-translit">{w.transliteration}</td>
+                  <td dir="auto">{w.root}{w.rootTransliteration ? ` · ${w.rootTransliteration}` : ""}</td>
+                  <td>{[w.strongs, w.pos].filter(Boolean).join(" · ")}</td>
+                  <td className="inter-meta">{w.morphology}</td>
+                </tr>
               ))}
-            </div>
+              </tbody></table></div>
             <button className="close" onClick={() => setInterVerse(null)}>Close interlinear</button>
           </div>
         </div>

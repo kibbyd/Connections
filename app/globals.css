@@ -205,3 +205,9 @@ main { grid-template-columns: minmax(0, 46rem); }
 .inter-meta { font-size: .8rem; opacity: .7; margin-top: 2px; }
 
 .verse-link.aleph { font-size: 1.15em; color: #f2d492; opacity: 1; font-weight: 700; }
+
+.inter-table-wrap { overflow-x: auto; margin: 16px 0; }
+.inter-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.inter-table th { text-align: left; padding: 8px; border-bottom: 2px solid rgba(138,125,92,.6); opacity: .8; font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; }
+.inter-table td { padding: 10px 8px; border-bottom: 1px solid rgba(138,125,92,.3); vertical-align: baseline; }
+.inter-table .inter-original { font-size: 1.3rem; white-space: nowrap; }
