@@ -35,6 +35,7 @@ export default function Home() {
   const [links, setLinks] = useState<ChapterLink[]>([]);
   const [catalogue, setCatalogue] = useState<string | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
+  const [mapVerse, setMapVerse] = useState<number | null>(null);
   const [columns, setColumns] = useState<string[]>(["quotations"]);
   const [books, setBooks] = useState<{ code: string; name: string; chapters: number }[]>([]);
   const [bookCode, setBookCode] = useState("GEN");
@@ -86,7 +87,8 @@ export default function Home() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const nameOf = (code: string) => books.find((b) => b.code === code)?.name ?? code;
-    const placed = place(`${bookName} ${chapter}`, links, nameOf);
+    const boardLinks = mapVerse === null ? links : links.filter((l) => l.fromVerse === mapVerse);
+    const placed = place(mapVerse === null ? `${bookName} ${chapter}` : `${bookName} ${chapter}:${mapVerse}`, boardLinks, nameOf);
     let raf = 0;
 
     const draw = () => {
@@ -110,7 +112,7 @@ export default function Home() {
       const pts = new Map(placed.map((p) => [p.id, project(p)]));
       // pathways
       ctx.lineWidth = 1.4;
-      for (const link of links) {
+      for (const link of boardLinks) {
         const a = pts.get("centre")!, b = pts.get(`${link.book}.${link.chapter}.${link.fromVerse}.${link.toVerse}`)!;
         if (!b) continue;
         ctx.strokeStyle = "rgba(192,57,43,0.75)";
@@ -151,7 +153,7 @@ export default function Home() {
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [links, bookName, chapter, books, mapOpen]);
+  }, [links, bookName, chapter, books, mapOpen, mapVerse]);
 
   const onDown = (e: React.PointerEvent) => {
     state.current.dragging = true; state.current.moved = 0;
@@ -228,7 +230,7 @@ export default function Home() {
                     <button key={`${l.book}.${l.chapter}`} className="verse-link"
                       title={`${l.type ?? "QUOTE"}: ${books.find((b) => b.code === l.book)?.name ?? l.book} ${l.chapter}:${l.toVerse}`}
                       aria-label={`Connection from verse ${verse.v} to ${books.find((b) => b.code === l.book)?.name ?? l.book} ${l.chapter}:${l.toVerse}`}
-                      onClick={() => setMapOpen(true)}>🔗</button>
+                      onClick={() => { setMapVerse(verse.v); setMapOpen(true); }}>🔗</button>
                   ))}
                   {interlinear[String(chapter)]?.[String(verse.v)] && (
                     <button className="verse-link aleph" title={`Interlinear: ${bookName} ${chapter}:${verse.v}`}
@@ -249,7 +251,7 @@ export default function Home() {
         <div className="map-backdrop" onClick={() => setMapOpen(false)}>
           <div className="map-modal" role="dialog" aria-modal="true" aria-label="Connections map" onClick={(e) => e.stopPropagation()}>
             <div className="map-head">
-              <span>{bookName} {chapter} · connections</span>
+              <span>{bookName} {chapter}{mapVerse !== null ? `:${mapVerse}` : ""} · connections</span>
               <button className="map-close" onClick={() => setMapOpen(false)}>Close map</button>
             </div>
             <section className="board-wrap" aria-label="Connection board">
