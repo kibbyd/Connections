@@ -1,0 +1,91 @@
+:root {
+  --bg: #0a0f14;
+  --panel: #101820;
+  --line: #1e3a4a;
+  --signal: #6fd3e7;
+  --signal-dim: #2a6b7a;
+  --thread: #c0392b;
+  --paper: #f5eedd;
+  --ink: #1c1a14;
+  --muted: #8fa6b3;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--paper);
+  font-family: Georgia, "Times New Roman", serif;
+  -webkit-font-smoothing: antialiased;
+}
+.console { min-height: 100dvh; display: flex; flex-direction: column; }
+header.bar {
+  display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap;
+  padding: 0.9rem 1.2rem; border-bottom: 1px solid var(--line);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+}
+header.bar h1 { font-size: 1.05rem; letter-spacing: 0.35em; color: var(--signal); font-weight: 600; }
+header.bar .tag { color: var(--muted); font-size: 0.8rem; letter-spacing: 0.08em; }
+nav.access {
+  display: flex; gap: 0.5rem; overflow-x: auto; padding: 0.7rem 1.2rem;
+  border-bottom: 1px solid var(--line); scrollbar-width: none;
+}
+nav.access button {
+  flex: 0 0 auto; background: var(--panel); color: var(--paper);
+  border: 1px solid var(--line); border-radius: 999px;
+  padding: 0.55rem 1rem; font-size: 1rem; cursor: pointer; font-family: inherit;
+}
+nav.access button[aria-pressed="true"] { border-color: var(--signal); color: var(--signal); }
+main { flex: 1; display: grid; grid-template-columns: 1fr; }
+@media (min-width: 820px) { main { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } }
+.reader { padding: 1.6rem 1.4rem 2.4rem; max-width: 42rem; margin: 0 auto; width: 100%; }
+.reader .ref {
+  font-family: ui-monospace, Menlo, monospace; color: var(--signal);
+  letter-spacing: 0.25em; font-size: 0.85rem; text-transform: uppercase;
+}
+.reader h2 { font-size: 2rem; line-height: 1.2; margin: 0.6rem 0 1.2rem; font-weight: 600; }
+.reader p.text { font-size: 1.45rem; line-height: 1.75; }
+.lens {
+  margin-top: 2rem; border-left: 3px solid var(--signal-dim);
+  padding: 0.4rem 0 0.4rem 1rem; color: var(--muted); font-size: 1rem; line-height: 1.6;
+}
+.lens b { color: var(--signal); font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; letter-spacing: 0.2em; }
+.board-wrap { position: relative; min-height: 420px; border-top: 1px solid var(--line); }
+@media (min-width: 820px) { .board-wrap { border-top: none; border-left: 1px solid var(--line); } }
+.board-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.board-hint {
+  position: absolute; left: 1rem; bottom: 0.8rem; color: var(--muted);
+  font-family: ui-monospace, Menlo, monospace; font-size: 0.75rem; letter-spacing: 0.12em;
+  pointer-events: none;
+}
+.catalogue-rule { padding: 1rem 1.4rem; color: var(--muted); font-size: 1.05rem; line-height: 1.6; border-bottom: 1px solid var(--line); }
+.catalogue-rule b { color: var(--paper); }
+/* Transmission modal */
+.transmission-backdrop {
+  position: fixed; inset: 0; background: rgba(4, 8, 11, 0.78);
+  display: grid; place-items: center; padding: 1rem; z-index: 20;
+}
+.transmission {
+  width: min(38rem, 100%); background: var(--paper); color: var(--ink);
+  border: 2px solid var(--signal); border-radius: 6px; padding: 1.6rem;
+  box-shadow: 0 0 0 1px var(--bg), 0 0 42px rgba(111, 211, 231, 0.35);
+  animation: transmit 0.45s ease-out;
+}
+@keyframes transmit {
+  from { opacity: 0; transform: scaleY(0.04); filter: brightness(2.4); }
+  55% { opacity: 1; transform: scaleY(1.02); }
+  to { transform: scaleY(1); filter: none; }
+}
+.transmission .signal-line {
+  font-family: ui-monospace, Menlo, monospace; font-size: 0.75rem;
+  letter-spacing: 0.3em; color: #14606f; text-transform: uppercase;
+}
+.transmission h3 { font-size: 1.6rem; margin: 0.5rem 0 0.2rem; }
+.transmission .t-ref { font-family: ui-monospace, Menlo, monospace; color: #55503f; font-size: 0.9rem; }
+.transmission p.t-text { font-size: 1.3rem; line-height: 1.7; margin: 1rem 0; }
+.transmission .evidence { border-top: 1px solid #d8cdb2; padding-top: 0.9rem; font-size: 1rem; line-height: 1.6; }
+.transmission .evidence b { font-family: ui-monospace, Menlo, monospace; font-size: 0.72rem; letter-spacing: 0.2em; color: #14606f; }
+.transmission button.close {
+  margin-top: 1.2rem; background: var(--ink); color: var(--paper); border: none;
+  border-radius: 999px; padding: 0.7rem 1.6rem; font-size: 1.05rem; cursor: pointer; font-family: inherit;
+}
+footer { padding: 0.9rem 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
