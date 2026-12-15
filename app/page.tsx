@@ -259,12 +259,11 @@ export default function Home() {
               const verseLinks = links.filter((l) => l.fromVerse === verse.v);
               return (
                 <p key={verse.v}>
-                  {verseLinks.map((l) => (
-                    <button key={`${l.book}.${l.chapter}`} className="verse-link"
-                      title={`${l.type ?? "QUOTE"}: ${books.find((b) => b.code === l.book)?.name ?? l.book} ${l.chapter}:${l.toVerse}`}
-                      aria-label={`Connection from verse ${verse.v} to ${books.find((b) => b.code === l.book)?.name ?? l.book} ${l.chapter}:${l.toVerse}`}
+                  {verseLinks.length > 0 && (
+                    <button className="verse-link" title={`Connections: ${bookName} ${chapter}:${verse.v}`}
+                      aria-label={`Connections for verse ${verse.v}`}
                       onClick={() => { setMapVerse(verse.v); setMapOpen(true); }}>🔗</button>
-                  ))}
+                  )}
                   {(tags[String(chapter)] ?? []).filter((t) => t.verse === verse.v).map((t, i) => (
                     <button key={i} className="verse-link tag-icon" title={`${t.kind}: ${t.name}`}
                       aria-label={`${t.kind}: ${t.name}`} onClick={() => { setOpenTag(t); setTagOrigin(`${bookName} ${chapter}:${verse.v}`); const at = t.refs.findIndex(([c, ch, v]) => c === bookCode && ch === chapter && v === verse.v); setTagIndex(at >= 0 ? at : 0); }}>{t.icon}</button>
