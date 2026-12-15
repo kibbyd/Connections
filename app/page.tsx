@@ -29,6 +29,23 @@ export default function Home() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [open, setOpen] = useState<{ node: BibleNode; link?: Connection } | null>(null);
   const [catalogue, setCatalogue] = useState<string | null>(null);
+  const [books, setBooks] = useState<{ code: string; name: string; chapters: number }[]>([]);
+  const [bookCode, setBookCode] = useState("JHN");
+  const [chapter, setChapter] = useState(1);
+  const [verses, setVerses] = useState<{ v: number; text: string }[]>([]);
+  const [bookName, setBookName] = useState("John");
+  const [chapterCount, setChapterCount] = useState(21);
+
+  useEffect(() => {
+    fetch("/data/bsb/index.json").then((r) => r.json()).then((d) => setBooks(d.books)).catch(() => {});
+  }, []);
+  useEffect(() => {
+    fetch(`/data/bsb/${bookCode}.json`).then((r) => r.json()).then((d) => {
+      setBookName(d.name);
+      setChapterCount(Object.keys(d.chapters).length);
+      setVerses(d.chapters[String(chapter)] ?? []);
+    }).catch(() => setVerses([]));
+  }, [bookCode, chapter]);
   const state = useRef({ rotY: 0.4, rotX: 0.25, dragging: false, lastX: 0, lastY: 0, moved: 0, hits: [] as { id: string; x: number; y: number; r: number }[] });
 
   useEffect(() => {
@@ -145,9 +162,27 @@ export default function Home() {
 
       <main>
         <section className="reader">
-          <div className="ref">{centre.ref} · World English Bible</div>
-          <h2>{centre.title}</h2>
-          <p className="text">{centre.text}</p>
+          <div className="picker">
+            <select aria-label="Book" value={bookCode}
+              onChange={(e) => { setBookCode(e.target.value); setChapter(1); }}>
+              {books.length === 0 && <option value="JHN">John</option>}
+              {books.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
+            </select>
+            <select aria-label="Chapter" value={chapter}
+              onChange={(e) => setChapter(Number(e.target.value))}>
+              {Array.from({ length: chapterCount }, (_, i) => i + 1).map((n) => (
+                <option key={n} value={n}>Chapter {n}</option>
+              ))}
+            </select>
+          </div>
+          <div className="ref">{bookName} {chapter} · Berean Standard Bible</div>
+          <h2>{bookName} {chapter}</h2>
+          <div className="verses">
+            {verses.map((verse) => (
+              <p key={verse.v}><sup>{verse.v}</sup>{verse.text}</p>
+            ))}
+            {verses.length === 0 && <p className="text">{centre.text}</p>}
+          </div>
           <div className="lens">
             <b>THE LENS</b>
             <br />
@@ -174,7 +209,7 @@ export default function Home() {
           <div className="transmission" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             <div className="signal-line">▸ Transmission received · {open.link?.type ?? "connection"}</div>
             <h3>{open.node.title}</h3>
-            <div className="t-ref">{open.node.ref} · World English Bible</div>
+            <div className="t-ref">{open.node.ref} · Berean Standard Bible</div>
             <p className="t-text">{open.node.text}</p>
             {open.link && (
               <div className="evidence">

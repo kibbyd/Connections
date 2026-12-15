@@ -1,7 +1,8 @@
 // Straight Truth data model.
 // Passages are nodes. Connections are pathways.
 // Every connection states its type, its evidence and its lens.
-// Text: World English Bible (public domain).
+// Text: Berean Standard Bible (public domain, dedicated 30 April 2023).
+// Full text lives in public/data/bsb/, built by scripts/build-bsb.py.
 
 export type NodeType = "passage" | "king" | "miracle" | "prophet" | "place" | "measure";
 
@@ -28,7 +29,7 @@ export const centre: BibleNode = {
   type: "passage",
   ref: "John 1:1-5",
   title: "In the beginning was the Word",
-  text: "In the beginning was the Word, and the Word was with God, and the Word was God. The same was in the beginning with God. All things were made through him. Without him, nothing was made that has been made. In him was life, and the life was the light of men. The light shines in the darkness, and the darkness hasn't overcome it.",
+  text: "In the beginning was the Word, and the Word was with God, and the Word was God. He was with God in the beginning. Through Him all things were made, and without Him nothing was made that has been made. In Him was life, and that life was the light of men. The Light shines in the darkness, and the darkness has not overcome it.",
 };
 
 export const nodes: BibleNode[] = [
