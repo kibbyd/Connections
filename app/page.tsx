@@ -18,8 +18,8 @@ function place(centreLabel: string, links: ChapterLink[], nameOf: (code: string)
     const angle = (i / Math.max(links.length, 1)) * Math.PI * 2;
     const ring = 1 + (i % 2) * 0.45;
     placed.push({
-      id: `${link.book}.${link.chapter}`,
-      label: `${nameOf(link.book)} ${link.chapter}`,
+      id: `${link.book}.${link.chapter}.${link.fromVerse}.${link.toVerse}`,
+      label: `${nameOf(link.book)} ${link.chapter}:${link.toVerse}`,
       x: Math.cos(angle) * ring,
       y: Math.sin(angle) * ring * 0.72,
       z: Math.sin(angle * 2) * 0.55,
@@ -70,11 +70,11 @@ export default function Home() {
         .map((l: ChapterLink) => ({ ...l, fromVerse: l.pairs?.[0]?.[0] ?? l.fromVerse, toVerse: l.pairs?.[0]?.[1] ?? l.toVerse }))
         .filter((l: ChapterLink) => !(l.book === bookCode && l.chapter === chapter))
         .filter((l: ChapterLink) => {
-          const key = `${l.book}.${l.chapter}`;
+          const key = `${l.book}.${l.chapter}.${l.fromVerse}.${l.toVerse}.${l.type ?? ""}`;
           if (seen.has(key)) return false;
           seen.add(key); return true;
         })
-        .slice(0, 10);
+        .slice(0, 14);
       setLinks(list);
     }).catch(() => setLinks([]));
   }, [bookCode, chapter]);
@@ -111,7 +111,7 @@ export default function Home() {
       // pathways
       ctx.lineWidth = 1.4;
       for (const link of links) {
-        const a = pts.get("centre")!, b = pts.get(`${link.book}.${link.chapter}`)!;
+        const a = pts.get("centre")!, b = pts.get(`${link.book}.${link.chapter}.${link.fromVerse}.${link.toVerse}`)!;
         if (!b) continue;
         ctx.strokeStyle = "rgba(192,57,43,0.75)";
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
@@ -173,7 +173,7 @@ export default function Home() {
     const x = e.clientX - rect.left, y = e.clientY - rect.top;
     const hit = [...s.hits].reverse().find((hit) => Math.hypot(hit.x - x, hit.y - y) < hit.r);
     if (!hit || hit.id === "centre") return;
-    const link = links.find((l) => `${l.book}.${l.chapter}` === hit.id);
+    const link = links.find((l) => `${l.book}.${l.chapter}.${l.fromVerse}.${l.toVerse}` === hit.id);
     if (!link) return;
     openLink(link);
   };
@@ -183,7 +183,7 @@ export default function Home() {
       const verse = (d.chapters[String(link.chapter)] ?? []).find((v: { v: number }) => v.v === link.toVerse);
       const source = verses.find((v) => v.v === link.fromVerse);
       setOpen({
-        title: `${targetName} ${link.chapter}`,
+        title: `${targetName} ${link.chapter}:${link.toVerse}`,
         ref: `${targetName} ${link.chapter}:${link.toVerse}`,
         text: verse?.text ?? "",
         sourceRef: `${bookName} ${chapter}:${link.fromVerse}`,
