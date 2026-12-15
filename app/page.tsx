@@ -8,7 +8,7 @@ import { centre, catalogues } from "../lib/data";
 // so it stays light on a small tablet. Drag to turn the board, tap a page.
 
 interface Placed { id: string; label: string; x: number; y: number; z: number; centre?: boolean; }
-interface ChapterLink { book: string; chapter: number; votes?: number; fromVerse: number; toVerse: number; bestVotes?: number; kind?: string; }
+interface ChapterLink { book: string; chapter: number; fromVerse: number; toVerse: number; kind?: string; }
 
 function place(centreLabel: string, links: ChapterLink[], nameOf: (code: string) => string): Placed[] {
   const placed: Placed[] = [{ id: "centre", label: centreLabel, x: 0, y: 0, z: 0, centre: true }];
@@ -30,7 +30,6 @@ export default function Home() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [open, setOpen] = useState<{ title: string; ref: string; text: string; link?: ChapterLink } | null>(null);
   const [links, setLinks] = useState<ChapterLink[]>([]);
-  const [layer, setLayer] = useState<"quotations" | "readers">("quotations");
   const [catalogue, setCatalogue] = useState<string | null>(null);
   const [books, setBooks] = useState<{ code: string; name: string; chapters: number }[]>([]);
   const [bookCode, setBookCode] = useState("GEN");
@@ -50,8 +49,7 @@ export default function Home() {
     }).catch(() => setVerses([]));
   }, [bookCode, chapter]);
   useEffect(() => {
-    const file = layer === "quotations" ? "quotations" : "connections";
-    fetch(`/data/${file}/${bookCode}.json`).then((r) => r.json()).then((d) => {
+    fetch(`/data/quotations/${bookCode}.json`).then((r) => r.json()).then((d) => {
       const seen = new Set<string>();
       const list: ChapterLink[] = (d[String(chapter)] ?? [])
         .filter((l: ChapterLink) => !(l.book === bookCode && l.chapter === chapter))
@@ -63,7 +61,7 @@ export default function Home() {
         .slice(0, 10);
       setLinks(list);
     }).catch(() => setLinks([]));
-  }, [bookCode, chapter, layer]);
+  }, [bookCode, chapter]);
   const state = useRef({ rotY: 0.4, rotX: 0.25, dragging: false, lastX: 0, lastY: 0, moved: 0, hits: [] as { id: string; x: number; y: number; r: number }[] });
 
   useEffect(() => {
@@ -215,13 +213,18 @@ export default function Home() {
           <div className="lens">
             <b>THE LENS</b>
             <br />
-            The board defaults to quotations the Bible itself draws — one passage
-            citing another. Reader-voted pathways are a separate layer, labelled
-            as a poll. Nothing here tells you what it means.
+            The board shows quotations the Bible itself draws — one passage
+            citing another. Nothing here tells you what it means.
           </div>
         </section>
 
         <section className="board-wrap" aria-label="Connection board">
+          {links.length === 0 && (
+            <p className="board-empty">
+              No direct quotation from or into this chapter is noted in the text.
+              That absence is shown, not filled.
+            </p>
+          )}
           <canvas ref={canvasRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} />
           <div className="board-hint">DRAG TO TURN THE BOARD · TAP A PAGE TO RECEIVE ITS TRANSMISSION</div>
         </section>
@@ -243,26 +246,13 @@ export default function Home() {
             {open.link && (
               <div className="evidence">
                 <b>WHY THIS IS CONNECTED</b>
-                {open.link.kind ? (
-                  <>
-                    <br />{open.link.kind === "quotes"
-                      ? <>{bookName} {chapter}:{open.link.fromVerse} quotes {open.title}:{open.link.toVerse}.</>
-                      : <>{bookName} {chapter}:{open.link.fromVerse} is quoted in {open.title}:{open.link.toVerse}.</>}
-                    <br /><br />
-                    <b>THE LENS</b>
-                    <br />A connection the Bible itself draws: the Berean Standard Bible notes this
-                    verse as cited there. No poll, no opinion. Shown, not interpreted.
-                  </>
-                ) : (
-                  <>
-                    <br />{bookName} {chapter}:{open.link.fromVerse} and {open.title}:{open.link.toVerse} are
-                    linked by {open.link.bestVotes} reader votes; this chapter pair carries {open.link.votes} in total.
-                    <br /><br />
-                    <b>THE LENS</b>
-                    <br />Reader pathways from OpenBible.info cross-references (CC BY). Votes show how
-                    many readers judged the verses belong together — a poll, labelled as one.
-                  </>
-                )}
+                <br />{open.link.kind === "quotes"
+                  ? <>{bookName} {chapter}:{open.link.fromVerse} quotes {open.title}:{open.link.toVerse}.</>
+                  : <>{bookName} {chapter}:{open.link.fromVerse} is quoted in {open.title}:{open.link.toVerse}.</>}
+                <br /><br />
+                <b>THE LENS</b>
+                <br />A connection the Bible itself draws: the Berean Standard Bible notes this
+                verse as cited there. Shown, not interpreted.
               </div>
             )}
             {open.link && (
