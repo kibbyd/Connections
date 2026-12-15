@@ -8,7 +8,7 @@ import { centre, catalogues } from "../lib/data";
 // so it stays light on a small tablet. Drag to turn the board, tap a page.
 
 interface Placed { id: string; label: string; x: number; y: number; z: number; centre?: boolean; type?: string; }
-const TYPE_COLOURS: Record<string, string> = { QUOTE: "#f2d492", FULFILMENT: "#b7d7c5", REFERENCE: "#c9cbe8", PERSON: "#e8c9c9", PLACE: "#c9dde8" };
+const TYPE_COLOURS: Record<string, string> = { QUOTE: "#f2d492", FULFILMENT: "#b7d7c5", REFERENCE: "#c9cbe8", PERSON: "#e8c9c9", PLACE: "#c9dde8", ALLUSION: "#e8dcc9" };
 interface InterWord { english: string; inflected: string; transliteration: string; strongs: string; root: string; rootTransliteration: string; morphology: string; pos: string; }
 interface ChapterLink { book: string; chapter: number; fromVerse: number; toVerse: number; kind?: string; type?: string; pairs?: [number, number][]; }
 
@@ -309,9 +309,15 @@ export default function Home() {
             </div>
             {open.link && (
               <p className="t-kind">
-                {open.link.kind === "quotes"
-                  ? `${open.sourceRef} quotes ${open.ref}.`
-                  : `${open.sourceRef} is quoted in ${open.ref}.`}
+                {open.link.type === "FULFILMENT"
+                  ? `${open.link.kind === "quotes" ? open.sourceRef : open.ref} records this as fulfilled.`
+                  : open.link.type === "REFERENCE"
+                    ? `${open.link.kind === "quotes" ? open.sourceRef : open.ref} names ${open.link.kind === "quotes" ? open.ref : open.sourceRef} as its source.`
+                    : open.link.type === "ALLUSION"
+                      ? `The wording of ${open.sourceRef} echoes ${open.ref}, without naming it.`
+                      : open.link.kind === "quotes"
+                        ? `${open.sourceRef} quotes ${open.ref}.`
+                        : `${open.sourceRef} is quoted in ${open.ref}.`}
               </p>
             )}
             {open.link && (
