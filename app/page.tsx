@@ -9,6 +9,7 @@ import { centre, catalogues } from "../lib/data";
 
 interface Placed { id: string; label: string; x: number; y: number; z: number; centre?: boolean; type?: string; }
 const TYPE_COLOURS: Record<string, string> = { QUOTE: "#f2d492", FULFILMENT: "#b7d7c5", REFERENCE: "#c9cbe8", PERSON: "#e8c9c9", PLACE: "#c9dde8" };
+interface InterWord { english: string; inflected: string; transliteration: string; strongs: string; root: string; rootTransliteration: string; morphology: string; pos: string; }
 interface ChapterLink { book: string; chapter: number; fromVerse: number; toVerse: number; kind?: string; type?: string; pairs?: [number, number][]; }
 
 function place(centreLabel: string, links: ChapterLink[], nameOf: (code: string) => string): Placed[] {
@@ -41,11 +42,16 @@ export default function Home() {
   const [verses, setVerses] = useState<{ v: number; text: string }[]>([]);
   const [bookName, setBookName] = useState("Genesis");
   const [chapterCount, setChapterCount] = useState(50);
+  const [interlinear, setInterlinear] = useState<Record<string, Record<string, InterWord[]>>>({});
+  const [interVerse, setInterVerse] = useState<number | null>(null);
 
   useEffect(() => {
     fetch("/data/bsb/index.json").then((r) => r.json()).then((d) => setBooks(d.books)).catch(() => {});
   }, []);
-  useEffect(() => { setOpen(null); }, [bookCode, chapter]);
+  useEffect(() => { setOpen(null); setInterVerse(null); }, [bookCode, chapter]);
+  useEffect(() => {
+    fetch(`/data/interlinear/${bookCode}.json`).then((r) => (r.ok ? r.json() : {})).then(setInterlinear).catch(() => setInterlinear({}));
+  }, [bookCode]);
   useEffect(() => {
     fetch(`/data/bsb/${bookCode}.json`).then((r) => r.json()).then((d) => {
       setBookName(d.name);
@@ -220,6 +226,11 @@ export default function Home() {
                       aria-label={`Connection from verse ${verse.v} to ${books.find((b) => b.code === l.book)?.name ?? l.book} ${l.chapter}:${l.toVerse}`}
                       onClick={() => setMapOpen(true)}>🔗</button>
                   ))}
+                  {interlinear[String(chapter)]?.[String(verse.v)] && (
+                    <button className="verse-link" title={`Interlinear: ${bookName} ${chapter}:${verse.v}`}
+                      aria-label={`Interlinear for verse ${verse.v}`}
+                      onClick={() => setInterVerse(verse.v)}>🌐</button>
+                  )}
                   <sup>{verse.v}</sup>{verse.text}
                 </p>
               );
@@ -241,6 +252,29 @@ export default function Home() {
               <canvas ref={canvasRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerEnter={() => { state.current.hover = true; }} onPointerLeave={() => { state.current.hover = false; }} />
               <div className="board-hint">DRAG TO TURN THE BOARD · TAP A PAGE TO RECEIVE ITS TRANSMISSION</div>
             </section>
+          </div>
+        </div>
+      )}
+
+      {interVerse !== null && interlinear[String(chapter)]?.[String(interVerse)] && (
+        <div className="transmission-backdrop" onClick={() => setInterVerse(null)}>
+          <div className="transmission interlinear" role="dialog" aria-modal="true" aria-label={`Interlinear ${bookName} ${chapter}:${interVerse}`} onClick={(e) => e.stopPropagation()}>
+            <div className="signal-line">▸ Interlinear</div>
+            <h3>{bookName} {chapter}:{interVerse}</h3>
+            <p className="t-text">{interlinear[String(chapter)][String(interVerse)].map((w) => w.english).join(" ")}</p>
+            <div className="inter-grid">
+              {interlinear[String(chapter)][String(interVerse)].map((w, i) => (
+                <div key={i} className="inter-word">
+                  <div className="inter-english">{w.english}</div>
+                  {w.inflected && <div className="inter-original" dir="auto">{w.inflected}</div>}
+                  {w.transliteration && <div className="inter-translit">{w.transliteration}</div>}
+                  {w.root && <div className="inter-root" dir="auto">{w.root}{w.rootTransliteration ? ` · ${w.rootTransliteration}` : ""}</div>}
+                  {(w.strongs || w.pos) && <div className="inter-meta">{[w.strongs, w.pos].filter(Boolean).join(" · ")}</div>}
+                  {w.morphology && <div className="inter-meta">{w.morphology}</div>}
+                </div>
+              ))}
+            </div>
+            <button className="close" onClick={() => setInterVerse(null)}>Close interlinear</button>
           </div>
         </div>
       )}
