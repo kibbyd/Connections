@@ -51,6 +51,9 @@ export default function Home() {
   const [cataloguesIndex, setCataloguesIndex] = useState<{ slug: string; title: string; rule: string; entries: { name: string; detail: string; refs: [string, number, number][] }[] }[]>([]);
   const [tags, setTags] = useState<Record<string, { verse: number; icon: string; kind: string; name: string; detail: string; refs: [string, number, number][] }[]>>({});
   const [openTag, setOpenTag] = useState<{ icon: string; kind: string; name: string; detail: string; refs: [string, number, number][] } | null>(null);
+  const [tagIndex, setTagIndex] = useState(0);
+  const [tagOrigin, setTagOrigin] = useState("");
+  const [tagText, setTagText] = useState("");
   const [occIndex, setOccIndex] = useState(0);
   const [occOrigin, setOccOrigin] = useState<string>("");
   const [occText, setOccText] = useState<string>("");
@@ -91,6 +94,15 @@ export default function Home() {
       setLinks(list);
     }).catch(() => setLinks([]));
   }, [bookCode, chapter]);
+  useEffect(() => {
+    if (!openTag) return;
+    const ref = openTag.refs[tagIndex];
+    if (!ref) return;
+    const [code, ch, v] = ref;
+    const show = (d: any) => setTagText((d.chapters[String(ch)] ?? []).find((x: { v: number }) => x.v === v)?.text ?? "");
+    if (bookCache.current[code]) show(bookCache.current[code]);
+    else fetch(`/data/bsb/${code}.json`).then((r) => r.json()).then((d) => { bookCache.current[code] = d; show(d); }).catch(() => setTagText(""));
+  }, [openTag, tagIndex]);
   useEffect(() => {
     if (!occStrong) return;
     const ref = (occurrences[occStrong] ?? [])[occIndex];
@@ -255,7 +267,7 @@ export default function Home() {
                   ))}
                   {(tags[String(chapter)] ?? []).filter((t) => t.verse === verse.v).map((t, i) => (
                     <button key={i} className="verse-link tag-icon" title={`${t.kind}: ${t.name}`}
-                      aria-label={`${t.kind}: ${t.name}`} onClick={() => setOpenTag(t)}>{t.icon}</button>
+                      aria-label={`${t.kind}: ${t.name}`} onClick={() => { setOpenTag(t); setTagOrigin(`${bookName} ${chapter}:${verse.v}`); const at = t.refs.findIndex(([c, ch, v]) => c === bookCode && ch === chapter && v === verse.v); setTagIndex(at >= 0 ? at : 0); }}>{t.icon}</button>
                   ))}
                   {interlinear[String(chapter)]?.[String(verse.v)] && (
                     <button className="verse-link aleph" title={`Interlinear: ${bookName} ${chapter}:${verse.v}`}
@@ -326,14 +338,16 @@ export default function Home() {
             <button className="modal-x" aria-label="Close" onClick={() => setOpenTag(null)}>×</button>
             <div className="signal-line">{openTag.icon} {openTag.kind.toUpperCase()}</div>
             <p className="t-text"><strong>{openTag.name}</strong>{openTag.detail ? ` — ${openTag.detail}` : ""}</p>
-            <div className="occ-refs">
-              {openTag.refs.map(([code, ch, v]) => (
-                <button key={`${code}.${ch}.${v}`} className="occ-ref"
-                  onClick={() => { setBookCode(code); setChapter(ch); setOpenTag(null); }}>
-                  {books.find((b) => b.code === code)?.name ?? code} {ch}:{v}
-                </button>
-              ))}
-            </div>
+            {(() => { const ref = openTag.refs[tagIndex]; return ref ? (
+              <div>
+                <div className="occ-ref-line">{books.find((b) => b.code === ref[0])?.name ?? ref[0]} {ref[1]}:{ref[2]} · {tagIndex + 1} of {openTag.refs.length}</div>
+                <p className="t-text occ-verse">{tagText}</p>
+                <div className="occ-nav">
+                  <button className="occ-btn" disabled={tagIndex === 0} onClick={() => setTagIndex(tagIndex - 1)}>◀ Previous</button>
+                  <button className="occ-btn" onClick={() => setOpenTag(null)}>Back to {tagOrigin}</button>
+                  <button className="occ-btn" disabled={tagIndex >= openTag.refs.length - 1} onClick={() => setTagIndex(tagIndex + 1)}>Next ▶</button>
+                </div>
+              </div>) : null; })()}
           </div>
         </div>
       )}
