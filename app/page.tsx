@@ -224,9 +224,6 @@ export default function Home() {
                 <option key={n} value={n}>Chapter {n}</option>
               ))}
             </select>
-            <button className="map-open" onClick={() => setMapOpen(true)}>
-              Connections map{links.length ? ` (${links.length})` : ""}
-            </button>
           </div>
           <div className="ref">{bookName} {chapter} · Berean Standard Bible</div>
           <h2>{bookName} {chapter}</h2>
