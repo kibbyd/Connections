@@ -174,3 +174,8 @@ footer { padding: 0.9rem 1.2rem; border-top: 1px solid var(--line); color: var(-
 .map-modal .board-wrap { flex: 1; min-height: 0; border: none; }
 .transmission-backdrop { z-index: 50; }
 main { grid-template-columns: minmax(0, 46rem); justify-content: center; }
+.verse-link {
+  background: none; border: none; cursor: pointer; font-size: 0.85em;
+  padding: 0 0.15rem; vertical-align: super; opacity: 0.85;
+}
+.verse-link:hover { opacity: 1; transform: scale(1.15); }

@@ -164,6 +164,9 @@ export default function Home() {
     if (!hit || hit.id === "centre") return;
     const link = links.find((l) => `${l.book}.${l.chapter}` === hit.id);
     if (!link) return;
+    openLink(link);
+  };
+  const openLink = (link: ChapterLink) => {
     const targetName = books.find((b) => b.code === link.book)?.name ?? link.book;
     fetch(`/data/bsb/${link.book}.json`).then((r) => r.json()).then((d) => {
       const verse = (d.chapters[String(link.chapter)] ?? []).find((v: { v: number }) => v.v === link.toVerse);
@@ -223,9 +226,19 @@ export default function Home() {
           <div className="ref">{bookName} {chapter} · Berean Standard Bible</div>
           <h2>{bookName} {chapter}</h2>
           <div className="verses">
-            {verses.map((verse) => (
-              <p key={verse.v}><sup>{verse.v}</sup>{verse.text}</p>
-            ))}
+            {verses.map((verse) => {
+              const verseLinks = links.filter((l) => l.fromVerse === verse.v);
+              return (
+                <p key={verse.v}><sup>{verse.v}</sup>{verse.text}
+                  {verseLinks.map((l) => (
+                    <button key={`${l.book}.${l.chapter}`} className="verse-link"
+                      title={`${l.type ?? "QUOTE"}: ${books.find((b) => b.code === l.book)?.name ?? l.book} ${l.chapter}:${l.toVerse}`}
+                      aria-label={`Connection from verse ${verse.v} to ${books.find((b) => b.code === l.book)?.name ?? l.book} ${l.chapter}:${l.toVerse}`}
+                      onClick={() => openLink(l)}>🔗</button>
+                  ))}
+                </p>
+              );
+            })}
             {verses.length === 0 && <p className="text">{centre.text}</p>}
           </div>
           <div className="lens">
