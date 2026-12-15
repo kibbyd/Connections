@@ -314,9 +314,9 @@ export default function Home() {
 
       {occStrong && (
         <div className="transmission-backdrop" onClick={() => setOccStrong(null)}>
-          <div className="transmission interlinear" role="dialog" aria-modal="true" aria-label={`Verses with ${occStrong}`} onClick={(e) => e.stopPropagation()}>
+          <div className="transmission interlinear tv" role="dialog" aria-modal="true" aria-label={`Verses with ${occStrong}`} onClick={(e) => e.stopPropagation()}>
             <button className="modal-x" aria-label="Close occurrences" onClick={() => setOccStrong(null)}>×</button>
-            <div className="signal-line">▸ {occStrong}</div>
+            <div className="signal-line">▸ CHANNEL · {occStrong}</div>
             <h3>{(occurrences[occStrong] ?? []).length} verses</h3>
             {strongs[occStrong] && <p className="t-text">{strongs[occStrong].definition}</p>}
             {(() => { const list = occurrences[occStrong] ?? []; const ref = list[occIndex]; return ref ? (

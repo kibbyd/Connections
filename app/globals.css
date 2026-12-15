@@ -244,3 +244,13 @@ main { grid-template-columns: minmax(0, 46rem); }
 .occ-btn { border: 1px solid rgba(138,125,92,.6); background: none; border-radius: 999px; padding: 8px 16px; cursor: pointer; color: inherit; }
 .occ-btn:disabled { opacity: .35; cursor: default; }
 .occ-current { background: rgba(242,212,146,.55); font-weight: 700; }
+
+.tv { background: #14161c; color: #f5eedd; border: 3px solid #2c2f38; border-radius: 22px; box-shadow: 0 0 0 6px #0b0c10, 0 24px 60px rgba(0,0,0,.55); }
+.tv .signal-line { color: #6fd3e7; letter-spacing: .18em; }
+.tv h3 { color: #f2d492; }
+.tv .occ-verse { background: #1d2029; border: 1px solid #343845; border-radius: 14px; padding: 18px; font-size: 1.15rem; line-height: 1.55; }
+.tv .occ-ref-line { color: #6fd3e7; }
+.tv .occ-btn, .tv .occ-ref { border-color: #454a5c; color: #f5eedd; }
+.tv .occ-btn:hover, .tv .occ-ref:hover { background: #262a36; }
+.tv .occ-current { background: #f2d492; color: #14161c; }
+.tv .modal-x { color: #f5eedd; }
