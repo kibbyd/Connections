@@ -263,23 +263,22 @@ export default function Home() {
             <div className="signal-line">▸ Interlinear</div>
             <h3>{bookName} {chapter}:{interVerse}</h3>
             <p className="t-text">{interlinear[String(chapter)][String(interVerse)].map((w) => w.english).join(" ")}</p>
-            <div className="inter-table-wrap"><table className="inter-table">
-              <thead><tr><th>English</th><th>Original</th><th>Transliteration</th><th>Root</th><th>Strong's</th><th>Morphology</th></tr></thead>
-              <tbody>
+            <div className="inter-stack">
               {interlinear[String(chapter)][String(interVerse)].map((w, i) => (
-                <tr key={i}>
-                  <td className="inter-english">{w.english}</td>
-                  <td className="inter-original" dir="auto">{w.inflected}</td>
-                  <td className="inter-translit">{w.transliteration}</td>
-                  <td dir="auto">{w.root}{w.rootTransliteration ? ` · ${w.rootTransliteration}` : ""}</td>
-                  <td>{[w.strongs, w.pos].filter(Boolean).join(" · ")}</td>
-                  <td className="inter-meta">{w.morphology}</td>
-                </tr>
+                <div key={i} className="inter-card">
+                  <div className="inter-card-top">
+                    <span className="inter-english">{w.english}</span>
+                    <span className="inter-original" dir="auto">{w.inflected}</span>
+                  </div>
+                  <div className="inter-card-lines">
+                    {w.transliteration && <span><em>{w.transliteration}</em></span>}
+                    {w.root && <span dir="auto">{w.root}{w.rootTransliteration ? ` · ${w.rootTransliteration}` : ""}</span>}
+                    {(w.strongs || w.pos) && <span>{[w.strongs, w.pos].filter(Boolean).join(" · ")}</span>}
+                    {w.morphology && <span className="inter-meta">{w.morphology}</span>}
+                  </div>
+                </div>
               ))}
-              </tbody></table></div>
-            
-          </div>
-        </div>
+            </div>
       )}
 
       {open && (
