@@ -46,6 +46,8 @@ export default function Home() {
   const [interlinear, setInterlinear] = useState<Record<string, Record<string, InterWord[]>>>({});
   const [interVerse, setInterVerse] = useState<number | null>(null);
   const [strongs, setStrongs] = useState<Record<string, { definition: string; kjv: string }>>({});
+  const [occurrences, setOccurrences] = useState<Record<string, [string, number, number][]>>({});
+  const [occStrong, setOccStrong] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/data/bsb/index.json").then((r) => r.json()).then((d) => setBooks(d.books)).catch(() => {});
@@ -53,6 +55,8 @@ export default function Home() {
   useEffect(() => { setOpen(null); setInterVerse(null); }, [bookCode, chapter]);
   useEffect(() => {
     fetch("/data/strongs.json").then((r) => r.json()).then(setStrongs).catch(() => {});
+    Promise.all(["H", "G"].map((x) => fetch(`/data/strongs-occurrences-${x}.json`).then((r) => r.json()).catch(() => ({}))))
+      .then(([h, g]) => setOccurrences({ ...h, ...g }));
   }, []);
   useEffect(() => {
     fetch(`/data/interlinear/${bookCode}.json`).then((r) => (r.ok ? r.json() : {})).then(setInterlinear).catch(() => setInterlinear({}));
@@ -284,11 +288,30 @@ export default function Home() {
                   </div>
                   {w.strongs && strongs[w.strongs] && (
                     <div className="inter-definition">
-                      <strong>{w.strongs}</strong> {strongs[w.strongs].definition}
+                      <button className="strong-link" onClick={() => setOccStrong(w.strongs)}>{w.strongs} · {(occurrences[w.strongs] ?? []).length} verses</button> {strongs[w.strongs].definition}
                       {strongs[w.strongs].kjv && <div className="inter-kjv">KJV: {strongs[w.strongs].kjv}</div>}
                     </div>
                   )}
                 </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {occStrong && (
+        <div className="transmission-backdrop" onClick={() => setOccStrong(null)}>
+          <div className="transmission interlinear" role="dialog" aria-modal="true" aria-label={`Verses with ${occStrong}`} onClick={(e) => e.stopPropagation()}>
+            <button className="modal-x" aria-label="Close occurrences" onClick={() => setOccStrong(null)}>×</button>
+            <div className="signal-line">▸ {occStrong}</div>
+            <h3>{(occurrences[occStrong] ?? []).length} verses</h3>
+            {strongs[occStrong] && <p className="t-text">{strongs[occStrong].definition}</p>}
+            <div className="occ-list">
+              {(occurrences[occStrong] ?? []).map(([code, ch, v]) => (
+                <button key={`${code}.${ch}.${v}`} className="occ-ref"
+                  onClick={() => { setBookCode(code); setChapter(ch); setOccStrong(null); setInterVerse(null); }}>
+                  {books.find((b) => b.code === code)?.name ?? code} {ch}:{v}
+                </button>
               ))}
             </div>
           </div>
