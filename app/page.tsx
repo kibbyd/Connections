@@ -192,24 +192,6 @@ export default function Home() {
         <span className="tag">AN UNVEILED STUDY GUIDE · NO TELLING, JUST SHOWING</span>
       </header>
 
-      <nav className="access" aria-label="Access menu">
-        <button aria-pressed={columns.includes("quotations")}
-          onClick={() => setColumns(columns.includes("quotations") ? columns.filter((c) => c !== "quotations") : [...columns, "quotations"])}>
-          🔗 Quotations
-        </button>
-        {catalogues.map((c) => (
-          <button key={c.id} aria-pressed={catalogue === c.id}
-            onClick={() => setCatalogue(catalogue === c.id ? null : c.id)}>
-            {c.icon} {c.label}
-          </button>
-        ))}
-      </nav>
-      {active && (
-        <div className="catalogue-rule">
-          <b>{active.label}.</b> Inclusion rule, stated: {active.rule}
-        </div>
-      )}
-
       <main>
         <section className="reader">
           <div className="picker">
