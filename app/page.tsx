@@ -131,9 +131,9 @@ export default function Home() {
           ctx.font = `bold ${Math.max(7, 8 * pt.persp)}px ui-monospace, monospace`;
           ctx.fillText(p.type, pt.x, pt.y - 4 + words.length * 13 * pt.persp + 4);
         }
-        state.current.hits.push({ id: p.id, x: pt.x, y: pt.y, r: pw * 0.62 });
+        state.current.hits.push({ id: p.id, x: pt.x, y: pt.y, r: Math.max(pw * 0.75, 44) });
       }
-      if (!state.current.dragging) state.current.rotY += 0.0016;
+      if (!state.current.dragging && !state.current.hover) state.current.rotY += 0.0016;
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
@@ -232,7 +232,7 @@ export default function Home() {
         </section>
 
         <section className="board-wrap" aria-label="Connection board">
-          <canvas ref={canvasRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} />
+          <canvas ref={canvasRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerEnter={() => { state.current.hover = true; }} onPointerLeave={() => { state.current.hover = false; }} />
           <div className="board-hint">DRAG TO TURN THE BOARD · TAP A PAGE TO RECEIVE ITS TRANSMISSION</div>
         </section>
       </main>
