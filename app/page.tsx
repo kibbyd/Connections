@@ -226,12 +226,6 @@ export default function Home() {
             })}
             {verses.length === 0 && <p className="text">{centre.text}</p>}
           </div>
-          <div className="lens">
-            <b>THE LENS</b>
-            <br />
-            The board shows quotations the Bible itself draws — one passage
-            citing another. Nothing here tells you what it means.
-          </div>
         </section>
 
       </main>
@@ -250,12 +244,6 @@ export default function Home() {
           </div>
         </div>
       )}
-
-      <footer>
-        Passages are nodes. Connections are pathways. A catalogue entry is a claim, so it
-        carries its evidence and its inclusion rule. The buttons and menus are the power;
-        this design admits it.
-      </footer>
 
       {open && (
         <div className="transmission-backdrop" onClick={() => setOpen(null)}>
