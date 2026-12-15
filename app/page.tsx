@@ -224,12 +224,6 @@ export default function Home() {
         </section>
 
         <section className="board-wrap" aria-label="Connection board">
-          {links.length === 0 && (
-            <p className="board-empty">
-              No direct quotation from or into this chapter is noted in the text.
-              That absence is shown, not filled.
-            </p>
-          )}
           <canvas ref={canvasRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} />
           <div className="board-hint">DRAG TO TURN THE BOARD · TAP A PAGE TO RECEIVE ITS TRANSMISSION</div>
         </section>
