@@ -203,3 +203,5 @@ main { grid-template-columns: minmax(0, 46rem); }
 .inter-translit { font-style: italic; opacity: .85; }
 .inter-root { margin-top: 4px; opacity: .9; }
 .inter-meta { font-size: .8rem; opacity: .7; margin-top: 2px; }
+
+.verse-link.aleph { font-size: 1.15em; color: #f2d492; opacity: 1; font-weight: 700; }

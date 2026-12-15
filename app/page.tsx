@@ -227,7 +227,7 @@ export default function Home() {
                       onClick={() => setMapOpen(true)}>🔗</button>
                   ))}
                   {interlinear[String(chapter)]?.[String(verse.v)] && (
-                    <button className="verse-link" title={`Interlinear: ${bookName} ${chapter}:${verse.v}`}
+                    <button className="verse-link aleph" title={`Interlinear: ${bookName} ${chapter}:${verse.v}`}
                       aria-label={`Interlinear for verse ${verse.v}`}
                       onClick={() => setInterVerse(verse.v)}>א</button>
                   )}
