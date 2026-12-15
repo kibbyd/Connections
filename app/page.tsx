@@ -239,7 +239,7 @@ export default function Home() {
                     <button key={`${l.book}.${l.chapter}`} className="verse-link"
                       title={`${l.type ?? "QUOTE"}: ${books.find((b) => b.code === l.book)?.name ?? l.book} ${l.chapter}:${l.toVerse}`}
                       aria-label={`Connection from verse ${verse.v} to ${books.find((b) => b.code === l.book)?.name ?? l.book} ${l.chapter}:${l.toVerse}`}
-                      onClick={() => openLink(l)}>🔗</button>
+                      onClick={() => setMapOpen(true)}>🔗</button>
                   ))}
                   <sup>{verse.v}</sup>{verse.text}
                 </p>
