@@ -302,7 +302,6 @@ export default function Home() {
         <div className="transmission-backdrop" onClick={() => setInterVerse(null)}>
           <div className="transmission interlinear" role="dialog" aria-modal="true" aria-label={`Interlinear ${bookName} ${chapter}:${interVerse}`} onClick={(e) => e.stopPropagation()}>
             <button className="modal-x" aria-label="Close interlinear" onClick={() => setInterVerse(null)}>×</button>
-            <button className="modal-x" aria-label="Close transmission" onClick={() => setOpen(null)}>×</button>
             <div className="signal-line">▸ Interlinear</div>
             <h3>{bookName} {chapter}:{interVerse}</h3>
             <p className="t-text">{interlinear[String(chapter)][String(interVerse)].map((w) => w.english).join(" ")}</p>
@@ -395,6 +394,7 @@ export default function Home() {
       {open && (
         <div className="transmission-backdrop" onClick={() => setOpen(null)}>
           <div className="transmission" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-x" aria-label="Close transmission" onClick={() => setOpen(null)}>×</button>
             <div className="signal-line">▸ Transmission received{open.link?.type ? <span className="type-badge">{open.link.type}</span> : null}</div>
             <h3>{open.title}</h3>
             <div className="t-verse">
