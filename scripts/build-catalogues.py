@@ -22,6 +22,7 @@ SPECS=[
  ("prayers","Prayers","prayers_bible.json","prayers","A prayer recorded in the text, with the passage that records it."),
  ("names","Names of God","names_of_god.json","names","A name or title the text uses for God, with a verse using it."),
  ("covenants","Covenants","covenants.json","covenants","A covenant the text records, with the passage that states it."),
+ ("places","Places","places.json","places","A place the text names, marked at every mention of its name."),
 ]
 out=[]; dropped=0
 for slug,title,file,key,rule in SPECS:

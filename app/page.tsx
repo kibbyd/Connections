@@ -49,11 +49,13 @@ export default function Home() {
   const [occurrences, setOccurrences] = useState<Record<string, [string, number, number][]>>({});
   const [occStrong, setOccStrong] = useState<string | null>(null);
   const [cataloguesIndex, setCataloguesIndex] = useState<{ slug: string; title: string; rule: string; entries: { name: string; detail: string; refs: [string, number, number][] }[] }[]>([]);
-  const [tags, setTags] = useState<Record<string, { verse: number; icon: string; kind: string; name: string; match?: string; detail: string; refs: [string, number, number][] }[]>>({});
+  const [tags, setTags] = useState<Record<string, { verse: number; icon: string; kind: string; name: string; match?: string; detail: string; key: string }[]>>({});
+  const [tagRefs, setTagRefs] = useState<Record<string, [string, number, number][]>>({});
   const [openTag, setOpenTag] = useState<{ icon: string; kind: string; name: string; match?: string; detail: string; refs: [string, number, number][] } | null>(null);
   const [tagIndex, setTagIndex] = useState(0);
   const [tagOrigin, setTagOrigin] = useState("");
   const [tagText, setTagText] = useState("");
+  const openTagCard = (t: { icon: string; kind: string; name: string; match?: string; detail: string; key: string }, verse: number) => { const refs = tagRefs[t.key] ?? [[bookCode, chapter, verse] as [string, number, number]]; setOpenTag({ ...t, refs }); setTagOrigin(`${bookName} ${chapter}:${verse}`); const at = refs.findIndex(([c, ch, v]) => c === bookCode && ch === chapter && v === verse); setTagIndex(at >= 0 ? at : 0); };
   const [occIndex, setOccIndex] = useState(0);
   const [occOrigin, setOccOrigin] = useState<string>("");
   const [occText, setOccText] = useState<string>("");
@@ -70,6 +72,7 @@ export default function Home() {
   }, []);
   useEffect(() => {
     fetch(`/data/tags/${bookCode}.json`).then((r) => r.ok ? r.json() : {}).then(setTags).catch(() => setTags({}));
+    fetch(`/data/tag-refs/${bookCode}.json`).then((r) => r.ok ? r.json() : {}).then(setTagRefs).catch(() => setTagRefs({}));
     fetch(`/data/interlinear/${bookCode}.json`).then((r) => (r.ok ? r.json() : {})).then(setInterlinear).catch(() => setInterlinear({}));
   }, [bookCode]);
   useEffect(() => {
@@ -266,7 +269,7 @@ export default function Home() {
                   )}
                   {(tags[String(chapter)] ?? []).filter((t) => t.verse === verse.v && !(t.match && verse.text.includes(t.match))).map((t, i) => (
                     <button key={i} className="verse-link tag-icon" title={`${t.kind}: ${t.name}`}
-                      aria-label={`${t.kind}: ${t.name}`} onClick={() => { setOpenTag(t); setTagOrigin(`${bookName} ${chapter}:${verse.v}`); const at = t.refs.findIndex(([c, ch, v]) => c === bookCode && ch === chapter && v === verse.v); setTagIndex(at >= 0 ? at : 0); }}>{t.icon}</button>
+                      aria-label={`${t.kind}: ${t.name}`} onClick={() => openTagCard(t, verse.v)}>{t.icon}</button>
                   ))}
                   {interlinear[String(chapter)]?.[String(verse.v)] && (
                     <button className="verse-link aleph" title={`Interlinear: ${bookName} ${chapter}:${verse.v}`}
@@ -288,7 +291,7 @@ export default function Home() {
                     spots.forEach((s, i) => {
                       parts.push(verse.text.slice(last, s.at));
                       parts.push(<button key={i} className="marked-word" title={`${s.t.kind}: ${s.t.name}`}
-                        aria-label={`${s.t.kind}: ${s.t.name}`} onClick={() => { setOpenTag(s.t); setTagOrigin(`${bookName} ${chapter}:${verse.v}`); const at = s.t.refs.findIndex(([c, ch, v]) => c === bookCode && ch === chapter && v === verse.v); setTagIndex(at >= 0 ? at : 0); }}><span className="mw-icon" aria-hidden="true">{s.t.icon}</span><span className="mw-text">{verse.text.slice(s.at, s.end)}</span></button>);
+                        aria-label={`${s.t.kind}: ${s.t.name}`} onClick={() => openTagCard(s.t, verse.v)}><span className="mw-icon" aria-hidden="true">{s.t.icon}</span><span className="mw-text">{verse.text.slice(s.at, s.end)}</span></button>);
                       last = s.end;
                     });
                     parts.push(verse.text.slice(last));
