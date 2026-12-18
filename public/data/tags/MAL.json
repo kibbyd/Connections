@@ -1,1 +1,1 @@
-{"1":[{"verse":1,"icon":"\u2726","kind":"Prophets","name":"Malachi","detail":"Minor Prophets","refs":[["MAL",1,1]]}],"2":[{"verse":4,"icon":"\u221e","kind":"Covenants","name":"Covenant with Levi","detail":"Levites' faithfulness","refs":[["MAL",2,4],["DEU",33,8]]}]}
+{"1":[{"verse":1,"icon":"\u2726","kind":"Prophets","name":"Malachi","detail":"Minor Prophets","refs":[["MAL",1,1]],"match":"Malachi"}],"2":[{"verse":4,"icon":"\u221e","kind":"Covenants","name":"Covenant with Levi","detail":"Levites' faithfulness","refs":[["MAL",2,4],["DEU",33,8]],"match":"Levi"}]}
