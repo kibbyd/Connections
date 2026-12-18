@@ -286,9 +286,9 @@ export default function Home() {
                     const parts: React.ReactNode[] = [];
                     let last = 0;
                     spots.forEach((s, i) => {
-                      parts.push(verse.text.slice(last, s.end));
-                      parts.push(<button key={i} className="verse-link tag-icon tag-inline" title={`${s.t.kind}: ${s.t.name}`}
-                        aria-label={`${s.t.kind}: ${s.t.name}`} onClick={() => { setOpenTag(s.t); setTagOrigin(`${bookName} ${chapter}:${verse.v}`); const at = s.t.refs.findIndex(([c, ch, v]) => c === bookCode && ch === chapter && v === verse.v); setTagIndex(at >= 0 ? at : 0); }}>{s.t.icon}</button>);
+                      parts.push(verse.text.slice(last, s.at));
+                      parts.push(<button key={i} className="marked-word" title={`${s.t.kind}: ${s.t.name}`}
+                        aria-label={`${s.t.kind}: ${s.t.name}`} onClick={() => { setOpenTag(s.t); setTagOrigin(`${bookName} ${chapter}:${verse.v}`); const at = s.t.refs.findIndex(([c, ch, v]) => c === bookCode && ch === chapter && v === verse.v); setTagIndex(at >= 0 ? at : 0); }}><span className="mw-icon" aria-hidden="true">{s.t.icon}</span><span className="mw-text">{verse.text.slice(s.at, s.end)}</span></button>);
                       last = s.end;
                     });
                     parts.push(verse.text.slice(last));
