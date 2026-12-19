@@ -28,6 +28,7 @@ SPECS=[
  ("peoples","Peoples & Cultures","peoples_cultures.json","peoples","A people or group the text names, marked at every genuine mention of its name."),
  ("festivals","Festivals","festivals.json","festivals","A festival or sacred time the text names, marked at every genuine mention of its name."),
  ("measures","Measures","biblical_measures.json","measures","A weight, measure or coin the text names, marked at every genuine mention of its name."),
+ ("definitions","Definitions","definitions.json","definitions","A term the text itself defines in scripture, marked at every genuine mention of the term."),
 ]
 def measure_detail(e):
     parts=[]
