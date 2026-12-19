@@ -27,7 +27,15 @@ SPECS=[
  ("mountains","Mountains","mountains.json","mountains","A mountain or hill country the text names, marked at every genuine mention of its name."),
  ("peoples","Peoples & Cultures","peoples_cultures.json","peoples","A people or group the text names, marked at every genuine mention of its name."),
  ("festivals","Festivals","festivals.json","festivals","A festival or sacred time the text names, marked at every genuine mention of its name."),
+ ("measures","Measures","biblical_measures.json","measures","A weight, measure or coin the text names, marked at every genuine mention of its name."),
 ]
+def measure_detail(e):
+    parts=[]
+    if e.get("metric") is not None: parts.append(f"{e['metric']} {e['metric_unit']}")
+    if e.get("imperial") is not None and e.get("imperial_unit")!=e.get("metric_unit"): parts.append(f"{e['imperial']} {e['imperial_unit']}")
+    equiv=parts[0]+(f" ({parts[1]})" if len(parts)>1 else "") if parts else ""
+    notes=e.get("notes","")
+    return f"\u2248{equiv} \u2014 {notes}" if equiv else notes
 out=[]; dropped=0
 for slug,title,file,key,rule in SPECS:
     d=json.loads((ROOT/f"public/data/catalogues/{file}").read_text())
@@ -38,7 +46,7 @@ for slug,title,file,key,rule in SPECS:
         refs=e.get("references") or ([e["reference"]] if e.get("reference") else [])
         parsed=[p for p in (parse(r) for r in refs) if p and tuple(p) in texts]
         if not parsed: dropped+=1; continue
-        detail=" · ".join(str(e[k]) for k in ("kingdom","category","theme","person","meaning","context") if e.get(k))
+        detail=measure_detail(e) if slug=="measures" else " · ".join(str(e[k]) for k in ("kingdom","category","theme","person","meaning","context") if e.get(k))
         entries.append({"name":e.get("name",""),"detail":detail,"refs":parsed})
     out.append({"slug":slug,"title":title,"rule":rule,"entries":entries})
     print(slug,len(entries))
