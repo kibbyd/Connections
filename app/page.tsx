@@ -12,6 +12,30 @@ const TYPE_COLOURS: Record<string, string> = { QUOTE: "#f2d492", FULFILMENT: "#b
 interface InterWord { english: string; inflected: string; transliteration: string; strongs: string; root: string; rootTransliteration: string; morphology: string; pos: string; }
 interface ChapterLink { book: string; chapter: number; fromVerse: number; toVerse: number; kind?: string; type?: string; pairs?: [number, number][]; }
 
+const normStrong = (s: string) => s.replace(/^([HG])0+(?=\d)/, "$1");
+
+// A verse's interlinear as a compact strip under the verse: every token shows
+// its English gloss, the original-language word and its Strong's number — the
+// same data and visual language as the א modal, laid out to sit in a card.
+// isHit picks out the connecting token where the data itself names it
+// (a tag's Strong's number, or the channel's Strong's number); where the data
+// names no word, nothing is highlighted rather than guessing one.
+function InterlinearStrip({ words, isHit }: { words: InterWord[]; isHit?: (w: InterWord, i: number) => boolean }) {
+  return (
+    <div className="inter-strip" aria-label="Interlinear">
+      {words.map((w, i) => (
+        <span key={i} className={`inter-tok${isHit?.(w, i) ? " inter-hit" : ""}`}>
+          <span className="it-english">{w.english}</span>
+          <span className="it-original" dir="auto">{w.inflected}</span>
+          {(w.transliteration || w.strongs) && (
+            <span className="it-meta">{[w.transliteration, w.strongs].filter(Boolean).join(" · ")}</span>
+          )}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function place(centreLabel: string, links: ChapterLink[], nameOf: (code: string) => string): Placed[] {
   const placed: Placed[] = [{ id: "centre", label: centreLabel, x: 0, y: 0, z: 0, centre: true }];
   links.forEach((link, i) => {
@@ -60,6 +84,17 @@ export default function Home() {
   const [occOrigin, setOccOrigin] = useState<string>("");
   const [occText, setOccText] = useState<string>("");
   const bookCache = useRef<Record<string, any>>({});
+  const [entryStrongs, setEntryStrongs] = useState<Record<string, string>>({});
+  const [openInter, setOpenInter] = useState<{ source: InterWord[] | null; target: InterWord[] | null } | null>(null);
+  const [tagInter, setTagInter] = useState<InterWord[] | null>(null);
+  const [occInter, setOccInter] = useState<InterWord[] | null>(null);
+  const interCache = useRef<Record<string, Promise<Record<string, Record<string, InterWord[]>>>>>({});
+  const loadInter = (code: string) => {
+    if (!interCache.current[code]) {
+      interCache.current[code] = fetch(`/data/interlinear/${code}.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+    }
+    return interCache.current[code];
+  };
 
   useEffect(() => {
     fetch("/data/bsb/index.json").then((r) => r.json()).then((d) => setBooks(d.books)).catch(() => {});
@@ -114,6 +149,45 @@ export default function Home() {
     const show = (d: any) => setOccText((d.chapters[String(ch)] ?? []).find((x: { v: number }) => x.v === v)?.text ?? "");
     if (bookCache.current[code]) show(bookCache.current[code]);
     else fetch(`/data/bsb/${code}.json`).then((r) => r.json()).then((d) => { bookCache.current[code] = d; show(d); }).catch(() => setOccText(""));
+  }, [occStrong, occIndex, occurrences]);
+  useEffect(() => {
+    fetch("/data/catalogues/definitions.json").then((r) => r.json()).then((d) => {
+      const map: Record<string, string> = {};
+      for (const e of d.definitions ?? []) if (e.term && e.strongs) map[`Definitions:${e.term}`] = e.strongs;
+      setEntryStrongs((prev) => ({ ...prev, ...map }));
+    }).catch(() => {});
+    fetch("/data/catalogues/names_of_god.json").then((r) => r.json()).then((d) => {
+      const map: Record<string, string> = {};
+      for (const e of d.names ?? []) if (e.name && e.strongs) map[`Names of God:${e.name}`] = e.strongs;
+      setEntryStrongs((prev) => ({ ...prev, ...map }));
+    }).catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (!open?.link) { setOpenInter(null); return; }
+    let live = true;
+    const link = open.link;
+    Promise.all([loadInter(bookCode), loadInter(link.book)]).then(([s, t]) => {
+      if (!live) return;
+      setOpenInter({
+        source: s?.[String(chapter)]?.[String(link.fromVerse)] ?? null,
+        target: t?.[String(link.chapter)]?.[String(link.toVerse)] ?? null,
+      });
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [open]);
+  useEffect(() => {
+    const ref = openTag?.refs[tagIndex];
+    if (!openTag || !ref) { setTagInter(null); return; }
+    let live = true;
+    loadInter(ref[0]).then((d) => { if (live) setTagInter(d?.[String(ref[1])]?.[String(ref[2])] ?? null); }).catch(() => {});
+    return () => { live = false; };
+  }, [openTag, tagIndex]);
+  useEffect(() => {
+    const ref = occStrong ? (occurrences[occStrong] ?? [])[occIndex] : undefined;
+    if (!occStrong || !ref) { setOccInter(null); return; }
+    let live = true;
+    loadInter(ref[0]).then((d) => { if (live) setOccInter(d?.[String(ref[1])]?.[String(ref[2])] ?? null); }).catch(() => {});
+    return () => { live = false; };
   }, [occStrong, occIndex, occurrences]);
   const state = useRef({ rotY: 0.4, rotX: 0.25, dragging: false, hover: false, lastX: 0, lastY: 0, moved: 0, hits: [] as { id: string; x: number; y: number; r: number }[] });
 
@@ -364,6 +438,18 @@ export default function Home() {
               <div>
                 <div className="occ-ref-line">{books.find((b) => b.code === ref[0])?.name ?? ref[0]} {ref[1]}:{ref[2]} · {tagIndex + 1} of {openTag.refs.length}</div>
                 <p className="t-text occ-verse">{tagText}</p>
+                {tagInter && (
+                  <InterlinearStrip words={tagInter} isHit={(w, i) => {
+                    const s = entryStrongs[`${openTag.kind}:${openTag.name}`];
+                    if (s) return !!w.strongs && normStrong(w.strongs) === normStrong(s);
+                    if (!openTag.match) return false;
+                    const m = openTag.match.toLowerCase();
+                    const hit = (x: InterWord) => m.includes(" ")
+                      ? x.english.toLowerCase().includes(m)
+                      : x.english.toLowerCase().split(/[^a-z'’-]+/).includes(m);
+                    return i === tagInter.findIndex(hit);
+                  }} />
+                )}
                 <div className="occ-nav">
                   <button className="occ-btn" disabled={tagIndex === 0} onClick={() => setTagIndex(tagIndex - 1)}>◀ Previous</button>
                   <button className="occ-btn" onClick={() => setOpenTag(null)}>Back to {tagOrigin}</button>
@@ -386,6 +472,9 @@ export default function Home() {
               <div className="occ-channel">
                 <div className="occ-ref-line">{books.find((b) => b.code === ref[0])?.name ?? ref[0]} {ref[1]}:{ref[2]} · {occIndex + 1} of {list.length}</div>
                 <p className="t-text occ-verse">{occText}</p>
+                {occInter && (
+                  <InterlinearStrip words={occInter} isHit={(w) => !!w.strongs && normStrong(w.strongs) === normStrong(occStrong)} />
+                )}
                 <div className="occ-nav">
                   <button className="occ-btn" disabled={occIndex === 0} onClick={() => setOccIndex(occIndex - 1)}>◀ Previous</button>
                   <button className="occ-btn" onClick={() => setOccStrong(null)}>Back to {occOrigin}</button>
@@ -423,11 +512,13 @@ export default function Home() {
             <div className="t-verse">
               <div className="t-ref">{open.sourceRef}</div>
               <p className="t-text">{open.sourceText}</p>
+              {openInter?.source && <InterlinearStrip words={openInter.source} />}
             </div>
             <div className="t-thread" aria-hidden="true" />
             <div className="t-verse">
               <div className="t-ref">{open.ref}</div>
               <p className="t-text">{open.text}</p>
+              {openInter?.target && <InterlinearStrip words={openInter.target} />}
             </div>
             {open.link && (
               <p className="t-kind">

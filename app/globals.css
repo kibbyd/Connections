@@ -282,3 +282,19 @@ main { grid-template-columns: minmax(0, 46rem); }
 .marked-word { position: relative; display: inline-block; background: none; border: none; font: inherit; color: inherit; padding: 0; margin: 0; cursor: pointer; }
 .mw-icon { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 0; opacity: 1; font-size: 2.2em; line-height: 1; pointer-events: none; color: #f2d492; }
 .mw-text { position: relative; z-index: 1; text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg), 0 0 9px var(--bg), 0 0 3px var(--bg); }
+
+/* Interlinear strip inside transmission / tag / channel cards */
+.inter-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.inter-tok {
+  display: flex; flex-direction: column; gap: 1px;
+  border: 1px solid rgba(138,125,92,.45); border-radius: 8px; padding: 6px 10px;
+}
+.inter-tok .it-english { font-weight: 700; font-size: .95rem; }
+.inter-tok .it-original { font-size: 1.2rem; line-height: 1.3; }
+.inter-tok .it-meta { font-size: .75rem; opacity: .75; font-style: italic; }
+.inter-tok.inter-hit {
+  background: rgba(242,212,146,.6); border-color: #c9a24b;
+  box-shadow: 0 0 0 1px #c9a24b;
+}
+.tv .inter-tok { border-color: #454a5c; color: #f5eedd; }
+.tv .inter-tok.inter-hit { background: #f2d492; color: #14161c; border-color: #f2d492; box-shadow: none; }
