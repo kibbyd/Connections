@@ -1,266 +1,711 @@
 {
-  "_meta": {
-    "description": "Biblical bodies of water - seas, rivers, lakes, and pools",
-    "source": "Direct biblical text references",
-    "total_waters": 32,
-    "method": "Curated list of named bodies of water in Scripture"
+ "_meta": {
+  "description": "Biblical bodies of water - seas, rivers, lakes, and pools",
+  "source": "Direct biblical text references",
+  "total_waters": 32,
+  "method": "Curated list of named bodies of water in Scripture"
+ },
+ "waters": [
+  {
+   "name": "Jordan",
+   "type": "river",
+   "category": "Major Rivers",
+   "reference": "Gen.13.10",
+   "description": "Primary river of Israel, site of many crossings and baptisms",
+   "restricted": false,
+   "references": [
+    "Gen.13.10",
+    "Gen.13.11",
+    "Gen.32.10",
+    "Gen.50.10",
+    "Gen.50.11",
+    "Num.13.29",
+    "Num.22.1",
+    "Num.26.3",
+    "Num.26.63",
+    "Num.31.12",
+    "Num.32.5",
+    "Num.32.19",
+    "Num.32.21",
+    "Num.32.29",
+    "Num.32.32",
+    "Num.33.48",
+    "Num.33.49",
+    "Num.33.50",
+    "Num.33.51",
+    "Num.34.12",
+    "Num.34.15",
+    "Num.35.1",
+    "Num.35.10",
+    "Num.35.14",
+    "Num.36.13",
+    "Deu.1.1",
+    "Deu.1.5",
+    "Deu.2.29",
+    "Deu.3.8",
+    "Deu.3.17",
+    "Deu.3.20",
+    "Deu.3.25",
+    "Deu.3.27",
+    "Deu.4.14",
+    "Deu.4.21",
+    "Deu.4.22",
+    "Deu.4.26",
+    "Deu.4.41",
+    "Deu.4.46",
+    "Deu.4.47",
+    "Deu.4.49",
+    "Deu.9.1",
+    "Deu.11.8",
+    "Deu.11.11",
+    "Deu.11.30",
+    "Deu.11.31",
+    "Deu.12.10",
+    "Deu.27.2",
+    "Deu.27.4",
+    "Deu.27.12",
+    "Deu.30.18",
+    "Deu.31.2",
+    "Deu.31.13",
+    "Deu.32.47",
+    "Jos.1.2",
+    "Jos.1.11",
+    "Jos.1.14",
+    "Jos.1.15",
+    "Jos.2.7",
+    "Jos.2.10",
+    "Jos.3.1",
+    "Jos.3.8",
+    "Jos.3.11",
+    "Jos.3.13",
+    "Jos.3.14",
+    "Jos.3.15",
+    "Jos.3.17",
+    "Jos.4.1",
+    "Jos.4.3",
+    "Jos.4.5",
+    "Jos.4.7",
+    "Jos.4.8",
+    "Jos.4.9",
+    "Jos.4.10",
+    "Jos.4.16",
+    "Jos.4.17",
+    "Jos.4.18",
+    "Jos.4.19",
+    "Jos.4.20",
+    "Jos.4.22",
+    "Jos.4.23",
+    "Jos.5.1",
+    "Jos.7.7",
+    "Jos.9.1",
+    "Jos.9.10",
+    "Jos.12.1",
+    "Jos.12.7",
+    "Jos.13.8",
+    "Jos.13.23",
+    "Jos.13.27",
+    "Jos.13.32",
+    "Jos.14.3",
+    "Jos.15.5",
+    "Jos.16.1",
+    "Jos.16.7",
+    "Jos.17.5",
+    "Jos.18.7",
+    "Jos.18.12",
+    "Jos.18.19",
+    "Jos.18.20",
+    "Jos.19.22",
+    "Jos.19.33",
+    "Jos.19.34",
+    "Jos.20.8",
+    "Jos.22.4",
+    "Jos.22.7",
+    "Jos.22.10",
+    "Jos.22.11",
+    "Jos.22.25",
+    "Jos.23.4",
+    "Jos.24.8",
+    "Jos.24.11",
+    "Jdg.3.28",
+    "Jdg.5.17",
+    "Jdg.6.33",
+    "Jdg.7.24",
+    "Jdg.7.25",
+    "Jdg.8.4",
+    "Jdg.10.8",
+    "Jdg.10.9",
+    "Jdg.11.13",
+    "Jdg.11.22",
+    "Jdg.12.1",
+    "Jdg.12.5",
+    "Jdg.12.6",
+    "1Sa.13.7",
+    "1Sa.31.7",
+    "2Sa.2.29",
+    "2Sa.10.17",
+    "2Sa.17.22",
+    "2Sa.17.24",
+    "2Sa.19.15",
+    "2Sa.19.17",
+    "2Sa.19.18",
+    "2Sa.19.31",
+    "2Sa.19.36",
+    "2Sa.19.39",
+    "2Sa.19.41",
+    "2Sa.20.2",
+    "2Sa.24.5",
+    "1Ki.2.8",
+    "1Ki.7.46",
+    "1Ki.17.3",
+    "1Ki.17.5",
+    "2Ki.2.6",
+    "2Ki.2.7",
+    "2Ki.2.13",
+    "2Ki.5.10",
+    "2Ki.5.14",
+    "2Ki.6.2",
+    "2Ki.6.4",
+    "2Ki.7.15",
+    "2Ki.10.33",
+    "1Ch.6.78",
+    "1Ch.12.15",
+    "1Ch.12.37",
+    "1Ch.19.17",
+    "1Ch.26.30",
+    "2Ch.4.17",
+    "Job.40.23",
+    "Psa.42.6",
+    "Psa.114.3",
+    "Psa.114.5",
+    "Isa.9.1",
+    "Jer.12.5",
+    "Jer.49.19",
+    "Jer.50.44",
+    "Eze.47.18",
+    "Zec.11.3",
+    "Mat.3.5",
+    "Mat.3.6",
+    "Mat.3.13",
+    "Mat.4.15",
+    "Mat.4.25",
+    "Mat.19.1",
+    "Mar.1.5",
+    "Mar.1.9",
+    "Mar.3.8",
+    "Mar.10.1",
+    "Luk.3.3",
+    "Luk.4.1",
+    "Joh.1.28",
+    "Joh.3.26",
+    "Joh.10.40"
+   ]
   },
-  "waters": [
-    {
-      "name": "Jordan",
-      "type": "river",
-      "category": "Major Rivers",
-      "reference": "Gen.13.10",
-      "description": "Primary river of Israel, site of many crossings and baptisms",
-      "restricted": false
-    },
-    {
-      "name": "Nile",
-      "type": "river",
-      "category": "Major Rivers",
-      "reference": "Gen.41.1",
-      "description": "Great river of Egypt",
-      "restricted": false
-    },
-    {
-      "name": "Euphrates",
-      "type": "river",
-      "category": "Major Rivers",
-      "reference": "Gen.2.14",
-      "description": "One of four rivers of Eden, boundary river",
-      "restricted": false
-    },
-    {
-      "name": "Tigris",
-      "type": "river",
-      "category": "Major Rivers",
-      "reference": "Gen.2.14",
-      "description": "One of four rivers of Eden (also called Hiddekel)",
-      "restricted": false
-    },
-    {
-      "name": "Hiddekel",
-      "type": "river",
-      "category": "Major Rivers",
-      "reference": "Gen.2.14",
-      "description": "Hebrew name for Tigris river",
-      "restricted": false
-    },
-    {
-      "name": "Pishon",
-      "type": "river",
-      "category": "Rivers of Eden",
-      "reference": "Gen.2.11",
-      "description": "First river of Eden",
-      "restricted": false
-    },
-    {
-      "name": "Gihon",
-      "type": "river",
-      "category": "Rivers of Eden",
-      "reference": "Gen.2.13",
-      "description": "Second river of Eden, also a spring in Jerusalem",
-      "restricted": false
-    },
-    {
-      "name": "Jabbok",
-      "type": "river",
-      "category": "Regional Rivers",
-      "reference": "Gen.32.22",
-      "description": "River where Jacob wrestled with God",
-      "restricted": false
-    },
-    {
-      "name": "Arnon",
-      "type": "river",
-      "category": "Regional Rivers",
-      "reference": "Num.21.13",
-      "description": "Border river of Moab",
-      "restricted": false
-    },
-    {
-      "name": "Kishon",
-      "type": "river",
-      "category": "Regional Rivers",
-      "reference": "Jdg.4.7",
-      "description": "River where Sisera's army was defeated",
-      "restricted": false
-    },
-    {
-      "name": "Abana",
-      "type": "river",
-      "category": "Regional Rivers",
-      "reference": "2Ki.5.12",
-      "description": "River of Damascus mentioned by Naaman",
-      "restricted": false
-    },
-    {
-      "name": "Pharpar",
-      "type": "river",
-      "category": "Regional Rivers",
-      "reference": "2Ki.5.12",
-      "description": "River of Damascus mentioned by Naaman",
-      "restricted": false
-    },
-    {
-      "name": "Chebar",
-      "type": "river",
-      "category": "Regional Rivers",
-      "reference": "Eze.1.1",
-      "description": "River in Babylon where Ezekiel had visions",
-      "restricted": false
-    },
-    {
-      "name": "Kanah",
-      "type": "river",
-      "category": "Regional Rivers",
-      "reference": "Jos.16.8",
-      "description": "Border stream between Ephraim and Manasseh",
-      "restricted": false
-    },
-    {
-      "name": "Cherith",
-      "type": "brook",
-      "category": "Brooks and Streams",
-      "reference": "1Ki.17.3",
-      "description": "Brook where ravens fed Elijah",
-      "restricted": false
-    },
-    {
-      "name": "Kidron",
-      "type": "brook",
-      "category": "Brooks and Streams",
-      "reference": "2Sa.15.23",
-      "description": "Valley brook east of Jerusalem",
-      "restricted": false
-    },
-    {
-      "name": "Besor",
-      "type": "brook",
-      "category": "Brooks and Streams",
-      "reference": "1Sa.30.9",
-      "description": "Brook in southern Judah",
-      "restricted": false
-    },
-    {
-      "name": "Zered",
-      "type": "brook",
-      "category": "Brooks and Streams",
-      "reference": "Num.21.12",
-      "description": "Brook crossed during wilderness wandering",
-      "restricted": false
-    },
-    {
-      "name": "Galilee",
-      "type": "sea",
-      "category": "Seas and Lakes",
-      "reference": "Mat.4.18",
-      "description": "Sea of Galilee, also called Chinnereth, Tiberias, Gennesaret",
-      "restricted": false
-    },
-    {
-      "name": "Chinnereth",
-      "type": "sea",
-      "category": "Seas and Lakes",
-      "reference": "Num.34.11",
-      "description": "Old Testament name for Sea of Galilee",
-      "restricted": false
-    },
-    {
-      "name": "Tiberias",
-      "type": "sea",
-      "category": "Seas and Lakes",
-      "reference": "Joh.6.1",
-      "description": "Another name for Sea of Galilee",
-      "restricted": false
-    },
-    {
-      "name": "Gennesaret",
-      "type": "sea",
-      "category": "Seas and Lakes",
-      "reference": "Luk.5.1",
-      "description": "Lake of Gennesaret, another name for Sea of Galilee",
-      "restricted": false
-    },
-    {
-      "name": "Merom",
-      "type": "lake",
-      "category": "Seas and Lakes",
-      "reference": "Jos.11.5",
-      "description": "Waters of Merom, site of Joshua's victory",
-      "restricted": false
-    },
-    {
-      "name": "Siloam",
-      "type": "pool",
-      "category": "Pools",
-      "reference": "Joh.9.7",
-      "description": "Pool in Jerusalem where Jesus healed the blind man",
-      "restricted": false
-    },
-    {
-      "name": "Bethesda",
-      "type": "pool",
-      "category": "Pools",
-      "reference": "Joh.5.2",
-      "description": "Pool in Jerusalem with five porticoes",
-      "restricted": false
-    },
-    {
-      "name": "Gibeon",
-      "type": "pool",
-      "category": "Pools",
-      "reference": "2Sa.2.13",
-      "description": "Pool where Joab and Abner's men fought",
-      "restricted": true
-    },
-    {
-      "name": "Hebron",
-      "type": "pool",
-      "category": "Pools",
-      "reference": "2Sa.4.12",
-      "description": "Pool at Hebron",
-      "restricted": true
-    },
-    {
-      "name": "Samaria",
-      "type": "pool",
-      "category": "Pools",
-      "reference": "1Ki.22.38",
-      "description": "Pool of Samaria where Ahab's chariot was washed",
-      "restricted": true
-    },
-    {
-      "name": "Shiloah",
-      "type": "pool",
-      "category": "Pools",
-      "reference": "Isa.8.6",
-      "description": "Waters of Shiloah that flow gently",
-      "restricted": false
-    },
-    {
-      "name": "Marah",
-      "type": "spring",
-      "category": "Springs and Wells",
-      "reference": "Exo.15.23",
-      "description": "Bitter waters made sweet by Moses",
-      "restricted": false
-    },
-    {
-      "name": "Elim",
-      "type": "oasis",
-      "category": "Springs and Wells",
-      "reference": "Exo.15.27",
-      "description": "Oasis with twelve springs and seventy palms",
-      "restricted": false
-    },
-    {
-      "name": "Engedi",
-      "type": "spring",
-      "category": "Springs and Wells",
-      "reference": "1Sa.24.1",
-      "description": "Spring/oasis by the Dead Sea",
-      "restricted": false
-    }
-  ]
+  {
+   "name": "Nile",
+   "type": "river",
+   "category": "Major Rivers",
+   "reference": "Gen.41.1",
+   "description": "Great river of Egypt",
+   "restricted": false,
+   "references": [
+    "Gen.41.1",
+    "Gen.41.3",
+    "Gen.41.17",
+    "Exo.1.22",
+    "Exo.2.3",
+    "Exo.2.5",
+    "Exo.4.9",
+    "Exo.7.15",
+    "Exo.7.17",
+    "Exo.7.18",
+    "Exo.7.20",
+    "Exo.7.21",
+    "Exo.7.24",
+    "Exo.7.25",
+    "Exo.8.3",
+    "Exo.8.9",
+    "Exo.8.11",
+    "Exo.17.5",
+    "Isa.7.18",
+    "Isa.19.5",
+    "Isa.19.7",
+    "Isa.19.8",
+    "Isa.23.3",
+    "Isa.23.10",
+    "Jer.2.18",
+    "Jer.46.7",
+    "Jer.46.8",
+    "Eze.29.3",
+    "Eze.29.9",
+    "Amo.8.8",
+    "Amo.9.5",
+    "Nah.3.8",
+    "Zec.10.11"
+   ]
+  },
+  {
+   "name": "Euphrates",
+   "type": "river",
+   "category": "Major Rivers",
+   "reference": "Gen.2.14",
+   "description": "One of four rivers of Eden, boundary river",
+   "restricted": false,
+   "references": [
+    "Gen.2.14",
+    "Gen.15.18",
+    "Gen.31.21",
+    "Gen.36.37",
+    "Exo.23.31",
+    "Num.22.5",
+    "Deu.1.7",
+    "Deu.11.24",
+    "Jos.1.4",
+    "Jos.24.2",
+    "Jos.24.3",
+    "Jos.24.14",
+    "Jos.24.15",
+    "2Sa.8.3",
+    "2Sa.10.16",
+    "1Ki.4.21",
+    "1Ki.4.24",
+    "1Ki.14.15",
+    "2Ki.23.29",
+    "2Ki.24.7",
+    "1Ch.1.48",
+    "1Ch.5.9",
+    "1Ch.18.3",
+    "1Ch.19.16",
+    "2Ch.9.26",
+    "2Ch.35.20",
+    "Ezr.4.10",
+    "Ezr.4.11",
+    "Ezr.4.16",
+    "Ezr.4.17",
+    "Ezr.4.20",
+    "Ezr.5.3",
+    "Ezr.5.6",
+    "Ezr.6.6",
+    "Ezr.6.8",
+    "Ezr.6.13",
+    "Ezr.7.21",
+    "Ezr.7.25",
+    "Ezr.8.36",
+    "Neh.2.7",
+    "Neh.2.9",
+    "Neh.3.7",
+    "Psa.72.8",
+    "Isa.7.20",
+    "Isa.8.7",
+    "Isa.11.15",
+    "Isa.27.12",
+    "Jer.2.18",
+    "Jer.46.2",
+    "Jer.46.6",
+    "Jer.46.10",
+    "Jer.51.63",
+    "Mic.7.12",
+    "Zec.9.10",
+    "Rev.9.14",
+    "Rev.16.12"
+   ]
+  },
+  {
+   "name": "Tigris",
+   "type": "river",
+   "category": "Major Rivers",
+   "reference": "Gen.2.14",
+   "description": "One of four rivers of Eden (also called Hiddekel)",
+   "restricted": false,
+   "references": [
+    "Dan.10.4"
+   ]
+  },
+  {
+   "name": "Hiddekel",
+   "type": "river",
+   "category": "Major Rivers",
+   "reference": "Gen.2.14",
+   "description": "Hebrew name for Tigris river",
+   "restricted": false,
+   "references": [
+    "Gen.2.14"
+   ]
+  },
+  {
+   "name": "Pishon",
+   "type": "river",
+   "category": "Rivers of Eden",
+   "reference": "Gen.2.11",
+   "description": "First river of Eden",
+   "restricted": false,
+   "references": [
+    "Gen.2.11"
+   ]
+  },
+  {
+   "name": "Gihon",
+   "type": "river",
+   "category": "Rivers of Eden",
+   "reference": "Gen.2.13",
+   "description": "Second river of Eden, also a spring in Jerusalem",
+   "restricted": false,
+   "references": [
+    "Gen.2.13",
+    "1Ki.1.33",
+    "1Ki.1.38",
+    "1Ki.1.45",
+    "2Ch.32.30",
+    "2Ch.33.14"
+   ]
+  },
+  {
+   "name": "Jabbok",
+   "type": "river",
+   "category": "Regional Rivers",
+   "reference": "Gen.32.22",
+   "description": "River where Jacob wrestled with God",
+   "restricted": false,
+   "references": [
+    "Gen.32.22",
+    "Num.21.24",
+    "Deu.2.37",
+    "Deu.3.16",
+    "Jos.12.2",
+    "Jdg.11.13",
+    "Jdg.11.22"
+   ]
+  },
+  {
+   "name": "Arnon",
+   "type": "river",
+   "category": "Regional Rivers",
+   "reference": "Num.21.13",
+   "description": "Border river of Moab",
+   "restricted": false,
+   "references": [
+    "Num.21.13",
+    "Num.21.14",
+    "Num.21.24",
+    "Num.21.26",
+    "Num.21.28",
+    "Num.22.36",
+    "Deu.2.24",
+    "Deu.2.36",
+    "Deu.3.8",
+    "Deu.3.12",
+    "Deu.3.16",
+    "Deu.4.48",
+    "Jos.12.1",
+    "Jos.12.2",
+    "Jos.13.9",
+    "Jos.13.16",
+    "Jdg.11.13",
+    "Jdg.11.18",
+    "Jdg.11.22",
+    "Jdg.11.26",
+    "2Ki.10.33",
+    "Isa.16.2",
+    "Jer.48.20"
+   ]
+  },
+  {
+   "name": "Kishon",
+   "type": "river",
+   "category": "Regional Rivers",
+   "reference": "Jdg.4.7",
+   "description": "River where Sisera's army was defeated",
+   "restricted": false,
+   "references": [
+    "Jdg.4.7",
+    "Jdg.4.13",
+    "Jdg.5.21",
+    "1Ki.18.40",
+    "Psa.83.9"
+   ]
+  },
+  {
+   "name": "Abana",
+   "type": "river",
+   "category": "Regional Rivers",
+   "reference": "2Ki.5.12",
+   "description": "River of Damascus mentioned by Naaman",
+   "restricted": false,
+   "references": [
+    "2Ki.5.12"
+   ]
+  },
+  {
+   "name": "Pharpar",
+   "type": "river",
+   "category": "Regional Rivers",
+   "reference": "2Ki.5.12",
+   "description": "River of Damascus mentioned by Naaman",
+   "restricted": false,
+   "references": [
+    "2Ki.5.12"
+   ]
+  },
+  {
+   "name": "Chebar",
+   "type": "river",
+   "category": "Regional Rivers",
+   "reference": "Eze.1.1",
+   "description": "River in Babylon where Ezekiel had visions",
+   "restricted": false,
+   "references": [
+    "Eze.1.1",
+    "Eze.1.3",
+    "Eze.3.15",
+    "Eze.3.23",
+    "Eze.10.15",
+    "Eze.10.20",
+    "Eze.10.22",
+    "Eze.43.3"
+   ]
+  },
+  {
+   "name": "Kanah",
+   "type": "river",
+   "category": "Regional Rivers",
+   "reference": "Jos.16.8",
+   "description": "Border stream between Ephraim and Manasseh",
+   "restricted": false,
+   "references": [
+    "Jos.16.8",
+    "Jos.17.9"
+   ]
+  },
+  {
+   "name": "Cherith",
+   "type": "brook",
+   "category": "Brooks and Streams",
+   "reference": "1Ki.17.3",
+   "description": "Brook where ravens fed Elijah",
+   "restricted": false,
+   "references": [
+    "1Ki.17.3",
+    "1Ki.17.5"
+   ]
+  },
+  {
+   "name": "Kidron",
+   "type": "brook",
+   "category": "Brooks and Streams",
+   "reference": "2Sa.15.23",
+   "description": "Valley brook east of Jerusalem",
+   "restricted": false,
+   "references": [
+    "2Sa.15.23",
+    "1Ki.2.37",
+    "1Ki.15.13",
+    "2Ki.23.4",
+    "2Ki.23.6",
+    "2Ki.23.12",
+    "2Ch.15.16",
+    "2Ch.29.16",
+    "2Ch.30.14",
+    "Jer.31.40",
+    "Joh.18.1"
+   ]
+  },
+  {
+   "name": "Besor",
+   "type": "brook",
+   "category": "Brooks and Streams",
+   "reference": "1Sa.30.9",
+   "description": "Brook in southern Judah",
+   "restricted": false,
+   "references": [
+    "1Sa.30.9",
+    "1Sa.30.21"
+   ]
+  },
+  {
+   "name": "Zered",
+   "type": "brook",
+   "category": "Brooks and Streams",
+   "reference": "Num.21.12",
+   "description": "Brook crossed during wilderness wandering",
+   "restricted": false,
+   "references": [
+    "Num.21.12",
+    "Deu.2.13",
+    "Deu.2.14"
+   ]
+  },
+  {
+   "name": "Galilee",
+   "type": "sea",
+   "category": "Seas and Lakes",
+   "reference": "Mat.4.18",
+   "description": "Sea of Galilee, also called Chinnereth, Tiberias, Gennesaret",
+   "restricted": false,
+   "references": [
+    "Mat.4.18",
+    "Mat.15.29",
+    "Mar.1.16",
+    "Mar.7.31",
+    "Joh.6.1"
+   ]
+  },
+  {
+   "name": "Chinnereth",
+   "type": "sea",
+   "category": "Seas and Lakes",
+   "reference": "Num.34.11",
+   "description": "Old Testament name for Sea of Galilee",
+   "restricted": false,
+   "references": [
+    "Num.34.11",
+    "Jos.12.3",
+    "Jos.13.27"
+   ]
+  },
+  {
+   "name": "Tiberias",
+   "type": "sea",
+   "category": "Seas and Lakes",
+   "reference": "Joh.6.1",
+   "description": "Another name for Sea of Galilee",
+   "restricted": false,
+   "references": [
+    "Joh.6.1",
+    "Joh.21.1"
+   ]
+  },
+  {
+   "name": "Gennesaret",
+   "type": "sea",
+   "category": "Seas and Lakes",
+   "reference": "Luk.5.1",
+   "description": "Lake of Gennesaret, another name for Sea of Galilee",
+   "restricted": false,
+   "references": [
+    "Luk.5.1"
+   ]
+  },
+  {
+   "name": "Merom",
+   "type": "lake",
+   "category": "Seas and Lakes",
+   "reference": "Jos.11.5",
+   "description": "Waters of Merom, site of Joshua's victory",
+   "restricted": false,
+   "references": [
+    "Jos.11.5",
+    "Jos.11.7"
+   ]
+  },
+  {
+   "name": "Siloam",
+   "type": "pool",
+   "category": "Pools",
+   "reference": "Joh.9.7",
+   "description": "Pool in Jerusalem where Jesus healed the blind man",
+   "restricted": false,
+   "references": [
+    "Joh.9.7",
+    "Joh.9.11"
+   ]
+  },
+  {
+   "name": "Bethesda",
+   "type": "pool",
+   "category": "Pools",
+   "reference": "Joh.5.2",
+   "description": "Pool in Jerusalem with five porticoes",
+   "restricted": false,
+   "references": [
+    "Joh.5.2"
+   ]
+  },
+  {
+   "name": "Gibeon",
+   "type": "pool",
+   "category": "Pools",
+   "reference": "2Sa.2.13",
+   "description": "Pool where Joab and Abner's men fought",
+   "restricted": true,
+   "references": [
+    "2Sa.2.13",
+    "Jer.41.12"
+   ]
+  },
+  {
+   "name": "Hebron",
+   "type": "pool",
+   "category": "Pools",
+   "reference": "2Sa.4.12",
+   "description": "Pool at Hebron",
+   "restricted": true,
+   "references": [
+    "2Sa.4.12"
+   ]
+  },
+  {
+   "name": "Samaria",
+   "type": "pool",
+   "category": "Pools",
+   "reference": "1Ki.22.38",
+   "description": "Pool of Samaria where Ahab's chariot was washed",
+   "restricted": true,
+   "references": [
+    "1Ki.22.38"
+   ]
+  },
+  {
+   "name": "Shiloah",
+   "type": "pool",
+   "category": "Pools",
+   "reference": "Isa.8.6",
+   "description": "Waters of Shiloah that flow gently",
+   "restricted": false,
+   "references": [
+    "Isa.8.6"
+   ]
+  },
+  {
+   "name": "Marah",
+   "type": "spring",
+   "category": "Springs and Wells",
+   "reference": "Exo.15.23",
+   "description": "Bitter waters made sweet by Moses",
+   "restricted": false,
+   "references": [
+    "Exo.15.23",
+    "Num.33.8",
+    "Num.33.9"
+   ]
+  },
+  {
+   "name": "Elim",
+   "type": "oasis",
+   "category": "Springs and Wells",
+   "reference": "Exo.15.27",
+   "description": "Oasis with twelve springs and seventy palms",
+   "restricted": false,
+   "references": [
+    "Exo.15.27",
+    "Exo.16.1",
+    "Num.33.9",
+    "Num.33.10"
+   ]
+  },
+  {
+   "name": "Engedi",
+   "type": "spring",
+   "category": "Springs and Wells",
+   "reference": "1Sa.24.1",
+   "description": "Spring/oasis by the Dead Sea",
+   "restricted": false,
+   "references": [
+    "Jos.15.62",
+    "1Sa.23.29",
+    "1Sa.24.1",
+    "2Ch.20.2",
+    "Son.1.14",
+    "Eze.47.10"
+   ]
+  }
+ ]
 }

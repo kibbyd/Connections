@@ -8,7 +8,10 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 outdir = ROOT/"public/data/tag-refs"; outdir.mkdir(exist_ok=True)
 for f in sorted((ROOT/"public/data/tags").glob("*.json")):
     d = json.loads(f.read_text())
-    refs_map = {}
+    # Seed from the existing refs map: entries stripped on an earlier run no
+    # longer carry inline refs, and their refs must survive this run.
+    existing = outdir/f.name
+    refs_map = json.loads(existing.read_text()) if existing.exists() else {}
     for ch, es in d.items():
         for t in es:
             key = f"{t['kind']}:{t['name']}"
