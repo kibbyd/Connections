@@ -1,234 +1,653 @@
 {
-  "_meta": {
-    "description": "Jewish calendar, festivals, and sacred times as recorded in Scripture",
-    "note": "Dates given in Hebrew calendar months"
-  },
-  "calendar": {
-    "months": [
-      {"number": 1, "hebrew": "Nisan (Aviv)", "modern": "March-April", "notes": "First month of religious year (Exo.12.2)"},
-      {"number": 2, "hebrew": "Iyyar (Ziv)", "modern": "April-May", "notes": "Second month"},
-      {"number": 3, "hebrew": "Sivan", "modern": "May-June", "notes": "Third month"},
-      {"number": 4, "hebrew": "Tammuz", "modern": "June-July", "notes": "Fourth month"},
-      {"number": 5, "hebrew": "Av", "modern": "July-August", "notes": "Fifth month"},
-      {"number": 6, "hebrew": "Elul", "modern": "August-September", "notes": "Sixth month"},
-      {"number": 7, "hebrew": "Tishri (Ethanim)", "modern": "September-October", "notes": "Seventh month; first month of civil year"},
-      {"number": 8, "hebrew": "Cheshvan (Bul)", "modern": "October-November", "notes": "Eighth month"},
-      {"number": 9, "hebrew": "Kislev", "modern": "November-December", "notes": "Ninth month"},
-      {"number": 10, "hebrew": "Tevet", "modern": "December-January", "notes": "Tenth month"},
-      {"number": 11, "hebrew": "Shevat", "modern": "January-February", "notes": "Eleventh month"},
-      {"number": 12, "hebrew": "Adar", "modern": "February-March", "notes": "Twelfth month; Adar II added in leap years"}
-    ]
-  },
-  "festivals": [
-    {
-      "name": "Passover (Pesach)",
-      "hebrew": "פֶּסַח",
-      "date": "Nisan 14",
-      "duration": "1 day",
-      "type": "Pilgrimage Festival",
-      "purpose": "Commemorates the exodus from Egypt; the passing over of Israelite homes",
-      "observances": [
-        "Slaughter of Passover lamb at twilight",
-        "Blood applied to doorposts",
-        "Lamb roasted and eaten with unleavened bread and bitter herbs",
-        "No bone of the lamb to be broken"
-      ],
-      "references": ["Exo.12.1-14", "Exo.12.21-28", "Lev.23.5", "Num.9.1-14", "Deu.16.1-8"]
-    },
-    {
-      "name": "Unleavened Bread (Chag HaMatzot)",
-      "hebrew": "חַג הַמַּצּוֹת",
-      "date": "Nisan 15-21",
-      "duration": "7 days",
-      "type": "Pilgrimage Festival",
-      "purpose": "Commemorates the hasty departure from Egypt; no time for bread to rise",
-      "observances": [
-        "Remove all leaven from homes",
-        "Eat unleavened bread for seven days",
-        "Sacred assemblies on first and seventh days",
-        "No regular work on first and seventh days"
-      ],
-      "references": ["Exo.12.15-20", "Exo.13.3-10", "Lev.23.6-8", "Num.28.17-25", "Deu.16.3-4"]
-    },
-    {
-      "name": "Firstfruits (Bikkurim)",
-      "hebrew": "בִּכּוּרִים",
-      "date": "Nisan 16 (day after Sabbath during Unleavened Bread)",
-      "duration": "1 day",
-      "type": "Agricultural Festival",
-      "purpose": "Presentation of the first sheaf of barley harvest to the LORD",
-      "observances": [
-        "Wave a sheaf of firstfruits before the LORD",
-        "Burnt offering of a male lamb",
-        "Grain offering with oil and drink offering",
-        "No new grain eaten until offering made"
-      ],
-      "references": ["Lev.23.9-14"]
-    },
-    {
-      "name": "Weeks/Pentecost (Shavuot)",
-      "hebrew": "שָׁבוּעוֹת",
-      "date": "Sivan 6 (50 days after Firstfruits)",
-      "duration": "1 day",
-      "type": "Pilgrimage Festival",
-      "purpose": "Celebration of wheat harvest; later associated with giving of the Law at Sinai",
-      "observances": [
-        "Sacred assembly; no regular work",
-        "Wave offering of two loaves of leavened bread",
-        "Various animal sacrifices",
-        "Leave gleanings for poor and foreigner"
-      ],
-      "references": ["Exo.23.16", "Exo.34.22", "Lev.23.15-22", "Num.28.26-31", "Deu.16.9-12"]
-    },
-    {
-      "name": "Trumpets (Yom Teruah)",
-      "hebrew": "יוֹם תְּרוּעָה",
-      "date": "Tishri 1",
-      "duration": "1 day",
-      "type": "Sacred Assembly",
-      "purpose": "Day of trumpet blasts; beginning of civil new year (later Rosh Hashanah)",
-      "observances": [
-        "Sacred assembly; no regular work",
-        "Blowing of trumpets (shofar)",
-        "Special burnt offerings"
-      ],
-      "references": ["Lev.23.23-25", "Num.29.1-6"]
-    },
-    {
-      "name": "Day of Atonement (Yom Kippur)",
-      "hebrew": "יוֹם כִּפּוּר",
-      "date": "Tishri 10",
-      "duration": "1 day",
-      "type": "Sacred Assembly",
-      "purpose": "Annual atonement for sins of priests and people; cleansing of the sanctuary",
-      "observances": [
-        "Afflict your souls (fasting)",
-        "No work of any kind",
-        "High priest enters Most Holy Place with blood",
-        "Two goats: one sacrificed, one (scapegoat) sent into wilderness",
-        "Sabbath of complete rest"
-      ],
-      "references": ["Lev.16.1-34", "Lev.23.26-32", "Num.29.7-11"]
-    },
-    {
-      "name": "Tabernacles/Booths (Sukkot)",
-      "hebrew": "סֻכּוֹת",
-      "date": "Tishri 15-21",
-      "duration": "7 days",
-      "type": "Pilgrimage Festival",
-      "purpose": "Commemorates dwelling in booths during wilderness wanderings; harvest thanksgiving",
-      "observances": [
-        "Dwell in booths (sukkot) for seven days",
-        "Take branches of palm, willow, and leafy trees",
-        "Rejoice before the LORD",
-        "Sacred assembly on first day; no regular work",
-        "Daily burnt offerings"
-      ],
-      "references": ["Exo.23.16", "Lev.23.33-43", "Num.29.12-38", "Deu.16.13-15"]
-    },
-    {
-      "name": "Eighth Day Assembly (Shemini Atzeret)",
-      "hebrew": "שְׁמִינִי עֲצֶרֶת",
-      "date": "Tishri 22",
-      "duration": "1 day",
-      "type": "Sacred Assembly",
-      "purpose": "Closing assembly after Tabernacles",
-      "observances": [
-        "Sacred assembly; no regular work",
-        "Special burnt offerings"
-      ],
-      "references": ["Lev.23.36", "Num.29.35-38"]
-    },
-    {
-      "name": "Sabbath (Shabbat)",
-      "hebrew": "שַׁבָּת",
-      "date": "Every 7th day",
-      "duration": "1 day (weekly)",
-      "type": "Weekly Sacred Time",
-      "purpose": "Day of rest; commemorates God's rest after creation and deliverance from Egypt",
-      "observances": [
-        "No work",
-        "Sacred assembly",
-        "Sign of the covenant between God and Israel",
-        "Showbread replaced in tabernacle/temple"
-      ],
-      "references": ["Gen.2.2-3", "Exo.20.8-11", "Exo.31.12-17", "Lev.23.3", "Deu.5.12-15"]
-    },
-    {
-      "name": "New Moon (Rosh Chodesh)",
-      "hebrew": "רֹאשׁ חֹדֶשׁ",
-      "date": "1st of each month",
-      "duration": "1 day (monthly)",
-      "type": "Monthly Sacred Time",
-      "purpose": "Marking the beginning of each month",
-      "observances": [
-        "Trumpet blowing",
-        "Special burnt offerings",
-        "Cessation of trade (in practice)"
-      ],
-      "references": ["Num.10.10", "Num.28.11-15", "1Sa.20.5", "2Ki.4.23", "Amo.8.5"]
-    },
-    {
-      "name": "Sabbath Year (Shemitah)",
-      "hebrew": "שְׁמִטָּה",
-      "date": "Every 7th year",
-      "duration": "1 year",
-      "type": "Sabbatical Year",
-      "purpose": "Rest for the land; release of debts",
-      "observances": [
-        "No sowing or reaping",
-        "Land lies fallow",
-        "What grows naturally is for all to eat",
-        "Release of debts among Israelites"
-      ],
-      "references": ["Exo.23.10-11", "Lev.25.1-7", "Deu.15.1-11", "Deu.31.10-13"]
-    },
-    {
-      "name": "Year of Jubilee (Yovel)",
-      "hebrew": "יוֹבֵל",
-      "date": "Every 50th year (after 7x7 years)",
-      "duration": "1 year",
-      "type": "Jubilee Year",
-      "purpose": "Liberty proclaimed; land returns to original owners; slaves freed",
-      "observances": [
-        "Trumpet blast on Day of Atonement",
-        "Proclaim liberty throughout the land",
-        "Return of property to original families",
-        "Hebrew slaves go free",
-        "No sowing or reaping"
-      ],
-      "references": ["Lev.25.8-55", "Lev.27.17-24", "Num.36.4"]
-    }
-  ],
-  "post_exilic_festivals": [
-    {
-      "name": "Purim",
-      "hebrew": "פּוּרִים",
-      "date": "Adar 14-15",
-      "duration": "2 days",
-      "type": "Commemorative Festival",
-      "purpose": "Commemorates deliverance of Jews in Persia through Esther and Mordecai",
-      "observances": [
-        "Reading of the book of Esther",
-        "Days of feasting and joy",
-        "Giving gifts to one another and to the poor"
-      ],
-      "origin": "Instituted by Mordecai and Esther",
-      "references": ["Est.9.20-32"]
-    },
-    {
-      "name": "Hanukkah (Dedication)",
-      "hebrew": "חֲנֻכָּה",
-      "date": "Kislev 25 - Tevet 2/3",
-      "duration": "8 days",
-      "type": "Commemorative Festival",
-      "purpose": "Commemorates rededication of the temple after Maccabean victory (167 BC)",
-      "observances": [
-        "Lighting of lamps/candles for eight days"
-      ],
-      "origin": "Instituted during Second Temple period (not in Torah)",
-      "references": ["Joh.10.22"],
-      "note": "Referenced as 'Feast of Dedication' in the NT; detailed in 1-2 Maccabees (apocrypha)"
-    }
+ "_meta": {
+  "description": "Jewish calendar, festivals, and sacred times as recorded in Scripture",
+  "note": "Dates given in Hebrew calendar months"
+ },
+ "calendar": {
+  "months": [
+   {
+    "number": 1,
+    "hebrew": "Nisan (Aviv)",
+    "modern": "March-April",
+    "notes": "First month of religious year (Exo.12.2)"
+   },
+   {
+    "number": 2,
+    "hebrew": "Iyyar (Ziv)",
+    "modern": "April-May",
+    "notes": "Second month"
+   },
+   {
+    "number": 3,
+    "hebrew": "Sivan",
+    "modern": "May-June",
+    "notes": "Third month"
+   },
+   {
+    "number": 4,
+    "hebrew": "Tammuz",
+    "modern": "June-July",
+    "notes": "Fourth month"
+   },
+   {
+    "number": 5,
+    "hebrew": "Av",
+    "modern": "July-August",
+    "notes": "Fifth month"
+   },
+   {
+    "number": 6,
+    "hebrew": "Elul",
+    "modern": "August-September",
+    "notes": "Sixth month"
+   },
+   {
+    "number": 7,
+    "hebrew": "Tishri (Ethanim)",
+    "modern": "September-October",
+    "notes": "Seventh month; first month of civil year"
+   },
+   {
+    "number": 8,
+    "hebrew": "Cheshvan (Bul)",
+    "modern": "October-November",
+    "notes": "Eighth month"
+   },
+   {
+    "number": 9,
+    "hebrew": "Kislev",
+    "modern": "November-December",
+    "notes": "Ninth month"
+   },
+   {
+    "number": 10,
+    "hebrew": "Tevet",
+    "modern": "December-January",
+    "notes": "Tenth month"
+   },
+   {
+    "number": 11,
+    "hebrew": "Shevat",
+    "modern": "January-February",
+    "notes": "Eleventh month"
+   },
+   {
+    "number": 12,
+    "hebrew": "Adar",
+    "modern": "February-March",
+    "notes": "Twelfth month; Adar II added in leap years"
+   }
   ]
+ },
+ "festivals": [
+  {
+   "name": "Passover (Pesach)",
+   "hebrew": "פֶּסַח",
+   "date": "Nisan 14",
+   "duration": "1 day",
+   "type": "Pilgrimage Festival",
+   "purpose": "Commemorates the exodus from Egypt; the passing over of Israelite homes",
+   "observances": [
+    "Slaughter of Passover lamb at twilight",
+    "Blood applied to doorposts",
+    "Lamb roasted and eaten with unleavened bread and bitter herbs",
+    "No bone of the lamb to be broken"
+   ],
+   "references": [
+    "Exo.12.11",
+    "Exo.12.21",
+    "Exo.12.27",
+    "Exo.12.43",
+    "Exo.12.45",
+    "Exo.12.48",
+    "Exo.34.25",
+    "Lev.23.5",
+    "Num.9.2",
+    "Num.9.4",
+    "Num.9.6",
+    "Num.9.10",
+    "Num.9.12",
+    "Num.9.13",
+    "Num.9.14",
+    "Num.28.16",
+    "Num.33.3",
+    "Deu.16.1",
+    "Deu.16.2",
+    "Deu.16.5",
+    "Deu.16.6",
+    "Jos.5.10",
+    "Jos.5.11",
+    "2Ki.23.21",
+    "2Ki.23.22",
+    "2Ki.23.23",
+    "2Ch.30.1",
+    "2Ch.30.2",
+    "2Ch.30.5",
+    "2Ch.30.15",
+    "2Ch.30.17",
+    "2Ch.30.18",
+    "2Ch.35.1",
+    "2Ch.35.6",
+    "2Ch.35.7",
+    "2Ch.35.8",
+    "2Ch.35.9",
+    "2Ch.35.11",
+    "2Ch.35.13",
+    "2Ch.35.16",
+    "2Ch.35.17",
+    "2Ch.35.18",
+    "2Ch.35.19",
+    "Ezr.6.19",
+    "Ezr.6.20",
+    "Eze.45.21",
+    "Mat.26.2",
+    "Mat.26.17",
+    "Mat.26.18",
+    "Mat.26.19",
+    "Mar.14.1",
+    "Mar.14.12",
+    "Mar.14.14",
+    "Mar.14.16",
+    "Luk.2.41",
+    "Luk.22.1",
+    "Luk.22.7",
+    "Luk.22.8",
+    "Luk.22.11",
+    "Luk.22.13",
+    "Luk.22.15",
+    "Joh.2.13",
+    "Joh.2.23",
+    "Joh.6.4",
+    "Joh.11.55",
+    "Joh.12.1",
+    "Joh.13.1",
+    "Joh.18.28",
+    "Joh.18.39",
+    "Joh.19.14",
+    "Act.12.4",
+    "1Co.5.7",
+    "Heb.11.28"
+   ]
+  },
+  {
+   "name": "Unleavened Bread (Chag HaMatzot)",
+   "hebrew": "חַג הַמַּצּוֹת",
+   "date": "Nisan 15-21",
+   "duration": "7 days",
+   "type": "Pilgrimage Festival",
+   "purpose": "Commemorates the hasty departure from Egypt; no time for bread to rise",
+   "observances": [
+    "Remove all leaven from homes",
+    "Eat unleavened bread for seven days",
+    "Sacred assemblies on first and seventh days",
+    "No regular work on first and seventh days"
+   ],
+   "references": [
+    "Exo.12.17",
+    "Exo.23.15",
+    "Exo.34.18",
+    "Lev.23.6",
+    "Deu.16.16",
+    "2Ch.8.13",
+    "2Ch.30.13",
+    "2Ch.30.21",
+    "2Ch.35.17",
+    "Ezr.6.22",
+    "Mat.26.17",
+    "Mar.14.1",
+    "Mar.14.12",
+    "Luk.22.1",
+    "Luk.22.7",
+    "Act.12.3",
+    "Act.20.6"
+   ]
+  },
+  {
+   "name": "Firstfruits (Bikkurim)",
+   "hebrew": "בִּכּוּרִים",
+   "date": "Nisan 16 (day after Sabbath during Unleavened Bread)",
+   "duration": "1 day",
+   "type": "Agricultural Festival",
+   "purpose": "Presentation of the first sheaf of barley harvest to the LORD",
+   "observances": [
+    "Wave a sheaf of firstfruits before the LORD",
+    "Burnt offering of a male lamb",
+    "Grain offering with oil and drink offering",
+    "No new grain eaten until offering made"
+   ],
+   "references": [
+    "Exo.23.16",
+    "Exo.23.19",
+    "Exo.34.22",
+    "Exo.34.26",
+    "Lev.2.12",
+    "Lev.2.14",
+    "Lev.23.10",
+    "Lev.23.17",
+    "Lev.23.20",
+    "Num.18.12",
+    "Num.18.13",
+    "Num.28.26",
+    "Deu.18.4",
+    "Deu.26.2",
+    "Deu.26.10",
+    "2Ch.31.5",
+    "Neh.10.35",
+    "Neh.10.37",
+    "Neh.12.44",
+    "Neh.13.31",
+    "Pro.3.9",
+    "Eze.44.30"
+   ]
+  },
+  {
+   "name": "Weeks/Pentecost (Shavuot)",
+   "hebrew": "שָׁבוּעוֹת",
+   "date": "Sivan 6 (50 days after Firstfruits)",
+   "duration": "1 day",
+   "type": "Pilgrimage Festival",
+   "purpose": "Celebration of wheat harvest; later associated with giving of the Law at Sinai",
+   "observances": [
+    "Sacred assembly; no regular work",
+    "Wave offering of two loaves of leavened bread",
+    "Various animal sacrifices",
+    "Leave gleanings for poor and foreigner"
+   ],
+   "references": [
+    "Exo.23.16",
+    "Exo.34.22",
+    "Num.28.26",
+    "Deu.16.10",
+    "Deu.16.16",
+    "2Ch.8.13",
+    "Act.2.1",
+    "Act.20.16",
+    "1Co.16.8"
+   ]
+  },
+  {
+   "name": "Trumpets (Yom Teruah)",
+   "hebrew": "יוֹם תְּרוּעָה",
+   "date": "Tishri 1",
+   "duration": "1 day",
+   "type": "Sacred Assembly",
+   "purpose": "Day of trumpet blasts; beginning of civil new year (later Rosh Hashanah)",
+   "observances": [
+    "Sacred assembly; no regular work",
+    "Blowing of trumpets (shofar)",
+    "Special burnt offerings"
+   ],
+   "references": [
+    "Lev.23.24",
+    "Num.29.1"
+   ]
+  },
+  {
+   "name": "Day of Atonement (Yom Kippur)",
+   "hebrew": "יוֹם כִּפּוּר",
+   "date": "Tishri 10",
+   "duration": "1 day",
+   "type": "Sacred Assembly",
+   "purpose": "Annual atonement for sins of priests and people; cleansing of the sanctuary",
+   "observances": [
+    "Afflict your souls (fasting)",
+    "No work of any kind",
+    "High priest enters Most Holy Place with blood",
+    "Two goats: one sacrificed, one (scapegoat) sent into wilderness",
+    "Sabbath of complete rest"
+   ],
+   "references": [
+    "Lev.23.27",
+    "Lev.23.28",
+    "Lev.25.9"
+   ]
+  },
+  {
+   "name": "Tabernacles/Booths (Sukkot)",
+   "hebrew": "סֻכּוֹת",
+   "date": "Tishri 15-21",
+   "duration": "7 days",
+   "type": "Pilgrimage Festival",
+   "purpose": "Commemorates dwelling in booths during wilderness wanderings; harvest thanksgiving",
+   "observances": [
+    "Dwell in booths (sukkot) for seven days",
+    "Take branches of palm, willow, and leafy trees",
+    "Rejoice before the LORD",
+    "Sacred assembly on first day; no regular work",
+    "Daily burnt offerings"
+   ],
+   "references": [
+    "Exo.23.16",
+    "Exo.34.22",
+    "Lev.23.34",
+    "Deu.16.13",
+    "Deu.16.16",
+    "Deu.31.10",
+    "2Ch.8.13",
+    "Ezr.3.4",
+    "Zec.14.16",
+    "Zec.14.18",
+    "Zec.14.19",
+    "Joh.7.2"
+   ]
+  },
+  {
+   "name": "Eighth Day Assembly (Shemini Atzeret)",
+   "hebrew": "שְׁמִינִי עֲצֶרֶת",
+   "date": "Tishri 22",
+   "duration": "1 day",
+   "type": "Sacred Assembly",
+   "purpose": "Closing assembly after Tabernacles",
+   "observances": [
+    "Sacred assembly; no regular work",
+    "Special burnt offerings"
+   ],
+   "references": [
+    "Lev.23.36",
+    "Lev.23.39",
+    "Num.29.35",
+    "Neh.8.18"
+   ]
+  },
+  {
+   "name": "Sabbath (Shabbat)",
+   "hebrew": "שַׁבָּת",
+   "date": "Every 7th day",
+   "duration": "1 day (weekly)",
+   "type": "Weekly Sacred Time",
+   "purpose": "Day of rest; commemorates God's rest after creation and deliverance from Egypt",
+   "observances": [
+    "No work",
+    "Sacred assembly",
+    "Sign of the covenant between God and Israel",
+    "Showbread replaced in tabernacle/temple"
+   ],
+   "references": [
+    "Exo.16.23",
+    "Exo.16.25",
+    "Exo.16.26",
+    "Exo.16.29",
+    "Exo.20.8",
+    "Exo.20.10",
+    "Exo.20.11",
+    "Exo.31.13",
+    "Exo.31.14",
+    "Exo.31.15",
+    "Exo.31.16",
+    "Exo.35.2",
+    "Exo.35.3",
+    "Lev.16.31",
+    "Lev.19.3",
+    "Lev.19.30",
+    "Lev.23.3",
+    "Lev.23.11",
+    "Lev.23.15",
+    "Lev.23.16",
+    "Lev.23.32",
+    "Lev.23.38",
+    "Lev.24.8",
+    "Lev.25.2",
+    "Lev.25.4",
+    "Lev.25.6",
+    "Lev.25.8",
+    "Lev.26.2",
+    "Lev.26.34",
+    "Lev.26.35",
+    "Lev.26.43",
+    "Num.15.32",
+    "Num.28.9",
+    "Num.28.10",
+    "Deu.5.12",
+    "Deu.5.14",
+    "Deu.5.15",
+    "2Ki.4.23",
+    "2Ki.11.5",
+    "2Ki.11.7",
+    "2Ki.11.9",
+    "2Ki.16.18",
+    "1Ch.9.32",
+    "1Ch.23.31",
+    "2Ch.2.4",
+    "2Ch.8.13",
+    "2Ch.23.4",
+    "2Ch.23.8",
+    "2Ch.31.3",
+    "2Ch.36.21",
+    "Neh.9.14",
+    "Neh.10.31",
+    "Neh.10.33",
+    "Neh.13.15",
+    "Neh.13.16",
+    "Neh.13.17",
+    "Neh.13.18",
+    "Neh.13.19",
+    "Neh.13.21",
+    "Neh.13.22",
+    "Isa.1.13",
+    "Isa.56.2",
+    "Isa.56.4",
+    "Isa.56.6",
+    "Isa.58.13",
+    "Isa.66.23",
+    "Jer.17.21",
+    "Jer.17.22",
+    "Jer.17.24",
+    "Jer.17.27",
+    "Lam.2.6",
+    "Eze.20.12",
+    "Eze.20.13",
+    "Eze.20.16",
+    "Eze.20.20",
+    "Eze.20.21",
+    "Eze.20.24",
+    "Eze.22.8",
+    "Eze.22.26",
+    "Eze.23.38",
+    "Eze.44.24",
+    "Eze.45.17",
+    "Eze.46.1",
+    "Eze.46.3",
+    "Eze.46.4",
+    "Eze.46.12",
+    "Hos.2.11",
+    "Amo.8.5",
+    "Mat.12.1",
+    "Mat.12.2",
+    "Mat.12.5",
+    "Mat.12.8",
+    "Mat.12.10",
+    "Mat.12.11",
+    "Mat.12.12",
+    "Mat.24.20",
+    "Mat.28.1",
+    "Mar.1.21",
+    "Mar.2.23",
+    "Mar.2.24",
+    "Mar.2.27",
+    "Mar.2.28",
+    "Mar.3.2",
+    "Mar.3.4",
+    "Mar.6.2",
+    "Mar.15.42",
+    "Mar.16.1",
+    "Luk.4.16",
+    "Luk.4.31",
+    "Luk.6.1",
+    "Luk.6.2",
+    "Luk.6.5",
+    "Luk.6.6",
+    "Luk.6.7",
+    "Luk.6.9",
+    "Luk.13.10",
+    "Luk.13.14",
+    "Luk.13.15",
+    "Luk.13.16",
+    "Luk.14.1",
+    "Luk.14.3",
+    "Luk.14.5",
+    "Luk.23.54",
+    "Luk.23.56",
+    "Joh.5.9",
+    "Joh.5.10",
+    "Joh.5.16",
+    "Joh.5.18",
+    "Joh.7.22",
+    "Joh.7.23",
+    "Joh.9.14",
+    "Joh.9.16",
+    "Joh.19.31",
+    "Act.1.12",
+    "Act.13.14",
+    "Act.13.27",
+    "Act.13.42",
+    "Act.13.44",
+    "Act.15.21",
+    "Act.16.13",
+    "Act.17.2",
+    "Act.18.4",
+    "Col.2.16",
+    "Heb.4.9"
+   ]
+  },
+  {
+   "name": "New Moon (Rosh Chodesh)",
+   "hebrew": "רֹאשׁ חֹדֶשׁ",
+   "date": "1st of each month",
+   "duration": "1 day (monthly)",
+   "type": "Monthly Sacred Time",
+   "purpose": "Marking the beginning of each month",
+   "observances": [
+    "Trumpet blowing",
+    "Special burnt offerings",
+    "Cessation of trade (in practice)"
+   ],
+   "references": [
+    "Num.28.14",
+    "1Sa.20.5",
+    "1Sa.20.18",
+    "1Sa.20.24",
+    "1Sa.20.27",
+    "2Ki.4.23",
+    "1Ch.23.31",
+    "2Ch.2.4",
+    "2Ch.8.13",
+    "2Ch.31.3",
+    "Ezr.3.5",
+    "Neh.10.33",
+    "Psa.81.3",
+    "Isa.1.13",
+    "Isa.1.14",
+    "Isa.66.23",
+    "Eze.45.17",
+    "Eze.46.1",
+    "Eze.46.3",
+    "Eze.46.6",
+    "Hos.2.11",
+    "Hos.5.7",
+    "Amo.8.5",
+    "Col.2.16"
+   ]
+  },
+  {
+   "name": "Sabbath Year (Shemitah)",
+   "hebrew": "שְׁמִטָּה",
+   "date": "Every 7th year",
+   "duration": "1 year",
+   "type": "Sabbatical Year",
+   "purpose": "Rest for the land; release of debts",
+   "observances": [
+    "No sowing or reaping",
+    "Land lies fallow",
+    "What grows naturally is for all to eat",
+    "Release of debts among Israelites"
+   ],
+   "references": [
+    "Exo.23.11",
+    "Lev.25.4",
+    "Lev.25.5",
+    "Lev.26.34",
+    "Lev.26.35",
+    "Deu.15.1",
+    "Deu.15.9",
+    "Deu.31.10",
+    "2Ch.36.21",
+    "Neh.10.31"
+   ]
+  },
+  {
+   "name": "Year of Jubilee (Yovel)",
+   "hebrew": "יוֹבֵל",
+   "date": "Every 50th year (after 7x7 years)",
+   "duration": "1 year",
+   "type": "Jubilee Year",
+   "purpose": "Liberty proclaimed; land returns to original owners; slaves freed",
+   "observances": [
+    "Trumpet blast on Day of Atonement",
+    "Proclaim liberty throughout the land",
+    "Return of property to original families",
+    "Hebrew slaves go free",
+    "No sowing or reaping"
+   ],
+   "references": [
+    "Lev.25.10",
+    "Lev.25.11",
+    "Lev.25.12",
+    "Lev.25.13",
+    "Lev.25.15",
+    "Lev.25.28",
+    "Lev.25.30",
+    "Lev.25.31",
+    "Lev.25.33",
+    "Lev.25.40",
+    "Lev.25.50",
+    "Lev.25.52",
+    "Lev.25.54",
+    "Lev.27.17",
+    "Lev.27.18",
+    "Lev.27.21",
+    "Lev.27.23",
+    "Lev.27.24",
+    "Num.36.4"
+   ]
+  }
+ ],
+ "post_exilic_festivals": [
+  {
+   "name": "Purim",
+   "hebrew": "פּוּרִים",
+   "date": "Adar 14-15",
+   "duration": "2 days",
+   "type": "Commemorative Festival",
+   "purpose": "Commemorates deliverance of Jews in Persia through Esther and Mordecai",
+   "observances": [
+    "Reading of the book of Esther",
+    "Days of feasting and joy",
+    "Giving gifts to one another and to the poor"
+   ],
+   "origin": "Instituted by Mordecai and Esther",
+   "references": [
+    "Est.9.26",
+    "Est.9.28",
+    "Est.9.29",
+    "Est.9.31",
+    "Est.9.32"
+   ]
+  },
+  {
+   "name": "Hanukkah (Dedication)",
+   "hebrew": "חֲנֻכָּה",
+   "date": "Kislev 25 - Tevet 2/3",
+   "duration": "8 days",
+   "type": "Commemorative Festival",
+   "purpose": "Commemorates rededication of the temple after Maccabean victory (167 BC)",
+   "observances": [
+    "Lighting of lamps/candles for eight days"
+   ],
+   "origin": "Instituted during Second Temple period (not in Torah)",
+   "references": [
+    "Joh.10.22"
+   ],
+   "note": "Referenced as 'Feast of Dedication' in the NT; detailed in 1-2 Maccabees (apocrypha)"
+  }
+ ]
 }
