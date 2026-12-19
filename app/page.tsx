@@ -114,7 +114,16 @@ export default function Home() {
   const [tagIndex, setTagIndex] = useState(0);
   const [tagOrigin, setTagOrigin] = useState("");
   const [tagText, setTagText] = useState("");
-  const openTagCard = (t: { icon: string; kind: string; name: string; match?: string; detail: string; key: string }, verse: number) => { const refs = tagRefs[t.key] ?? [[bookCode, chapter, verse] as [string, number, number]]; setOpenTag({ ...t, refs }); setTagOrigin(`${bookName} ${chapter}:${verse}`); const at = refs.findIndex(([c, ch, v]) => c === bookCode && ch === chapter && v === verse); setTagIndex(at >= 0 ? at : 0); };
+  type TagLike = { icon: string; kind: string; name: string; match?: string; detail: string; key: string };
+  const openTagCard = (t: TagLike, verse: number, home?: [string, number, number]) => { const refs = tagRefs[t.key] ?? [[bookCode, chapter, verse] as [string, number, number]]; setOpenTag({ ...t, refs }); setTagOrigin(`${bookName} ${chapter}:${verse}`); const [hc, hch, hv] = home ?? [bookCode, chapter, verse] as [string, number, number]; const at = refs.findIndex(([c, ch, v]) => c === hc && ch === hch && v === hv); setTagIndex(at >= 0 ? at : 0); };
+  // A word carrying several entries: the card steps the ENTRIES pinned to
+  // that word (each shown at the tapped verse), not the entry's own refs.
+  const [tagGroup, setTagGroup] = useState<TagLike[] | null>(null);
+  const [tagGroupIndex, setTagGroupIndex] = useState(0);
+  const tagHome = useRef<[string, number, number]>(["GEN", 1, 1]);
+  const openTagGroup = (ts: TagLike[], verse: number) => { tagHome.current = [bookCode, chapter, verse]; setTagGroup(ts); setTagGroupIndex(0); openTagCard(ts[0], verse); };
+  const stepTagGroup = (dir: number) => { if (!tagGroup) return; const next = tagGroupIndex + dir; if (next < 0 || next >= tagGroup.length) return; setTagGroupIndex(next); openTagCard(tagGroup[next], tagHome.current[2], tagHome.current); };
+  const closeTag = () => { setOpenTag(null); setTagGroup(null); setTagGroupIndex(0); };
   const [occIndex, setOccIndex] = useState(0);
   const [occOrigin, setOccOrigin] = useState<string>("");
   const [occText, setOccText] = useState<string>("");
@@ -364,7 +373,7 @@ export default function Home() {
                   )}
                   {(tags[String(chapter)] ?? []).filter((t) => t.verse === verse.v && !(t.match && verse.text.includes(t.match))).map((t, i) => (
                     <button key={i} className="verse-link tag-icon" title={`${t.kind}: ${t.name}`}
-                      aria-label={`${t.kind}: ${t.name}`} onClick={() => openTagCard(t, verse.v)}>{t.icon}</button>
+                      aria-label={`${t.kind}: ${t.name}`} onClick={() => { setTagGroup(null); openTagCard(t, verse.v); }}>{t.icon}</button>
                   ))}
                   {interlinear[String(chapter)]?.[String(verse.v)] && (
                     <button className="verse-link aleph" title={`Interlinear: ${bookName} ${chapter}:${verse.v}`}
@@ -380,14 +389,30 @@ export default function Home() {
                       if (m) spots.push({ at: m.index, end: m.index + m[0].length, t });
                     }
                     if (spots.length === 0) return verse.text;
-                    spots.sort((a, b) => a.at - b.at);
+                    // Group tags by the word occurrence they anchor to: several
+                    // entries can pin to the same word (e.g. Kings and Family on
+                    // a king's name, two Definitions sharing a Strong's). The
+                    // word renders once, its entries' icons clustered behind
+                    // it, and tapping steps those entries. A spot overlapping
+                    // an already-grouped span (a shorter match inside a phrase
+                    // match) joins that group instead of printing the word a
+                    // second time. This is the one rendering path every book
+                    // uses, so the grouping applies Bible-wide.
+                    spots.sort((a, b) => a.at - b.at || (b.end - b.at) - (a.end - a.at));
+                    const groups: { at: number; end: number; ts: (typeof pinned)[number][] }[] = [];
+                    for (const s of spots) {
+                      const g = groups[groups.length - 1];
+                      if (g && s.at < g.end) { if (!g.ts.some((x) => x.key === s.t.key)) g.ts.push(s.t); }
+                      else groups.push({ at: s.at, end: s.end, ts: [s.t] });
+                    }
                     const parts: React.ReactNode[] = [];
                     let last = 0;
-                    spots.forEach((s, i) => {
-                      parts.push(verse.text.slice(last, s.at));
-                      parts.push(<button key={i} className="marked-word" title={`${s.t.kind}: ${s.t.name}`}
-                        aria-label={`${s.t.kind}: ${s.t.name}`} onClick={() => openTagCard(s.t, verse.v)}><span className="mw-icon" aria-hidden="true">{s.t.icon}</span><span className="mw-text">{verse.text.slice(s.at, s.end)}</span></button>);
-                      last = s.end;
+                    groups.forEach((g, i) => {
+                      parts.push(verse.text.slice(last, g.at));
+                      const label = g.ts.map((t) => `${t.kind}: ${t.name}`).join(" · ");
+                      parts.push(<button key={i} className="marked-word" title={label}
+                        aria-label={label} onClick={() => { if (g.ts.length > 1) openTagGroup(g.ts, verse.v); else { setTagGroup(null); openTagCard(g.ts[0], verse.v); } }}><span className="mw-icons" aria-hidden="true">{g.ts.map((t, j) => <span key={j} className="mw-glyph">{t.icon}</span>)}</span><span className="mw-text">{verse.text.slice(g.at, g.end)}</span></button>);
+                      last = g.end;
                     });
                     parts.push(verse.text.slice(last));
                     return parts;
@@ -450,14 +475,14 @@ export default function Home() {
       )}
 
       {openTag && (
-        <div className="transmission-backdrop" onClick={() => setOpenTag(null)}>
+        <div className="transmission-backdrop" onClick={() => closeTag()}>
           <div className="transmission" role="dialog" aria-modal="true" aria-label={openTag.name} onClick={(e) => e.stopPropagation()}>
-            <button className="modal-x" aria-label="Close" onClick={() => setOpenTag(null)}>×</button>
+            <button className="modal-x" aria-label="Close" onClick={() => closeTag()}>×</button>
             <div className="signal-line">{openTag.icon} {openTag.kind.toUpperCase()}</div>
             <p className="t-text"><strong>{openTag.name}</strong>{openTag.detail ? ` — ${openTag.detail}` : ""}</p>
             {(() => { const ref = openTag.refs[tagIndex]; return ref ? (
               <div>
-                <div className="occ-ref-line">{books.find((b) => b.code === ref[0])?.name ?? ref[0]} {ref[1]}:{ref[2]} · {tagIndex + 1} of {openTag.refs.length}</div>
+                <div className="occ-ref-line">{books.find((b) => b.code === ref[0])?.name ?? ref[0]} {ref[1]}:{ref[2]} · {tagIndex + 1} of {openTag.refs.length}{tagGroup && tagGroup.length > 1 ? ` · entry ${tagGroupIndex + 1} of ${tagGroup.length} on this word` : ""}</div>
                 <p className="t-text occ-verse">{tagText}</p>
                 {tagInter && openTag.kind !== "Parallels" && (
                   <InterlinearStrip defs={strongs} words={tagInter} isHit={(w, i) => {
@@ -472,10 +497,10 @@ export default function Home() {
                   }} />
                 )}
                 <div className="occ-nav">
-                  <button className="occ-btn" disabled={tagIndex === 0} onClick={() => setTagIndex(tagIndex - 1)}>◀ Previous</button>
-                  <button className="occ-btn" onClick={() => setOpenTag(null)}>Back to {tagOrigin}</button>
-                  <button className="occ-btn" onClick={() => { setBookCode(ref[0]); setChapter(ref[1]); setOpenTag(null); }}>Chapter</button>
-                  <button className="occ-btn" disabled={tagIndex >= openTag.refs.length - 1} onClick={() => setTagIndex(tagIndex + 1)}>Next ▶</button>
+                  <button className="occ-btn" disabled={tagGroup && tagGroup.length > 1 ? tagGroupIndex === 0 : tagIndex === 0} onClick={() => { if (tagGroup && tagGroup.length > 1) stepTagGroup(-1); else setTagIndex(tagIndex - 1); }}>◀ Previous</button>
+                  <button className="occ-btn" onClick={() => closeTag()}>Back to {tagOrigin}</button>
+                  <button className="occ-btn" onClick={() => { setBookCode(ref[0]); setChapter(ref[1]); closeTag(); }}>Chapter</button>
+                  <button className="occ-btn" disabled={tagGroup && tagGroup.length > 1 ? tagGroupIndex >= tagGroup.length - 1 : tagIndex >= openTag.refs.length - 1} onClick={() => { if (tagGroup && tagGroup.length > 1) stepTagGroup(1); else setTagIndex(tagIndex + 1); }}>Next ▶</button>
                 </div>
               </div>) : null; })()}
           </div>

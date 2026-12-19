@@ -279,8 +279,9 @@ main { grid-template-columns: minmax(0, 46rem); }
 .cat-refs { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
 .tag-icon { color: #8a6d1f; font-size: .95em; }
 .tag-inline { margin: 0 1px; vertical-align: baseline; }
-.marked-word { position: relative; display: inline-block; background: none; border: none; font: inherit; color: inherit; padding: 0; margin: 0; cursor: pointer; }
-.mw-icon { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 0; opacity: 1; font-size: 2.2em; line-height: 1; pointer-events: none; color: #f2d492; }
+.marked-word { position: relative; display: inline-block; white-space: nowrap; vertical-align: baseline; background: none; border: none; font: inherit; color: inherit; padding: 0; margin: 0; cursor: pointer; }
+.mw-icons { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.mw-glyph { font-size: 2.2em; line-height: 1; opacity: 1; color: #f2d492; }
 .mw-text { position: relative; z-index: 1; text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg), 0 0 9px var(--bg), 0 0 3px var(--bg); }
 
 /* Interlinear strip inside transmission / tag / channel cards */
