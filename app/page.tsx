@@ -20,19 +20,43 @@ const normStrong = (s: string) => s.replace(/^([HG])0+(?=\d)/, "$1");
 // isHit picks out the connecting token where the data itself names it
 // (a tag's Strong's number, or the channel's Strong's number); where the data
 // names no word, nothing is highlighted rather than guessing one.
-function InterlinearStrip({ words, isHit }: { words: InterWord[]; isHit?: (w: InterWord, i: number) => boolean }) {
+// Tapping a token shows that word's Strong's definition — the same text the
+// א modal shows for that Strong's number — in a panel under the strip.
+// A token whose Strong's number has no definition entry shows nothing.
+function InterlinearStrip({ words, isHit, defs }: { words: InterWord[]; isHit?: (w: InterWord, i: number) => boolean; defs?: Record<string, { definition: string; kjv: string }> }) {
+  const [sel, setSel] = useState<number | null>(null);
+  useEffect(() => { setSel(null); }, [words]);
+  const defOf = (w: InterWord) => {
+    if (!defs || !w.strongs) return undefined;
+    if (defs[w.strongs]) return defs[w.strongs];
+    const n = normStrong(w.strongs);
+    const key = Object.keys(defs).find((k) => normStrong(k) === n);
+    return key ? defs[key] : undefined;
+  };
+  const selWord = sel !== null ? words[sel] : undefined;
+  const selDef = selWord ? defOf(selWord) : undefined;
   return (
-    <div className="inter-strip" aria-label="Interlinear">
-      {words.map((w, i) => (
-        <span key={i} className={`inter-tok${isHit?.(w, i) ? " inter-hit" : ""}`}>
-          <span className="it-english">{w.english}</span>
-          <span className="it-original" dir="auto">{w.inflected}</span>
-          {(w.transliteration || w.strongs) && (
-            <span className="it-meta">{[w.transliteration, w.strongs].filter(Boolean).join(" · ")}</span>
-          )}
-        </span>
-      ))}
-    </div>
+    <>
+      <div className="inter-strip" aria-label="Interlinear">
+        {words.map((w, i) => (
+          <button type="button" key={i} aria-pressed={sel === i}
+            className={`inter-tok${isHit?.(w, i) ? " inter-hit" : ""}${sel === i ? " inter-sel" : ""}`}
+            onClick={() => setSel(sel === i ? null : i)}>
+            <span className="it-english">{w.english}</span>
+            <span className="it-original" dir="auto">{w.inflected}</span>
+            {(w.transliteration || w.strongs) && (
+              <span className="it-meta">{[w.transliteration, w.strongs].filter(Boolean).join(" · ")}</span>
+            )}
+          </button>
+        ))}
+      </div>
+      {selWord && selDef && (
+        <div className="inter-def">
+          <span className="id-strong">{selWord.strongs}</span> {selDef.definition}
+          {selDef.kjv && <div className="inter-kjv">KJV: {selDef.kjv}</div>}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -439,7 +463,7 @@ export default function Home() {
                 <div className="occ-ref-line">{books.find((b) => b.code === ref[0])?.name ?? ref[0]} {ref[1]}:{ref[2]} · {tagIndex + 1} of {openTag.refs.length}</div>
                 <p className="t-text occ-verse">{tagText}</p>
                 {tagInter && (
-                  <InterlinearStrip words={tagInter} isHit={(w, i) => {
+                  <InterlinearStrip defs={strongs} words={tagInter} isHit={(w, i) => {
                     const s = entryStrongs[`${openTag.kind}:${openTag.name}`];
                     if (s) return !!w.strongs && normStrong(w.strongs) === normStrong(s);
                     if (!openTag.match) return false;
@@ -473,7 +497,7 @@ export default function Home() {
                 <div className="occ-ref-line">{books.find((b) => b.code === ref[0])?.name ?? ref[0]} {ref[1]}:{ref[2]} · {occIndex + 1} of {list.length}</div>
                 <p className="t-text occ-verse">{occText}</p>
                 {occInter && (
-                  <InterlinearStrip words={occInter} isHit={(w) => !!w.strongs && normStrong(w.strongs) === normStrong(occStrong)} />
+                  <InterlinearStrip defs={strongs} words={occInter} isHit={(w) => !!w.strongs && normStrong(w.strongs) === normStrong(occStrong)} />
                 )}
                 <div className="occ-nav">
                   <button className="occ-btn" disabled={occIndex === 0} onClick={() => setOccIndex(occIndex - 1)}>◀ Previous</button>
@@ -512,13 +536,13 @@ export default function Home() {
             <div className="t-verse">
               <div className="t-ref">{open.sourceRef}</div>
               <p className="t-text">{open.sourceText}</p>
-              {openInter?.source && <InterlinearStrip words={openInter.source} />}
+              {openInter?.source && <InterlinearStrip defs={strongs} words={openInter.source} />}
             </div>
             <div className="t-thread" aria-hidden="true" />
             <div className="t-verse">
               <div className="t-ref">{open.ref}</div>
               <p className="t-text">{open.text}</p>
-              {openInter?.target && <InterlinearStrip words={openInter.target} />}
+              {openInter?.target && <InterlinearStrip defs={strongs} words={openInter.target} />}
             </div>
             {open.link && (
               <p className="t-kind">

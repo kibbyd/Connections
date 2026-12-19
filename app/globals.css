@@ -288,6 +288,16 @@ main { grid-template-columns: minmax(0, 46rem); }
 .inter-tok {
   display: flex; flex-direction: column; gap: 1px;
   border: 1px solid rgba(138,125,92,.45); border-radius: 8px; padding: 6px 10px;
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.inter-tok.inter-sel { border-color: #14606f; box-shadow: 0 0 0 1px #14606f; }
+.inter-def {
+  margin: 8px 0 4px; padding: 10px 12px; border: 1px solid rgba(138,125,92,.45);
+  border-radius: 8px; line-height: 1.5; font-size: 1rem;
+}
+.inter-def .id-strong {
+  font-family: ui-monospace, Menlo, monospace; font-size: .8rem;
+  letter-spacing: .12em; color: #14606f; font-weight: 700;
 }
 .inter-tok .it-english { font-weight: 700; font-size: .95rem; }
 .inter-tok .it-original { font-size: 1.2rem; line-height: 1.3; }
@@ -298,3 +308,6 @@ main { grid-template-columns: minmax(0, 46rem); }
 }
 .tv .inter-tok { border-color: #454a5c; color: #f5eedd; }
 .tv .inter-tok.inter-hit { background: #f2d492; color: #14161c; border-color: #f2d492; box-shadow: none; }
+.tv .inter-tok.inter-sel { border-color: #6fd3e7; box-shadow: 0 0 0 1px #6fd3e7; }
+.tv .inter-def { border-color: #454a5c; }
+.tv .inter-def .id-strong { color: #6fd3e7; }
