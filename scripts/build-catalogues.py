@@ -26,12 +26,15 @@ SPECS=[
  ("waters","Waters","waters.json","waters","A body of water the text names, marked at every mention of its name."),
  ("mountains","Mountains","mountains.json","mountains","A mountain or hill country the text names, marked at every genuine mention of its name."),
  ("peoples","Peoples & Cultures","peoples_cultures.json","peoples","A people or group the text names, marked at every genuine mention of its name."),
+ ("festivals","Festivals","festivals.json","festivals","A festival or sacred time the text names, marked at every genuine mention of its name."),
 ]
 out=[]; dropped=0
 for slug,title,file,key,rule in SPECS:
     d=json.loads((ROOT/f"public/data/catalogues/{file}").read_text())
     entries=[]
-    for e in d[key]:
+    items=d[key]
+    if slug=="festivals": items=items+(d.get("post_exilic_festivals") or [])
+    for e in items:
         refs=e.get("references") or ([e["reference"]] if e.get("reference") else [])
         parsed=[p for p in (parse(r) for r in refs) if p and tuple(p) in texts]
         if not parsed: dropped+=1; continue
