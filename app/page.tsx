@@ -411,7 +411,7 @@ export default function Home() {
                       parts.push(verse.text.slice(last, g.at));
                       const label = g.ts.map((t) => `${t.kind}: ${t.name}`).join(" · ");
                       parts.push(<button key={i} className="marked-word" title={label}
-                        aria-label={label} onClick={() => { if (g.ts.length > 1) openTagGroup(g.ts, verse.v); else { setTagGroup(null); openTagCard(g.ts[0], verse.v); } }}><span className="mw-icons" aria-hidden="true">{g.ts.map((t, j) => <span key={j} className="mw-glyph">{t.icon}</span>)}</span><span className="mw-text">{verse.text.slice(g.at, g.end)}</span></button>);
+                        aria-label={label} onClick={() => { if (g.ts.length > 1) openTagGroup(g.ts, verse.v); else { setTagGroup(null); openTagCard(g.ts[0], verse.v); } }}><span className="mw-icons" aria-hidden="true">{[...new Set(g.ts.map((t) => t.icon))].map((icon, j) => <span key={j} className="mw-glyph">{icon}</span>)}</span><span className="mw-text">{verse.text.slice(g.at, g.end)}</span></button>);
                       last = g.end;
                     });
                     parts.push(verse.text.slice(last));
