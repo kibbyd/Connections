@@ -312,3 +312,43 @@ main { grid-template-columns: minmax(0, 46rem); }
 .tv .inter-tok.inter-sel { border-color: #6fd3e7; box-shadow: 0 0 0 1px #6fd3e7; }
 .tv .inter-def { border-color: #454a5c; }
 .tv .inter-def .id-strong { color: #6fd3e7; }
+
+/* Connections Web — static per-verse web. Fixed computed positions, no
+   animation, no physics: rendered once per centre verse. */
+.web-modal { width: min(64rem, 100%); height: min(46rem, 94vh); }
+.web-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.web-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.web-centre {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(17rem, 44%); max-height: 64%; overflow-y: auto; z-index: 2;
+  background: var(--paper); color: var(--ink); border: 2px solid var(--signal);
+  border-radius: 10px; padding: 0.9rem 1rem;
+  box-shadow: 0 0 24px rgba(111, 211, 231, 0.25);
+}
+.web-centre-ref { font-family: ui-monospace, Menlo, monospace; font-weight: 700; letter-spacing: 0.06em; margin-bottom: 0.4rem; }
+.web-centre p { font-size: 1.02rem; line-height: 1.5; }
+.web-node {
+  position: absolute; transform: translate(-50%, -50%); z-index: 1;
+  width: 9.2rem; max-height: 8.4rem; overflow: hidden;
+  border: 1px solid #8a7d5c; border-radius: 8px; color: var(--ink);
+  padding: 0.5rem 0.6rem; text-align: left; cursor: pointer; font: inherit;
+  display: flex; flex-direction: column; gap: 0.2rem;
+}
+.web-node:hover { outline: 2px solid var(--signal); }
+.web-badge { font-family: ui-monospace, Menlo, monospace; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #8a2f23; }
+.web-node-ref { font-weight: 700; font-size: 0.92rem; line-height: 1.25; }
+.web-snippet { font-size: 0.8rem; line-height: 1.35; opacity: 0.85; }
+.web-more { background: var(--panel); color: var(--paper); border-color: var(--signal); align-items: center; text-align: center; }
+.web-more .web-badge { color: var(--signal); }
+.web-nav { display: flex; gap: 0.6rem; justify-content: space-between; padding: 0.8rem 1.1rem; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.web-btn { background: transparent; color: var(--signal); border: 1px solid var(--signal); border-radius: 999px; padding: 0.55rem 1.1rem; font: inherit; cursor: pointer; }
+.web-btn:disabled { opacity: 0.35; cursor: default; }
+.web-empty { position: absolute; left: 50%; top: 80%; transform: translateX(-50%); color: var(--muted); font-size: 1rem; }
+.web-list { flex: 1; min-height: 0; overflow-y: auto; padding: 1rem 1.1rem; }
+.web-list-head { font-family: ui-monospace, monospace; letter-spacing: 0.08em; color: var(--paper); margin-bottom: 0.8rem; }
+.web-list-group-label { color: var(--signal); font-family: ui-monospace, monospace; font-size: 0.8rem; letter-spacing: 0.1em; margin: 0.9rem 0 0.5rem; }
+.web-row { display: flex; flex-direction: column; gap: 0.15rem; width: 100%; text-align: left; background: var(--panel); color: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 0.7rem 0.9rem; margin: 0 0 0.6rem; font: inherit; cursor: pointer; }
+.web-row:hover { border-color: var(--signal); }
+.web-row-ref { font-weight: 700; }
+.web-row-text { color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
+@media (max-width: 700px) { .web-node { width: 7.6rem; } .web-centre { width: 48%; } }

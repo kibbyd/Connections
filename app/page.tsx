@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { centre, catalogues } from "../lib/data";
 
-// The board: passages as nodes in 3D space, red thread pathways between them.
-// Only the neighbourhood renders, never the whole Bible at once,
-// so it stays light on a small tablet. Drag to turn the board, tap a page.
+// The Connections Web: one verse at the centre, the verses it connects to
+// in fixed positions around it, tap to travel. Static — no animation, no
+// physics — so it stays light and steady on a small tablet.
 
-interface Placed { id: string; label: string; x: number; y: number; z: number; centre?: boolean; type?: string; }
 const TYPE_COLOURS: Record<string, string> = { QUOTE: "#f2d492", FULFILMENT: "#b7d7c5", REFERENCE: "#c9cbe8", PERSON: "#e8c9c9", PLACE: "#c9dde8", ALLUSION: "#e8dcc9" };
 interface InterWord { english: string; inflected: string; transliteration: string; strongs: string; root: string; rootTransliteration: string; morphology: string; pos: string; }
 interface ChapterLink { book: string; chapter: number; fromVerse: number; toVerse: number; kind?: string; type?: string; pairs?: [number, number][]; }
@@ -71,30 +70,40 @@ function InterlinearStrip({ words, isHit, defs }: { words: InterWord[]; isHit?: 
   );
 }
 
-function place(centreLabel: string, links: ChapterLink[], nameOf: (code: string) => string): Placed[] {
-  const placed: Placed[] = [{ id: "centre", label: centreLabel, x: 0, y: 0, z: 0, centre: true }];
-  links.forEach((link, i) => {
-    const angle = (i / Math.max(links.length, 1)) * Math.PI * 2;
-    const ring = 1 + (i % 2) * 0.45;
-    placed.push({
-      id: `${link.book}.${link.chapter}.${link.fromVerse}.${link.toVerse}`,
-      label: `${nameOf(link.book)} ${link.chapter}:${link.toVerse}`,
-      x: Math.cos(angle) * ring,
-      y: Math.sin(angle) * ring * 0.72,
-      z: Math.sin(angle * 2) * 0.55,
-      type: link.type ?? "QUOTE",
-    });
-  });
-  return placed;
+interface VerseRef { book: string; chapter: number; verse: number; }
+interface WebGroup { id: string; label: string; badge: string; colour: string; nodes: VerseRef[]; }
+
+// Connections Web caps: at most this many verses shown per connection group
+// around the centre, and at most this many nodes on the web in total. The
+// rest sit behind a "+N more" node that opens the group's full list.
+const WEB_PER_GROUP = 6;
+const WEB_TOTAL = 18;
+
+const refKey = (r: VerseRef) => `${r.book}.${r.chapter}.${r.verse}`;
+const snippet = (t: string) => (t.length > 90 ? `${t.slice(0, 90).trimEnd()}…` : t);
+
+// One row of the web's expanded group list: the reference plus the verse's
+// own text, loaded per book on demand. Tapping travels the web to it.
+function WebRow({ target, loadBook, nameOf, onGo }: { target: VerseRef; loadBook: (code: string) => Promise<any>; nameOf: (code: string) => string; onGo: (r: VerseRef) => void }) {
+  const [text, setText] = useState("");
+  useEffect(() => {
+    let live = true;
+    loadBook(target.book).then((d) => {
+      if (live) setText((d?.chapters?.[String(target.chapter)] ?? []).find((x: { v: number }) => x.v === target.verse)?.text ?? "");
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [target, loadBook]);
+  return (
+    <button type="button" className="web-row" onClick={() => onGo(target)}>
+      <span className="web-row-ref">{nameOf(target.book)} {target.chapter}:{target.verse}</span>
+      <span className="web-row-text">{text}</span>
+    </button>
+  );
 }
 
 export default function Home() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [open, setOpen] = useState<{ title: string; ref: string; text: string; sourceRef: string; sourceText: string; link?: ChapterLink } | null>(null);
   const [links, setLinks] = useState<ChapterLink[]>([]);
   const [catalogue, setCatalogue] = useState<string | null>(null);
-  const [mapOpen, setMapOpen] = useState(false);
-  const [mapVerse, setMapVerse] = useState<number | null>(null);
   const [columns, setColumns] = useState<string[]>(["quotations"]);
   const [books, setBooks] = useState<{ code: string; name: string; chapters: number }[]>([]);
   const [bookCode, setBookCode] = useState("GEN");
@@ -142,7 +151,7 @@ export default function Home() {
   useEffect(() => {
     fetch("/data/bsb/index.json").then((r) => r.json()).then((d) => setBooks(d.books)).catch(() => {});
   }, []);
-  useEffect(() => { setOpen(null); setInterVerse(null); }, [bookCode, chapter]);
+  useEffect(() => { setInterVerse(null); }, [bookCode, chapter]);
   useEffect(() => {
     fetch("/data/strongs.json").then((r) => r.json()).then(setStrongs).catch(() => {});
     Promise.all(["H", "G"].map((x) => fetch(`/data/strongs-occurrences-${x}.json`).then((r) => r.json()).catch(() => ({}))))
@@ -219,121 +228,125 @@ export default function Home() {
     loadInter(ref[0]).then((d) => { if (live) setOccInter(d?.[String(ref[1])]?.[String(ref[2])] ?? null); }).catch(() => {});
     return () => { live = false; };
   }, [occStrong, occIndex, occurrences]);
-  const state = useRef({ rotY: 0.4, rotX: 0.25, dragging: false, hover: false, lastX: 0, lastY: 0, moved: 0, hits: [] as { id: string; x: number; y: number; r: number }[] });
+  // ——— Connections Web (prototype) ———
+  // A static, per-verse web: the centre verse, the verses it connects to in
+  // fixed computed positions around it, tap one to travel — the web redraws
+  // (statically) around the new centre. No animation, no physics: positions
+  // are a pure function of the node list, rendered once. Only the per-book
+  // data files the app already loads are used (quotations, tags, tag-refs,
+  // bsb); nothing is fetched for the whole Bible at once.
+  const [webCentre, setWebCentre] = useState<VerseRef | null>(null);
+  const [webOrigin, setWebOrigin] = useState<VerseRef | null>(null);
+  const [webHistory, setWebHistory] = useState<VerseRef[]>([]);
+  const [webGroups, setWebGroups] = useState<WebGroup[]>([]);
+  const [webCentreText, setWebCentreText] = useState("");
+  const [webTexts, setWebTexts] = useState<Record<string, string>>({});
+  const [webList, setWebList] = useState<{ label: string; groups: WebGroup[] } | null>(null);
+  const quoteCache = useRef<Record<string, Promise<any>>>({});
+  const webTagCache = useRef<Record<string, Promise<any>>>({});
+  const webTagRefCache = useRef<Record<string, Promise<any>>>({});
+  const loadBook = useCallback((code: string): Promise<any> => {
+    if (bookCache.current[code]) return Promise.resolve(bookCache.current[code]);
+    return fetch(`/data/bsb/${code}.json`).then((r) => r.json()).then((d) => { bookCache.current[code] = d; return d; }).catch(() => null);
+  }, []);
+  const loadCached = (cache: React.MutableRefObject<Record<string, Promise<any>>>, url: string) => {
+    if (!cache.current[url]) cache.current[url] = fetch(url).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+    return cache.current[url];
+  };
+  const refLabel = (r: VerseRef) => `${books.find((b) => b.code === r.book)?.name ?? r.book} ${r.chapter}:${r.verse}`;
+  const openWeb = (r: VerseRef) => { setWebOrigin(r); setWebHistory([]); setWebList(null); setWebCentre(r); };
+  const travelWeb = (r: VerseRef) => { if (!webCentre || refKey(r) === refKey(webCentre)) return; setWebHistory((h) => [...h, webCentre]); setWebList(null); setWebCentre(r); };
+  const webBack = () => { const prev = webHistory[webHistory.length - 1]; if (!prev) return; setWebHistory(webHistory.slice(0, -1)); setWebList(null); setWebCentre(prev); };
+  const webToOrigin = () => { if (!webOrigin) return; setWebHistory([]); setWebList(null); setWebCentre(webOrigin); };
+  const closeWeb = () => { setWebCentre(null); setWebList(null); setWebHistory([]); };
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const nameOf = (code: string) => books.find((b) => b.code === code)?.name ?? code;
-    const boardLinks = mapVerse === null ? links : links.filter((l) => l.fromVerse === mapVerse);
-    const placed = place(mapVerse === null ? `${bookName} ${chapter}` : `${bookName} ${chapter}:${mapVerse}`, boardLinks, nameOf);
-    let raf = 0;
-
-    const draw = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = canvas.clientWidth, h = canvas.clientHeight;
-      if (canvas.width !== w * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      const { rotY, rotX } = state.current;
-      const scale = Math.min(w, h) * 0.34;
-      const project = (p: Placed) => {
-        const cy = Math.cos(rotY), sy = Math.sin(rotY);
-        const cx = Math.cos(rotX), sx = Math.sin(rotX);
-        const x1 = p.x * cy + p.z * sy;
-        const z1 = -p.x * sy + p.z * cy;
-        const y1 = p.y * cx - z1 * sx;
-        const z2 = p.y * sx + z1 * cx;
-        const persp = 3.2 / (3.2 + z2);
-        return { x: w / 2 + x1 * scale * persp, y: h / 2 + y1 * scale * persp, z: z2, persp };
-      };
-      const pts = new Map(placed.map((p) => [p.id, project(p)]));
-      // pathways
-      ctx.lineWidth = 1.4;
-      for (const link of boardLinks) {
-        const a = pts.get("centre")!, b = pts.get(`${link.book}.${link.chapter}.${link.fromVerse}.${link.toVerse}`)!;
-        if (!b) continue;
-        ctx.strokeStyle = "rgba(192,57,43,0.75)";
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-      }
-      // pages, far to near
-      const sorted = [...placed].sort((a, b) => pts.get(b.id)!.z - pts.get(a.id)!.z);
-      state.current.hits = [];
-      for (const p of sorted) {
-        const pt = pts.get(p.id)!;
-        const isCentre = !!p.centre;
-        const pw = (isCentre ? 92 : 68) * pt.persp;
-        const ph = pw * 1.28;
-        ctx.fillStyle = isCentre ? "#f5eedd" : (TYPE_COLOURS[p.type ?? "QUOTE"] ?? "#e9dfc8");
-        ctx.strokeStyle = isCentre ? "#6fd3e7" : "#8a7d5c";
-        ctx.lineWidth = isCentre ? 2 : 1;
-        ctx.beginPath();
-        ctx.roundRect(pt.x - pw / 2, pt.y - ph / 2, pw, ph, 4);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#c0392b";
-        ctx.beginPath(); ctx.arc(pt.x, pt.y - ph / 2 + 7, 3.2, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#1c1a14";
-        const words = p.label.split(" ");
-        const longest = Math.max(...words.map((w) => w.length));
-        const size = Math.min(11 * pt.persp, (pw * 1.7) / Math.max(longest, 1));
-        ctx.font = `${Math.max(8, size)}px ui-monospace, monospace`;
-        ctx.textAlign = "center";
-        words.forEach((word, i) => ctx.fillText(word, pt.x, pt.y - 4 + i * 13 * pt.persp));
-        if (!isCentre && p.type) {
-          ctx.fillStyle = "#8a2f23";
-          ctx.font = `bold ${Math.max(7, 8 * pt.persp)}px ui-monospace, monospace`;
-          ctx.fillText(p.type, pt.x, pt.y - 4 + words.length * 13 * pt.persp + 4);
+    if (!webCentre) { setWebGroups([]); setWebCentreText(""); setWebTexts({}); return; }
+    let live = true;
+    const { book, chapter, verse } = webCentre;
+    Promise.all([
+      loadBook(book),
+      loadCached(quoteCache, `/data/quotations/${book}.json`),
+      loadCached(webTagCache, `/data/tags/${book}.json`),
+      loadCached(webTagRefCache, `/data/tag-refs/${book}.json`),
+    ]).then(([bsb, quotes, bookTags, refs]) => {
+      if (!live) return;
+      setWebCentreText((bsb?.chapters?.[String(chapter)] ?? []).find((x: { v: number }) => x.v === verse)?.text ?? "");
+      const groups: WebGroup[] = [];
+      // Direct-quote connections touching this verse, grouped by their type.
+      const byType = new Map<string, Map<string, VerseRef>>();
+      for (const l of (quotes?.[String(chapter)] ?? []) as ChapterLink[]) {
+        for (const [from, to] of l.pairs ?? [[l.fromVerse, l.toVerse]]) {
+          if (from !== verse) continue;
+          const target: VerseRef = { book: l.book, chapter: l.chapter, verse: to };
+          if (refKey(target) === refKey(webCentre)) continue;
+          const type = l.type ?? "QUOTE";
+          if (!byType.has(type)) byType.set(type, new Map());
+          byType.get(type)!.set(refKey(target), target);
         }
-        state.current.hits.push({ id: p.id, x: pt.x, y: pt.y, r: Math.max(pw * 0.75, 44) });
       }
-      if (!state.current.dragging && !state.current.hover) state.current.rotY += 0.0016;
-      raf = requestAnimationFrame(draw);
-    };
-    raf = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(raf);
-  }, [links, bookName, chapter, books, mapOpen, mapVerse]);
-
-  const onDown = (e: React.PointerEvent) => {
-    state.current.dragging = true; state.current.moved = 0;
-    state.current.lastX = e.clientX; state.current.lastY = e.clientY;
-  };
-  const onMove = (e: React.PointerEvent) => {
-    const s = state.current;
-    if (!s.dragging) return;
-    const dx = e.clientX - s.lastX, dy = e.clientY - s.lastY;
-    s.moved += Math.abs(dx) + Math.abs(dy);
-    s.rotY += dx * 0.008; s.rotX = Math.max(-1, Math.min(1, s.rotX + dy * 0.006));
-    s.lastX = e.clientX; s.lastY = e.clientY;
-  };
-  const onUp = (e: React.PointerEvent) => {
-    const s = state.current;
-    s.dragging = false;
-    if (s.moved > 6) return;
-    const rect = canvasRef.current!.getBoundingClientRect();
-    const x = e.clientX - rect.left, y = e.clientY - rect.top;
-    const hit = [...s.hits].reverse().find((hit) => Math.hypot(hit.x - x, hit.y - y) < hit.r);
-    if (!hit || hit.id === "centre") return;
-    const link = links.find((l) => `${l.book}.${l.chapter}.${l.fromVerse}.${l.toVerse}` === hit.id);
-    if (!link) return;
-    openLink(link);
-  };
-  const openLink = (link: ChapterLink) => {
-    const targetName = books.find((b) => b.code === link.book)?.name ?? link.book;
-    fetch(`/data/bsb/${link.book}.json`).then((r) => r.json()).then((d) => {
-      const verse = (d.chapters[String(link.chapter)] ?? []).find((v: { v: number }) => v.v === link.toVerse);
-      const source = verses.find((v) => v.v === link.fromVerse);
-      setOpen({
-        title: `${targetName} ${link.chapter}:${link.toVerse}`,
-        ref: `${targetName} ${link.chapter}:${link.toVerse}`,
-        text: verse?.text ?? "",
-        sourceRef: `${bookName} ${chapter}:${link.fromVerse}`,
-        sourceText: source?.text ?? "",
-        link,
-      });
+      for (const type of ["QUOTE", "FULFILMENT", "REFERENCE", "ALLUSION"]) {
+        const m = byType.get(type);
+        if (m && m.size > 0) groups.push({ id: `q-${type}`, label: type, badge: type, colour: TYPE_COLOURS[type] ?? "#e9dfc8", nodes: [...m.values()] });
+      }
+      // Catalogue entries pinned at this verse: Parallels first, then the
+      // rest. A group's verses are the other verses carrying the same entry.
+      const here = ((bookTags?.[String(chapter)] ?? []) as { verse: number; icon: string; kind: string; name: string; key: string }[]).filter((t) => t.verse === verse);
+      const ordered = [...here.filter((t) => t.kind === "Parallels"), ...here.filter((t) => t.kind !== "Parallels")];
+      const seenKeys = new Set<string>();
+      for (const t of ordered) {
+        if (seenKeys.has(t.key)) continue;
+        seenKeys.add(t.key);
+        const siblings = [...new Map(((refs?.[t.key] ?? []) as [string, number, number][])
+          .map(([b, c, v]) => ({ book: b, chapter: c, verse: v } as VerseRef))
+          .filter((r) => refKey(r) !== refKey(webCentre))
+          .map((r) => [refKey(r), r] as [string, VerseRef])).values()];
+        if (siblings.length === 0) continue;
+        groups.push({ id: `t-${t.key}`, label: `${t.kind}: ${t.name}`, badge: `${t.icon} ${t.kind}`, colour: t.kind === "Parallels" ? "#c9dde8" : "#e9dfc8", nodes: siblings });
+      }
+      setWebGroups(groups);
     }).catch(() => {});
-  };
+    return () => { live = false; };
+  }, [webCentre, loadBook]);
+
+  useEffect(() => {
+    if (!webCentre) return;
+    const wanted = new Map<string, VerseRef>();
+    for (const g of webGroups) for (const n of g.nodes.slice(0, WEB_PER_GROUP)) wanted.set(refKey(n), n);
+    let live = true;
+    Promise.all([...new Set([...wanted.values()].map((r) => r.book))].map((c) => loadBook(c))).then(() => {
+      if (!live) return;
+      const out: Record<string, string> = {};
+      for (const [k, r] of wanted) {
+        const d = bookCache.current[r.book];
+        out[k] = (d?.chapters?.[String(r.chapter)] ?? []).find((x: { v: number }) => x.v === r.verse)?.text ?? "";
+      }
+      setWebTexts(out);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [webGroups, webCentre, loadBook]);
+
+  // Fixed layout: nodes sit on one ring around the centre, positions a pure
+  // function of their order — computed once per centre, never animated.
+  type PlacedNode = { key: string; x: number; y: number; colour: string; badge: string; label: string; target?: VerseRef; list?: { label: string; groups: WebGroup[] } };
+  const placedNodes: PlacedNode[] = [];
+  if (webCentre) {
+    let budget = WEB_TOTAL;
+    const rest: WebGroup[] = [];
+    for (const g of webGroups) {
+      if (budget <= 0) { rest.push(g); continue; }
+      const shown = g.nodes.slice(0, Math.min(WEB_PER_GROUP, budget));
+      for (const n of shown) placedNodes.push({ key: `${g.id}-${refKey(n)}`, x: 0, y: 0, colour: g.colour, badge: g.badge, label: refLabel(n), target: n });
+      budget -= shown.length;
+      if (g.nodes.length > shown.length) {
+        if (budget > 0) { placedNodes.push({ key: `${g.id}-more`, x: 0, y: 0, colour: g.colour, badge: g.badge, label: `+${g.nodes.length - shown.length} more`, list: { label: g.label, groups: [g] } }); budget -= 1; }
+        else rest.push({ ...g, nodes: g.nodes.slice(shown.length) });
+      }
+    }
+    if (rest.length > 0) placedNodes.push({ key: "rest-more", x: 0, y: 0, colour: "#e9dfc8", badge: "More", label: `+${rest.reduce((a, g) => a + g.nodes.length, 0)} more`, list: { label: "More connections", groups: rest } });
+    const N = placedNodes.length;
+    placedNodes.forEach((n, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / Math.max(N, 1); n.x = 50 + 37 * Math.cos(a); n.y = 50 + 36 * Math.sin(a); });
+  }
 
   const active = catalogues.find((c) => c.id === catalogue);
 
@@ -366,10 +379,10 @@ export default function Home() {
               const verseLinks = links.filter((l) => l.fromVerse === verse.v);
               return (
                 <p key={verse.v}>
-                  {verseLinks.length > 0 && (
+                  {(verseLinks.length > 0 || (tags[String(chapter)] ?? []).some((t) => t.verse === verse.v)) && (
                     <button className="verse-link" title={`Connections: ${bookName} ${chapter}:${verse.v}`}
                       aria-label={`Connections for verse ${verse.v}`}
-                      onClick={() => { setMapVerse(verse.v); setMapOpen(true); }}>🔗</button>
+                      onClick={() => openWeb({ book: bookCode, chapter, verse: verse.v })}>🔗</button>
                   )}
                   {(tags[String(chapter)] ?? []).filter((t) => t.verse === verse.v && !(t.match && verse.text.includes(t.match))).map((t, i) => (
                     <button key={i} className="verse-link tag-icon" title={`${t.kind}: ${t.name}`}
@@ -426,17 +439,64 @@ export default function Home() {
 
       </main>
 
-      {mapOpen && (
-        <div className="map-backdrop" onClick={() => setMapOpen(false)}>
-          <div className="map-modal" role="dialog" aria-modal="true" aria-label="Connections map" onClick={(e) => e.stopPropagation()}>
+      {webCentre && (
+        <div className="map-backdrop" onClick={closeWeb}>
+          <div className="map-modal web-modal" role="dialog" aria-modal="true" aria-label="Connections web" onClick={(e) => e.stopPropagation()}>
             <div className="map-head">
-              <span>{bookName} {chapter}{mapVerse !== null ? `:${mapVerse}` : ""} · connections</span>
-              <button className="map-close" onClick={() => setMapOpen(false)}>Close map</button>
+              <span>{refLabel(webCentre)} · connections</span>
+              <button className="map-close" onClick={closeWeb}>Close</button>
             </div>
-            <section className="board-wrap" aria-label="Connection board">
-              <canvas ref={canvasRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerEnter={() => { state.current.hover = true; }} onPointerLeave={() => { state.current.hover = false; }} />
-              <div className="board-hint">DRAG TO TURN THE BOARD · TAP A PAGE TO RECEIVE ITS TRANSMISSION</div>
-            </section>
+            {!webList ? (
+              <>
+                <div className="web-stage">
+                  <svg className="web-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    {placedNodes.map((n) => (
+                      <line key={n.key} x1={50} y1={50} x2={n.x} y2={n.y} stroke={n.colour} strokeOpacity={0.5} strokeWidth={0.4} />
+                    ))}
+                  </svg>
+                  <div className="web-centre">
+                    <div className="web-centre-ref">{refLabel(webCentre)}</div>
+                    <p>{webCentreText}</p>
+                  </div>
+                  {placedNodes.map((n) => (
+                    <button key={n.key} type="button"
+                      className={`web-node${n.list ? " web-more" : ""}`}
+                      style={{ left: `${n.x}%`, top: `${n.y}%`, background: n.list ? undefined : n.colour }}
+                      onClick={() => { if (n.target) travelWeb(n.target); else if (n.list) setWebList(n.list); }}>
+                      <span className="web-badge">{n.badge}</span>
+                      <span className="web-node-ref">{n.label}</span>
+                      {n.target && <span className="web-snippet">{snippet(webTexts[refKey(n.target)] ?? "")}</span>}
+                      {n.list && <span className="web-snippet">Tap to see all</span>}
+                    </button>
+                  ))}
+                  {placedNodes.length === 0 && <p className="web-empty">No connections are recorded for this verse.</p>}
+                </div>
+                <div className="web-nav">
+                  <button className="web-btn" disabled={webHistory.length === 0} onClick={webBack}>◀ Back</button>
+                  <button className="web-btn" disabled={webHistory.length === 0} onClick={webToOrigin}>Back to {webOrigin ? refLabel(webOrigin) : "origin"}</button>
+                  <button className="web-btn" onClick={() => { setBookCode(webCentre.book); setChapter(webCentre.chapter); closeWeb(); }}>Chapter</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="web-list">
+                  <div className="web-list-head">{webList.label}</div>
+                  {webList.groups.map((g) => (
+                    <div key={g.id}>
+                      {webList.groups.length > 1 && <div className="web-list-group-label">{g.badge} · {g.label}</div>}
+                      {g.nodes.map((n) => (
+                        <WebRow key={refKey(n)} target={n} loadBook={loadBook} nameOf={(c) => books.find((b) => b.code === c)?.name ?? c} onGo={travelWeb} />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+                <div className="web-nav">
+                  <button className="web-btn" onClick={() => setWebList(null)}>◀ Back to web</button>
+                  <button className="web-btn" disabled={webHistory.length === 0} onClick={webToOrigin}>Back to {webOrigin ? refLabel(webOrigin) : "origin"}</button>
+                  <button className="web-btn" onClick={() => { setBookCode(webCentre.book); setChapter(webCentre.chapter); closeWeb(); }}>Chapter</button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -549,42 +609,6 @@ export default function Home() {
         </div>
       )}
 
-      {open && (
-        <div className="transmission-backdrop" onClick={() => setOpen(null)}>
-          <div className="transmission" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-            <button className="modal-x" aria-label="Close transmission" onClick={() => setOpen(null)}>×</button>
-            <div className="signal-line">▸ Transmission received{open.link?.type ? <span className="type-badge">{open.link.type}</span> : null}</div>
-            <h3>{open.title}</h3>
-            <div className="t-verse">
-              <div className="t-ref">{open.sourceRef}</div>
-              <p className="t-text">{open.sourceText}</p>
-            </div>
-            <div className="t-thread" aria-hidden="true" />
-            <div className="t-verse">
-              <div className="t-ref">{open.ref}</div>
-              <p className="t-text">{open.text}</p>
-            </div>
-            {open.link && (
-              <p className="t-kind">
-                {open.link.type === "FULFILMENT"
-                  ? `${open.link.kind === "quotes" ? open.sourceRef : open.ref} records this as fulfilled.`
-                  : open.link.type === "REFERENCE"
-                    ? `${open.link.kind === "quotes" ? open.sourceRef : open.ref} names ${open.link.kind === "quotes" ? open.ref : open.sourceRef} as its source.`
-                    : open.link.type === "ALLUSION"
-                      ? `The wording of ${open.sourceRef} echoes ${open.ref}, without naming it.`
-                      : open.link.kind === "quotes"
-                        ? `${open.sourceRef} quotes ${open.ref}.`
-                        : `${open.sourceRef} is quoted in ${open.ref}.`}
-              </p>
-            )}
-            {open.link && (
-              <button className="close" onClick={() => {
-                setBookCode(open.link!.book); setChapter(open.link!.chapter); setOpen(null); setMapOpen(false);
-              }}>Chapter</button>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
