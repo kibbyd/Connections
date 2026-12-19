@@ -1,220 +1,745 @@
 {
-  "_meta": {
-    "description": "Biblical mountains and hills",
-    "source": "Direct biblical text references",
-    "total_mountains": 30,
-    "method": "Curated list of named mountains in Scripture"
+ "_meta": {
+  "description": "Biblical mountains and hills",
+  "source": "Direct biblical text references",
+  "total_mountains": 30,
+  "method": "Curated list of named mountains in Scripture"
+ },
+ "mountains": [
+  {
+   "name": "Sinai",
+   "category": "Major Mountains",
+   "reference": "Exo.19.11",
+   "description": "Mountain where Moses received the Law",
+   "restricted": false,
+   "references": [
+    "Exo.16.1",
+    "Exo.19.1",
+    "Exo.19.2",
+    "Exo.19.11",
+    "Exo.19.18",
+    "Exo.19.20",
+    "Exo.19.23",
+    "Exo.24.16",
+    "Exo.31.18",
+    "Exo.34.2",
+    "Exo.34.4",
+    "Exo.34.29",
+    "Exo.34.32",
+    "Lev.7.38",
+    "Lev.25.1",
+    "Lev.26.46",
+    "Lev.27.34",
+    "Num.1.1",
+    "Num.1.19",
+    "Num.3.1",
+    "Num.3.4",
+    "Num.3.14",
+    "Num.9.1",
+    "Num.9.5",
+    "Num.10.12",
+    "Num.26.64",
+    "Num.28.6",
+    "Num.33.15",
+    "Num.33.16",
+    "Deu.33.2",
+    "Jdg.5.5",
+    "Neh.9.13",
+    "Psa.68.8",
+    "Psa.68.17",
+    "Act.7.30",
+    "Act.7.38",
+    "Gal.4.24",
+    "Gal.4.25"
+   ]
   },
-  "mountains": [
-    {
-      "name": "Sinai",
-      "category": "Major Mountains",
-      "reference": "Exo.19.11",
-      "description": "Mountain where Moses received the Law",
-      "restricted": false
-    },
-    {
-      "name": "Horeb",
-      "category": "Major Mountains",
-      "reference": "Exo.3.1",
-      "description": "Mountain of God, another name for Sinai",
-      "restricted": false
-    },
-    {
-      "name": "Ararat",
-      "category": "Major Mountains",
-      "reference": "Gen.8.4",
-      "description": "Where Noah's ark came to rest",
-      "restricted": false
-    },
-    {
-      "name": "Moriah",
-      "category": "Major Mountains",
-      "reference": "Gen.22.2",
-      "description": "Where Abraham was to sacrifice Isaac, site of the Temple",
-      "restricted": false
-    },
-    {
-      "name": "Zion",
-      "category": "Major Mountains",
-      "reference": "2Sa.5.7",
-      "description": "Hill in Jerusalem, City of David",
-      "restricted": false
-    },
-    {
-      "name": "Carmel",
-      "category": "Major Mountains",
-      "reference": "1Ki.18.19",
-      "description": "Site of Elijah's contest with Baal prophets",
-      "restricted": false
-    },
-    {
-      "name": "Hermon",
-      "category": "Major Mountains",
-      "reference": "Deu.3.8",
-      "description": "Highest mountain in Israel region",
-      "restricted": false
-    },
-    {
-      "name": "Tabor",
-      "category": "Major Mountains",
-      "reference": "Jdg.4.6",
-      "description": "Mountain in Galilee, traditional site of Transfiguration",
-      "restricted": false
-    },
-    {
-      "name": "Nebo",
-      "category": "Major Mountains",
-      "reference": "Deu.32.49",
-      "description": "Where Moses viewed the Promised Land and died",
-      "restricted": false
-    },
-    {
-      "name": "Pisgah",
-      "category": "Major Mountains",
-      "reference": "Deu.3.27",
-      "description": "Peak where Moses viewed Canaan",
-      "restricted": false
-    },
-    {
-      "name": "Olivet",
-      "category": "Major Mountains",
-      "reference": "2Sa.15.30",
-      "description": "Mount of Olives, east of Jerusalem",
-      "restricted": false
-    },
-    {
-      "name": "Olives",
-      "category": "Major Mountains",
-      "reference": "Zec.14.4",
-      "description": "Mount of Olives",
-      "restricted": false
-    },
-    {
-      "name": "Ebal",
-      "category": "Regional Mountains",
-      "reference": "Deu.11.29",
-      "description": "Mountain of curses opposite Gerizim",
-      "restricted": false
-    },
-    {
-      "name": "Gerizim",
-      "category": "Regional Mountains",
-      "reference": "Deu.11.29",
-      "description": "Mountain of blessings, Samaritan holy site",
-      "restricted": false
-    },
-    {
-      "name": "Gilboa",
-      "category": "Regional Mountains",
-      "reference": "1Sa.31.1",
-      "description": "Where Saul and Jonathan died in battle",
-      "restricted": false
-    },
-    {
-      "name": "Gilead",
-      "category": "Regional Mountains",
-      "reference": "Gen.31.21",
-      "description": "Mountain region east of Jordan",
-      "restricted": true
-    },
-    {
-      "name": "Seir",
-      "category": "Regional Mountains",
-      "reference": "Gen.14.6",
-      "description": "Mountain region of Edom",
-      "restricted": false
-    },
-    {
-      "name": "Hor",
-      "category": "Regional Mountains",
-      "reference": "Num.20.22",
-      "description": "Where Aaron died",
-      "restricted": false
-    },
-    {
-      "name": "Bashan",
-      "category": "Regional Mountains",
-      "reference": "Psa.68.15",
-      "description": "Mountain region east of Galilee",
-      "restricted": true
-    },
-    {
-      "name": "Lebanon",
-      "category": "Regional Mountains",
-      "reference": "Deu.1.7",
-      "description": "Mountain range famous for cedars",
-      "restricted": true
-    },
-    {
-      "name": "Ephraim",
-      "category": "Regional Mountains",
-      "reference": "Jos.17.15",
-      "description": "Hill country of Ephraim",
-      "restricted": true
-    },
-    {
-      "name": "Judah",
-      "category": "Regional Mountains",
-      "reference": "Jos.11.21",
-      "description": "Hill country of Judah",
-      "restricted": true
-    },
-    {
-      "name": "Zalmon",
-      "category": "Minor Mountains",
-      "reference": "Jdg.9.48",
-      "description": "Mountain near Shechem",
-      "restricted": false
-    },
-    {
-      "name": "Halak",
-      "category": "Minor Mountains",
-      "reference": "Jos.11.17",
-      "description": "Mountain marking southern boundary",
-      "restricted": false
-    },
-    {
-      "name": "Mizar",
-      "category": "Minor Mountains",
-      "reference": "Psa.42.6",
-      "description": "Small hill mentioned in Psalms",
-      "restricted": false
-    },
-    {
-      "name": "Perazim",
-      "category": "Minor Mountains",
-      "reference": "Isa.28.21",
-      "description": "Mount Perazim, site of David's victory",
-      "restricted": false
-    },
-    {
-      "name": "Baalah",
-      "category": "Minor Mountains",
-      "reference": "Jos.15.11",
-      "description": "Mount Baalah on Judah's border",
-      "restricted": false
-    },
-    {
-      "name": "Jearim",
-      "category": "Minor Mountains",
-      "reference": "Jos.15.10",
-      "description": "Mount Jearim (Chesalon)",
-      "restricted": false
-    },
-    {
-      "name": "Gaash",
-      "category": "Minor Mountains",
-      "reference": "Jos.24.30",
-      "description": "Hill where Joshua was buried nearby",
-      "restricted": false
-    },
-    {
-      "name": "Heres",
-      "category": "Minor Mountains",
-      "reference": "Jdg.1.35",
-      "description": "Mount Heres in Dan territory",
-      "restricted": false
-    }
-  ]
+  {
+   "name": "Horeb",
+   "category": "Major Mountains",
+   "reference": "Exo.3.1",
+   "description": "Mountain of God, another name for Sinai",
+   "restricted": false,
+   "references": [
+    "Exo.3.1",
+    "Exo.17.6",
+    "Exo.33.6",
+    "Deu.1.2",
+    "Deu.1.6",
+    "Deu.1.19",
+    "Deu.4.10",
+    "Deu.4.15",
+    "Deu.5.2",
+    "Deu.9.8",
+    "Deu.18.16",
+    "Deu.29.1",
+    "1Ki.8.9",
+    "1Ki.19.8",
+    "2Ch.5.10",
+    "Psa.106.19",
+    "Mal.4.4"
+   ]
+  },
+  {
+   "name": "Ararat",
+   "category": "Major Mountains",
+   "reference": "Gen.8.4",
+   "description": "Where Noah's ark came to rest",
+   "restricted": false,
+   "references": [
+    "Gen.8.4"
+   ]
+  },
+  {
+   "name": "Moriah",
+   "category": "Major Mountains",
+   "reference": "Gen.22.2",
+   "description": "Where Abraham was to sacrifice Isaac, site of the Temple",
+   "restricted": false,
+   "references": [
+    "Gen.22.2",
+    "2Ch.3.1"
+   ]
+  },
+  {
+   "name": "Zion",
+   "category": "Major Mountains",
+   "reference": "2Sa.5.7",
+   "description": "Hill in Jerusalem, City of David",
+   "restricted": false,
+   "references": [
+    "2Sa.5.7",
+    "1Ki.8.1",
+    "2Ki.19.21",
+    "2Ki.19.31",
+    "1Ch.11.5",
+    "2Ch.5.2",
+    "Psa.2.6",
+    "Psa.9.11",
+    "Psa.9.14",
+    "Psa.14.7",
+    "Psa.20.2",
+    "Psa.48.2",
+    "Psa.48.11",
+    "Psa.48.12",
+    "Psa.50.2",
+    "Psa.51.18",
+    "Psa.53.6",
+    "Psa.65.1",
+    "Psa.69.35",
+    "Psa.74.2",
+    "Psa.76.2",
+    "Psa.78.68",
+    "Psa.84.7",
+    "Psa.87.2",
+    "Psa.87.4",
+    "Psa.87.5",
+    "Psa.87.6",
+    "Psa.97.8",
+    "Psa.99.2",
+    "Psa.102.13",
+    "Psa.102.16",
+    "Psa.102.21",
+    "Psa.110.2",
+    "Psa.125.1",
+    "Psa.126.1",
+    "Psa.128.5",
+    "Psa.129.5",
+    "Psa.132.13",
+    "Psa.133.3",
+    "Psa.134.3",
+    "Psa.135.21",
+    "Psa.137.1",
+    "Psa.137.3",
+    "Psa.146.10",
+    "Psa.147.12",
+    "Psa.149.2",
+    "Son.3.11",
+    "Isa.1.8",
+    "Isa.1.27",
+    "Isa.2.3",
+    "Isa.3.16",
+    "Isa.3.17",
+    "Isa.3.26",
+    "Isa.4.3",
+    "Isa.4.4",
+    "Isa.4.5",
+    "Isa.5.14",
+    "Isa.8.18",
+    "Isa.10.12",
+    "Isa.10.24",
+    "Isa.10.32",
+    "Isa.12.6",
+    "Isa.14.32",
+    "Isa.16.1",
+    "Isa.18.7",
+    "Isa.24.23",
+    "Isa.28.16",
+    "Isa.29.8",
+    "Isa.30.19",
+    "Isa.31.4",
+    "Isa.31.9",
+    "Isa.33.5",
+    "Isa.33.6",
+    "Isa.33.14",
+    "Isa.33.20",
+    "Isa.33.24",
+    "Isa.34.8",
+    "Isa.35.10",
+    "Isa.37.22",
+    "Isa.37.32",
+    "Isa.40.9",
+    "Isa.41.27",
+    "Isa.46.13",
+    "Isa.49.14",
+    "Isa.51.3",
+    "Isa.51.11",
+    "Isa.51.16",
+    "Isa.52.1",
+    "Isa.52.2",
+    "Isa.52.7",
+    "Isa.52.8",
+    "Isa.59.20",
+    "Isa.60.14",
+    "Isa.61.3",
+    "Isa.62.1",
+    "Isa.62.11",
+    "Isa.64.10",
+    "Isa.66.8",
+    "Jer.3.14",
+    "Jer.4.6",
+    "Jer.4.31",
+    "Jer.6.2",
+    "Jer.6.23",
+    "Jer.8.19",
+    "Jer.9.19",
+    "Jer.14.19",
+    "Jer.26.18",
+    "Jer.30.17",
+    "Jer.31.6",
+    "Jer.31.12",
+    "Jer.50.5",
+    "Jer.50.28",
+    "Jer.51.10",
+    "Jer.51.24",
+    "Jer.51.35",
+    "Lam.1.4",
+    "Lam.1.6",
+    "Lam.1.17",
+    "Lam.2.1",
+    "Lam.2.4",
+    "Lam.2.6",
+    "Lam.2.8",
+    "Lam.2.10",
+    "Lam.2.13",
+    "Lam.2.18",
+    "Lam.4.2",
+    "Lam.4.11",
+    "Lam.4.22",
+    "Lam.5.11",
+    "Lam.5.18",
+    "Joe.2.1",
+    "Joe.2.15",
+    "Joe.2.23",
+    "Joe.2.32",
+    "Joe.3.16",
+    "Joe.3.17",
+    "Joe.3.21",
+    "Amo.1.2",
+    "Amo.6.1",
+    "Oba.1.17",
+    "Oba.1.21",
+    "Mic.1.13",
+    "Mic.3.10",
+    "Mic.3.12",
+    "Mic.4.2",
+    "Mic.4.7",
+    "Mic.4.8",
+    "Mic.4.10",
+    "Mic.4.11",
+    "Mic.4.13",
+    "Zep.3.14",
+    "Zep.3.16",
+    "Zec.1.14",
+    "Zec.1.17",
+    "Zec.2.7",
+    "Zec.2.10",
+    "Zec.8.2",
+    "Zec.8.3",
+    "Zec.9.9",
+    "Zec.9.13",
+    "Mat.21.5",
+    "Joh.12.15",
+    "Rom.9.33",
+    "Rom.11.26",
+    "Heb.12.22",
+    "1Pe.2.6",
+    "Rev.14.1"
+   ]
+  },
+  {
+   "name": "Carmel",
+   "category": "Major Mountains",
+   "reference": "1Ki.18.19",
+   "description": "Site of Elijah's contest with Baal prophets",
+   "restricted": false,
+   "references": [
+    "Jos.12.22",
+    "Jos.19.26",
+    "1Ki.18.19",
+    "1Ki.18.20",
+    "1Ki.18.42",
+    "2Ki.2.25",
+    "2Ki.4.25",
+    "Son.7.5",
+    "Isa.33.9",
+    "Isa.35.2",
+    "Jer.46.18",
+    "Jer.50.19",
+    "Amo.1.2",
+    "Amo.9.3",
+    "Nah.1.4"
+   ]
+  },
+  {
+   "name": "Hermon",
+   "category": "Major Mountains",
+   "reference": "Deu.3.8",
+   "description": "Highest mountain in Israel region",
+   "restricted": false,
+   "references": [
+    "Deu.3.8",
+    "Deu.4.48",
+    "Jos.11.3",
+    "Jos.11.17",
+    "Jos.12.1",
+    "Jos.12.5",
+    "Jos.13.5",
+    "Jos.13.11",
+    "1Ch.5.23",
+    "Psa.42.6",
+    "Psa.89.12",
+    "Psa.133.3",
+    "Son.4.8"
+   ]
+  },
+  {
+   "name": "Tabor",
+   "category": "Major Mountains",
+   "reference": "Jdg.4.6",
+   "description": "Mountain in Galilee, traditional site of Transfiguration",
+   "restricted": false,
+   "references": [
+    "Jos.19.22",
+    "Jdg.4.6",
+    "Jdg.4.12",
+    "Jdg.4.14",
+    "Jdg.8.18",
+    "Psa.89.12",
+    "Jer.46.18",
+    "Hos.5.1"
+   ]
+  },
+  {
+   "name": "Nebo",
+   "category": "Major Mountains",
+   "reference": "Deu.32.49",
+   "description": "Where Moses viewed the Promised Land and died",
+   "restricted": false,
+   "references": [
+    "Num.33.47",
+    "Deu.32.49",
+    "Deu.34.1"
+   ]
+  },
+  {
+   "name": "Pisgah",
+   "category": "Major Mountains",
+   "reference": "Deu.3.27",
+   "description": "Peak where Moses viewed Canaan",
+   "restricted": false,
+   "references": [
+    "Num.21.20",
+    "Num.23.14",
+    "Deu.3.17",
+    "Deu.3.27",
+    "Deu.4.49",
+    "Deu.34.1",
+    "Jos.12.3",
+    "Jos.13.20"
+   ]
+  },
+  {
+   "name": "Olivet",
+   "category": "Major Mountains",
+   "reference": "2Sa.15.30",
+   "description": "Mount of Olives, east of Jerusalem",
+   "restricted": false,
+   "references": [
+    "2Sa.15.30",
+    "Zec.14.4",
+    "Mat.21.1",
+    "Mat.24.3",
+    "Mat.26.30",
+    "Mar.11.1",
+    "Mar.13.3",
+    "Mar.14.26",
+    "Luk.19.29",
+    "Luk.19.37",
+    "Luk.21.37",
+    "Luk.22.39",
+    "Joh.8.1",
+    "Act.1.12"
+   ]
+  },
+  {
+   "name": "Olives",
+   "category": "Major Mountains",
+   "reference": "Zec.14.4",
+   "description": "Mount of Olives",
+   "restricted": false,
+   "references": [
+    "2Sa.15.30",
+    "Zec.14.4",
+    "Mat.21.1",
+    "Mat.24.3",
+    "Mat.26.30",
+    "Mar.11.1",
+    "Mar.13.3",
+    "Mar.14.26",
+    "Luk.19.29",
+    "Luk.19.37",
+    "Luk.21.37",
+    "Luk.22.39",
+    "Joh.8.1",
+    "Act.1.12"
+   ]
+  },
+  {
+   "name": "Ebal",
+   "category": "Regional Mountains",
+   "reference": "Deu.11.29",
+   "description": "Mountain of curses opposite Gerizim",
+   "restricted": false,
+   "references": [
+    "Gen.36.23",
+    "Deu.11.29",
+    "Deu.27.4",
+    "Deu.27.13",
+    "Jos.8.30",
+    "Jos.8.33",
+    "1Ch.1.40"
+   ]
+  },
+  {
+   "name": "Gerizim",
+   "category": "Regional Mountains",
+   "reference": "Deu.11.29",
+   "description": "Mountain of blessings, Samaritan holy site",
+   "restricted": false,
+   "references": [
+    "Deu.11.29",
+    "Deu.27.12",
+    "Jos.8.33",
+    "Jdg.9.7"
+   ]
+  },
+  {
+   "name": "Gilboa",
+   "category": "Regional Mountains",
+   "reference": "1Sa.31.1",
+   "description": "Where Saul and Jonathan died in battle",
+   "restricted": false,
+   "references": [
+    "1Sa.28.4",
+    "1Sa.31.1",
+    "1Sa.31.8",
+    "2Sa.1.6",
+    "2Sa.1.21",
+    "2Sa.21.12",
+    "1Ch.10.1",
+    "1Ch.10.8"
+   ]
+  },
+  {
+   "name": "Gilead",
+   "category": "Regional Mountains",
+   "reference": "Gen.31.21",
+   "description": "Mountain region east of Jordan",
+   "restricted": true,
+   "references": [
+    "Gen.31.21",
+    "Gen.31.23",
+    "Gen.31.25",
+    "Deu.3.12",
+    "Jdg.7.3",
+    "Son.4.1"
+   ]
+  },
+  {
+   "name": "Seir",
+   "category": "Regional Mountains",
+   "reference": "Gen.14.6",
+   "description": "Mountain region of Edom",
+   "restricted": false,
+   "references": [
+    "Gen.14.6",
+    "Gen.36.8",
+    "Gen.36.9",
+    "Deu.1.2",
+    "Deu.2.1",
+    "Deu.2.5",
+    "Jos.15.10",
+    "Jos.24.4",
+    "1Ch.4.42",
+    "2Ch.20.10",
+    "2Ch.20.22",
+    "2Ch.20.23",
+    "Eze.35.2",
+    "Eze.35.3",
+    "Eze.35.7",
+    "Eze.35.15"
+   ]
+  },
+  {
+   "name": "Hor",
+   "category": "Regional Mountains",
+   "reference": "Num.20.22",
+   "description": "Where Aaron died",
+   "restricted": false,
+   "references": [
+    "Num.20.22",
+    "Num.20.23",
+    "Num.20.25",
+    "Num.20.27",
+    "Num.21.4",
+    "Num.33.37",
+    "Num.33.38",
+    "Num.33.39",
+    "Num.33.41",
+    "Num.34.7",
+    "Num.34.8",
+    "Deu.32.50"
+   ]
+  },
+  {
+   "name": "Bashan",
+   "category": "Regional Mountains",
+   "reference": "Psa.68.15",
+   "description": "Mountain region east of Galilee",
+   "restricted": true,
+   "references": [
+    "Psa.68.15"
+   ]
+  },
+  {
+   "name": "Lebanon",
+   "category": "Regional Mountains",
+   "reference": "Deu.1.7",
+   "description": "Mountain range famous for cedars",
+   "restricted": true,
+   "references": [
+    "Deu.1.7",
+    "Deu.3.25",
+    "Deu.11.24",
+    "Jos.1.4",
+    "Jos.9.1",
+    "Jos.11.17",
+    "Jos.12.7",
+    "Jos.13.5",
+    "Jos.13.6",
+    "Jdg.3.3",
+    "Jdg.9.15",
+    "1Ki.4.33",
+    "1Ki.5.6",
+    "1Ki.5.9",
+    "1Ki.5.14",
+    "1Ki.7.2",
+    "1Ki.9.19",
+    "1Ki.10.17",
+    "1Ki.10.21",
+    "2Ki.14.9",
+    "2Ki.19.23",
+    "2Ch.2.8",
+    "2Ch.2.16",
+    "2Ch.8.6",
+    "2Ch.9.16",
+    "2Ch.9.20",
+    "2Ch.25.18",
+    "Ezr.3.7",
+    "Psa.29.5",
+    "Psa.29.6",
+    "Psa.72.16",
+    "Psa.92.12",
+    "Psa.104.16",
+    "Son.3.9",
+    "Son.4.8",
+    "Son.4.11",
+    "Son.4.15",
+    "Son.5.15",
+    "Son.7.4",
+    "Isa.2.13",
+    "Isa.10.34",
+    "Isa.14.8",
+    "Isa.29.17",
+    "Isa.33.9",
+    "Isa.35.2",
+    "Isa.37.24",
+    "Isa.40.16",
+    "Isa.60.13",
+    "Jer.18.14",
+    "Jer.22.6",
+    "Jer.22.20",
+    "Jer.22.23",
+    "Eze.17.3",
+    "Eze.27.5",
+    "Eze.31.3",
+    "Eze.31.15",
+    "Eze.31.16",
+    "Hos.14.5",
+    "Hos.14.6",
+    "Hos.14.7",
+    "Nah.1.4",
+    "Hab.2.17",
+    "Zec.10.10",
+    "Zec.11.1"
+   ]
+  },
+  {
+   "name": "Ephraim",
+   "category": "Regional Mountains",
+   "reference": "Jos.17.15",
+   "description": "Hill country of Ephraim",
+   "restricted": true,
+   "references": [
+    "Jos.17.15",
+    "Jos.19.50",
+    "Jos.20.7",
+    "Jos.21.21",
+    "Jos.24.30",
+    "Jos.24.33",
+    "Jdg.2.9",
+    "Jdg.3.27",
+    "Jdg.4.5",
+    "Jdg.7.24",
+    "Jdg.10.1",
+    "Jdg.17.1",
+    "Jdg.17.8",
+    "Jdg.18.2",
+    "Jdg.18.13",
+    "Jdg.19.1",
+    "Jdg.19.16",
+    "Jdg.19.18",
+    "1Sa.1.1",
+    "1Sa.9.4",
+    "1Sa.14.22",
+    "2Sa.20.21",
+    "1Ki.4.8",
+    "1Ki.12.25",
+    "2Ki.5.22",
+    "1Ch.6.67",
+    "2Ch.13.4",
+    "2Ch.15.8",
+    "2Ch.19.4"
+   ]
+  },
+  {
+   "name": "Judah",
+   "category": "Regional Mountains",
+   "reference": "Jos.11.21",
+   "description": "Hill country of Judah",
+   "restricted": true,
+   "references": [
+    "Jos.11.21",
+    "Jos.20.7",
+    "Jos.21.11",
+    "2Ch.27.4",
+    "Luk.1.39"
+   ]
+  },
+  {
+   "name": "Zalmon",
+   "category": "Minor Mountains",
+   "reference": "Jdg.9.48",
+   "description": "Mountain near Shechem",
+   "restricted": false,
+   "references": [
+    "Jdg.9.48",
+    "Psa.68.14"
+   ]
+  },
+  {
+   "name": "Halak",
+   "category": "Minor Mountains",
+   "reference": "Jos.11.17",
+   "description": "Mountain marking southern boundary",
+   "restricted": false,
+   "references": [
+    "Jos.11.17",
+    "Jos.12.7"
+   ]
+  },
+  {
+   "name": "Mizar",
+   "category": "Minor Mountains",
+   "reference": "Psa.42.6",
+   "description": "Small hill mentioned in Psalms",
+   "restricted": false,
+   "references": [
+    "Psa.42.6"
+   ]
+  },
+  {
+   "name": "Perazim",
+   "category": "Minor Mountains",
+   "reference": "Isa.28.21",
+   "description": "Mount Perazim, site of David's victory",
+   "restricted": false,
+   "references": [
+    "Isa.28.21"
+   ]
+  },
+  {
+   "name": "Baalah",
+   "category": "Minor Mountains",
+   "reference": "Jos.15.11",
+   "description": "Mount Baalah on Judah's border",
+   "restricted": false,
+   "references": [
+    "Jos.15.11"
+   ]
+  },
+  {
+   "name": "Jearim",
+   "category": "Minor Mountains",
+   "reference": "Jos.15.10",
+   "description": "Mount Jearim (Chesalon)",
+   "restricted": false,
+   "references": [
+    "Jos.15.10"
+   ]
+  },
+  {
+   "name": "Gaash",
+   "category": "Minor Mountains",
+   "reference": "Jos.24.30",
+   "description": "Hill where Joshua was buried nearby",
+   "restricted": false,
+   "references": [
+    "Jos.24.30",
+    "Jdg.2.9",
+    "2Sa.23.30",
+    "1Ch.11.32"
+   ]
+  },
+  {
+   "name": "Heres",
+   "category": "Minor Mountains",
+   "reference": "Jdg.1.35",
+   "description": "Mount Heres in Dan territory",
+   "restricted": false,
+   "references": [
+    "Jdg.1.35"
+   ]
+  }
+ ]
 }
