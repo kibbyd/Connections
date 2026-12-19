@@ -120,7 +120,6 @@ export default function Home() {
   const [occText, setOccText] = useState<string>("");
   const bookCache = useRef<Record<string, any>>({});
   const [entryStrongs, setEntryStrongs] = useState<Record<string, string>>({});
-  const [openInter, setOpenInter] = useState<{ source: InterWord[] | null; target: InterWord[] | null } | null>(null);
   const [tagInter, setTagInter] = useState<InterWord[] | null>(null);
   const [occInter, setOccInter] = useState<InterWord[] | null>(null);
   const interCache = useRef<Record<string, Promise<Record<string, Record<string, InterWord[]>>>>>({});
@@ -197,19 +196,6 @@ export default function Home() {
       setEntryStrongs((prev) => ({ ...prev, ...map }));
     }).catch(() => {});
   }, []);
-  useEffect(() => {
-    if (!open?.link) { setOpenInter(null); return; }
-    let live = true;
-    const link = open.link;
-    Promise.all([loadInter(bookCode), loadInter(link.book)]).then(([s, t]) => {
-      if (!live) return;
-      setOpenInter({
-        source: s?.[String(chapter)]?.[String(link.fromVerse)] ?? null,
-        target: t?.[String(link.chapter)]?.[String(link.toVerse)] ?? null,
-      });
-    }).catch(() => {});
-    return () => { live = false; };
-  }, [open]);
   useEffect(() => {
     const ref = openTag?.refs[tagIndex];
     if (!openTag || !ref) { setTagInter(null); return; }
@@ -473,7 +459,7 @@ export default function Home() {
               <div>
                 <div className="occ-ref-line">{books.find((b) => b.code === ref[0])?.name ?? ref[0]} {ref[1]}:{ref[2]} · {tagIndex + 1} of {openTag.refs.length}</div>
                 <p className="t-text occ-verse">{tagText}</p>
-                {tagInter && (
+                {tagInter && openTag.kind !== "Parallels" && (
                   <InterlinearStrip defs={strongs} words={tagInter} isHit={(w, i) => {
                     const s = entryStrongs[`${openTag.kind}:${openTag.name}`];
                     if (s) return !!w.strongs && normStrong(w.strongs) === normStrong(s);
@@ -547,13 +533,11 @@ export default function Home() {
             <div className="t-verse">
               <div className="t-ref">{open.sourceRef}</div>
               <p className="t-text">{open.sourceText}</p>
-              {openInter?.source && <InterlinearStrip defs={strongs} words={openInter.source} />}
             </div>
             <div className="t-thread" aria-hidden="true" />
             <div className="t-verse">
               <div className="t-ref">{open.ref}</div>
               <p className="t-text">{open.text}</p>
-              {openInter?.target && <InterlinearStrip defs={strongs} words={openInter.target} />}
             </div>
             {open.link && (
               <p className="t-kind">
