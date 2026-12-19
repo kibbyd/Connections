@@ -30,7 +30,29 @@ SPECS=[
  ("measures","Measures","biblical_measures.json","measures","A weight, measure or coin the text names, marked at every genuine mention of its name."),
  ("definitions","Definitions","definitions.json","definitions","A term the text itself defines in scripture, marked at every genuine mention of the term."),
  ("family","Family Trees","family_trees.json","persons","A person in the family lines the text records, marked at every mention honestly assignable to them."),
+ ("parallels","Parallel Passages","parallel_passages.json","parallel_sets","The same event or text recorded in two or more passages, with every passage that records it."),
 ]
+PREF=re.compile(r"^([1-3]?[A-Za-z]{2,3})\.(\d+)\.(\d+)(?:-(?:(\d+)\.)?(\d+))?$")
+chmax={}
+for code,ch,v in texts: chmax[(code,ch)]=max(chmax.get((code,ch),0),v)
+def expand_passage(ref):
+    m=PREF.match(str(ref).strip())
+    if not m or m.group(1) not in CODE: return []
+    code=CODE[m.group(1)]; c1,v1=int(m.group(2)),int(m.group(3))
+    if m.group(5) is None: c2,v2=c1,v1
+    elif m.group(4) is not None: c2,v2=int(m.group(4)),int(m.group(5))
+    else: c2,v2=c1,int(m.group(5))
+    out=[]; ch=c1
+    while ch<=c2:
+        lo=v1 if ch==c1 else 1
+        hi=v2 if ch==c2 else chmax.get((code,ch),0)
+        out.extend([code,ch,v] for v in range(lo,hi+1) if (code,ch,v) in texts)
+        ch+=1
+    return out
+def parallel_detail(e,catdesc):
+    detail=catdesc.get(e.get("category",""),"")
+    if e.get("note"): detail=(detail+" \u00b7 "+e["note"]) if detail else e["note"]
+    return detail
 def measure_detail(e):
     parts=[]
     if e.get("metric") is not None: parts.append(f"{e['metric']} {e['metric_unit']}")
@@ -59,6 +81,15 @@ for slug,title,file,key,rule in SPECS:
     fam_names={p["id"]:p["name"] for p in items} if slug=="family" else {}
     if slug=="festivals": items=items+(d.get("post_exilic_festivals") or [])
     for e in items:
+        if slug=="parallels":
+            parsed=[]
+            for p in e.get("passages") or []: parsed.extend(expand_passage(p["reference"]))
+            seen=set(); parsed=[r for r in parsed if not (tuple(r) in seen or seen.add(tuple(r)))]
+            border={b["code"]:i for i,b in enumerate(json.loads((ROOT/"public/data/bsb/index.json").read_text())["books"])}
+            parsed.sort(key=lambda r:(border[r[0]],r[1],r[2]))
+            if not parsed: dropped+=1; continue
+            entries.append({"name":e.get("name",""),"detail":parallel_detail(e,d.get("_meta",{}).get("categories",{})),"refs":parsed})
+            continue
         refs=e.get("references") or ([e["reference"]] if e.get("reference") else [])
         parsed=[p for p in (parse(r) for r in refs) if p and tuple(p) in texts]
         if not parsed: dropped+=1; continue
