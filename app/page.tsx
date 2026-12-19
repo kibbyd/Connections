@@ -484,7 +484,7 @@ export default function Home() {
               <div>
                 <div className="occ-ref-line">{books.find((b) => b.code === ref[0])?.name ?? ref[0]} {ref[1]}:{ref[2]} · {tagIndex + 1} of {openTag.refs.length}{tagGroup && tagGroup.length > 1 ? ` · entry ${tagGroupIndex + 1} of ${tagGroup.length} on this word` : ""}</div>
                 <p className="t-text occ-verse">{tagText}</p>
-                {tagInter && openTag.kind !== "Parallels" && (
+                {tagInter && (openTag.kind === "Definitions" || openTag.kind === "Names of God") && (
                   <InterlinearStrip defs={strongs} words={tagInter} isHit={(w, i) => {
                     const s = entryStrongs[`${openTag.kind}:${openTag.name}`];
                     if (s) return !!w.strongs && normStrong(w.strongs) === normStrong(s);
