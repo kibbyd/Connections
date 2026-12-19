@@ -111,6 +111,24 @@ export default function Home() {
   const [verses, setVerses] = useState<{ v: number; text: string }[]>([]);
   const [bookName, setBookName] = useState("Genesis");
   const [chapterCount, setChapterCount] = useState(50);
+  // Verse jump: verses carry anchors (id `v-N`); jumping scrolls the verse
+  // to the middle of the screen and highlights it briefly. A jump aimed at
+  // another chapter is held in pendingVerse until that chapter's verses load.
+  const [hlVerse, setHlVerse] = useState<number | null>(null);
+  const pendingVerse = useRef<number | null>(null);
+  const jumpToVerse = (v: number) => {
+    const el = document.getElementById(`v-${v}`);
+    if (!el) return;
+    el.scrollIntoView({ block: "center" });
+    setHlVerse(v);
+    window.setTimeout(() => setHlVerse((h) => (h === v ? null : h)), 2400);
+  };
+  const goVerse = (code: string, ch: number, v: number) => {
+    if (code === bookCode && ch === chapter) { jumpToVerse(v); return; }
+    pendingVerse.current = v;
+    setBookCode(code);
+    setChapter(ch);
+  };
   const [interlinear, setInterlinear] = useState<Record<string, Record<string, InterWord[]>>>({});
   const [interVerse, setInterVerse] = useState<number | null>(null);
   const [strongs, setStrongs] = useState<Record<string, { definition: string; kjv: string }>>({});
@@ -169,6 +187,13 @@ export default function Home() {
       setVerses(d.chapters[String(chapter)] ?? []);
     }).catch(() => setVerses([]));
   }, [bookCode, chapter]);
+  useEffect(() => {
+    if (pendingVerse.current === null) return;
+    const v = pendingVerse.current;
+    if (!verses.some((x) => x.v === v)) return;
+    pendingVerse.current = null;
+    jumpToVerse(v);
+  }, [verses]);
   useEffect(() => {
     fetch(`/data/quotations/${bookCode}.json`).then((r) => r.json()).then((d) => {
       const seen = new Set<string>();
@@ -254,11 +279,44 @@ export default function Home() {
     return cache.current[url];
   };
   const refLabel = (r: VerseRef) => `${books.find((b) => b.code === r.book)?.name ?? r.book} ${r.chapter}:${r.verse}`;
-  const openWeb = (r: VerseRef) => { setWebOrigin(r); setWebHistory([]); setWebList(null); setWebCentre(r); };
-  const travelWeb = (r: VerseRef) => { if (!webCentre || refKey(r) === refKey(webCentre)) return; setWebHistory((h) => [...h, webCentre]); setWebList(null); setWebCentre(r); };
-  const webBack = () => { const prev = webHistory[webHistory.length - 1]; if (!prev) return; setWebHistory(webHistory.slice(0, -1)); setWebList(null); setWebCentre(prev); };
-  const webToOrigin = () => { if (!webOrigin) return; setWebHistory([]); setWebList(null); setWebCentre(webOrigin); };
-  const closeWeb = () => { setWebCentre(null); setWebList(null); setWebHistory([]); };
+  const [webForward, setWebForward] = useState<VerseRef[]>([]);
+  const openWeb = (r: VerseRef) => { setWebOrigin(r); setWebHistory([]); setWebForward([]); setWebList(null); setWebCentre(r); };
+  const travelWeb = (r: VerseRef) => { if (!webCentre || refKey(r) === refKey(webCentre)) return; setWebHistory((h) => [...h, webCentre]); setWebForward([]); setWebList(null); setWebCentre(r); };
+  const webBack = () => { const prev = webHistory[webHistory.length - 1]; if (!prev || !webCentre) return; setWebForward((f) => [...f, webCentre]); setWebHistory(webHistory.slice(0, -1)); setWebList(null); setWebCentre(prev); };
+  const webFwd = () => { const nxt = webForward[webForward.length - 1]; if (!nxt || !webCentre) return; setWebHistory((h) => [...h, webCentre]); setWebForward(webForward.slice(0, -1)); setWebList(null); setWebCentre(nxt); };
+  const webToOrigin = () => { if (!webOrigin) return; setWebHistory([]); setWebForward([]); setWebList(null); setWebCentre(webOrigin); };
+  const closeWeb = () => { setWebCentre(null); setWebList(null); setWebHistory([]); setWebForward([]); };
+  // Overlays answer to Esc and to the Android back gesture: opening the
+  // first overlay pushes one history entry, the back gesture closes the
+  // topmost overlay instead of leaving the app, and closing the last
+  // overlay through the UI pops that entry again.
+  const anyOverlay = !!(webCentre || interVerse !== null || openTag || occStrong);
+  const overlayPushed = useRef(false);
+  const popClose = useRef(false);
+  const closeTop = useCallback(() => {
+    if (occStrong) { setOccStrong(null); return; }
+    if (openTag) { closeTag(); return; }
+    if (interVerse !== null) { setInterVerse(null); return; }
+    if (webCentre) closeWeb();
+  }, [occStrong, openTag, interVerse, webCentre]);
+  useEffect(() => {
+    if (anyOverlay && !overlayPushed.current) { overlayPushed.current = true; window.history.pushState({ stOverlay: true }, ""); }
+    else if (!anyOverlay && overlayPushed.current) { overlayPushed.current = false; if (!popClose.current) window.history.back(); popClose.current = false; }
+  }, [anyOverlay]);
+  useEffect(() => {
+    const onPop = () => { if (overlayPushed.current) { popClose.current = true; closeTop(); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeTop(); };
+    window.addEventListener("popstate", onPop);
+    window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("popstate", onPop); window.removeEventListener("keydown", onKey); };
+  }, [closeTop]);
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const f = () => setNarrow(window.innerWidth <= 700);
+    f();
+    window.addEventListener("resize", f);
+    return () => window.removeEventListener("resize", f);
+  }, []);
 
   useEffect(() => {
     if (!webCentre) { setWebGroups([]); setWebCentreText(""); setWebTexts({}); return; }
@@ -345,10 +403,18 @@ export default function Home() {
     }
     if (rest.length > 0) placedNodes.push({ key: "rest-more", x: 0, y: 0, colour: "#e9dfc8", badge: "More", label: `+${rest.reduce((a, g) => a + g.nodes.length, 0)} more`, list: { label: "More connections", groups: rest } });
     const N = placedNodes.length;
-    placedNodes.forEach((n, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / Math.max(N, 1); n.x = 50 + 37 * Math.cos(a); n.y = 50 + 36 * Math.sin(a); });
+    placedNodes.forEach((n, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / Math.max(N, 1); n.x = 50 + (narrow ? 34 : 37) * Math.cos(a); n.y = 50 + (narrow ? 33 : 36) * Math.sin(a); });
   }
 
   const active = catalogues.find((c) => c.id === catalogue);
+  // Previous/next chapter, rolling over book boundaries at the ends.
+  const bookIdx = books.findIndex((b) => b.code === bookCode);
+  const prevChap = chapter > 1 ? { code: bookCode, ch: chapter - 1 } : bookIdx > 0 ? { code: books[bookIdx - 1].code, ch: books[bookIdx - 1].chapters } : null;
+  const nextChap = chapter < chapterCount ? { code: bookCode, ch: chapter + 1 } : bookIdx >= 0 && bookIdx < books.length - 1 ? { code: books[bookIdx + 1].code, ch: 1 } : null;
+  const goChapter = (t: { code: string; ch: number } | null) => { if (!t) return; setBookCode(t.code); setChapter(t.ch); window.scrollTo({ top: 0 }); };
+  // Verses in this chapter that carry interlinear data, for modal stepping.
+  const interList = verses.map((v) => v.v).filter((v) => interlinear[String(chapter)]?.[String(v)]);
+  const interIdx = interVerse !== null ? interList.indexOf(interVerse) : -1;
 
   return (
     <div className="console">
@@ -371,6 +437,12 @@ export default function Home() {
                 <option key={n} value={n}>Chapter {n}</option>
               ))}
             </select>
+            <select aria-label="Verse" value="" onChange={(e) => { const v = Number(e.target.value); if (v) jumpToVerse(v); }}>
+              <option value="">Verse</option>
+              {verses.map((v) => <option key={v.v} value={v.v}>Verse {v.v}</option>)}
+            </select>
+            <button type="button" className="nav-btn" disabled={!prevChap} onClick={() => goChapter(prevChap)}>◀ Prev</button>
+            <button type="button" className="nav-btn" disabled={!nextChap} onClick={() => goChapter(nextChap)}>Next ▶</button>
           </div>
           <div className="ref">{bookName} {chapter} · Berean Standard Bible</div>
           <h2>{bookName} {chapter}</h2>
@@ -378,7 +450,7 @@ export default function Home() {
             {verses.map((verse) => {
               const verseLinks = links.filter((l) => l.fromVerse === verse.v);
               return (
-                <p key={verse.v}>
+                <p key={verse.v} id={`v-${verse.v}`} className={hlVerse === verse.v ? "verse-hl" : undefined}>
                   {(verseLinks.length > 0 || (tags[String(chapter)] ?? []).some((t) => t.verse === verse.v)) && (
                     <button className="verse-link" title={`Connections: ${bookName} ${chapter}:${verse.v}`}
                       aria-label={`Connections for verse ${verse.v}`}
@@ -435,6 +507,12 @@ export default function Home() {
             })}
             {verses.length === 0 && <p className="text">{centre.text}</p>}
           </div>
+          {verses.length > 0 && (
+            <div className="chapter-foot">
+              <button type="button" className="nav-btn" disabled={!prevChap} onClick={() => goChapter(prevChap)}>◀ Previous chapter</button>
+              <button type="button" className="nav-btn" disabled={!nextChap} onClick={() => goChapter(nextChap)}>Next chapter ▶</button>
+            </div>
+          )}
         </section>
 
       </main>
@@ -473,8 +551,9 @@ export default function Home() {
                 </div>
                 <div className="web-nav">
                   <button className="web-btn" disabled={webHistory.length === 0} onClick={webBack}>◀ Back</button>
+                  <button className="web-btn" disabled={webForward.length === 0} onClick={webFwd}>Forward ▶</button>
                   <button className="web-btn" disabled={webHistory.length === 0} onClick={webToOrigin}>Back to {webOrigin ? refLabel(webOrigin) : "origin"}</button>
-                  <button className="web-btn" onClick={() => { setBookCode(webCentre.book); setChapter(webCentre.chapter); closeWeb(); }}>Chapter</button>
+                  <button className="web-btn" onClick={() => { goVerse(webCentre.book, webCentre.chapter, webCentre.verse); closeWeb(); }}>Chapter</button>
                 </div>
               </>
             ) : (
@@ -492,8 +571,9 @@ export default function Home() {
                 </div>
                 <div className="web-nav">
                   <button className="web-btn" onClick={() => setWebList(null)}>◀ Back to web</button>
+                  <button className="web-btn" disabled={webForward.length === 0} onClick={webFwd}>Forward ▶</button>
                   <button className="web-btn" disabled={webHistory.length === 0} onClick={webToOrigin}>Back to {webOrigin ? refLabel(webOrigin) : "origin"}</button>
-                  <button className="web-btn" onClick={() => { setBookCode(webCentre.book); setChapter(webCentre.chapter); closeWeb(); }}>Chapter</button>
+                  <button className="web-btn" onClick={() => { goVerse(webCentre.book, webCentre.chapter, webCentre.verse); closeWeb(); }}>Chapter</button>
                 </div>
               </>
             )}
@@ -507,6 +587,10 @@ export default function Home() {
             <button className="modal-x" aria-label="Close interlinear" onClick={() => setInterVerse(null)}>×</button>
             <div className="signal-line">▸ Interlinear</div>
             <h3>{bookName} {chapter}:{interVerse}</h3>
+            <div className="occ-nav">
+              <button className="occ-btn" disabled={interIdx <= 0} onClick={() => { if (interIdx > 0) setInterVerse(interList[interIdx - 1]); }}>◀ Previous</button>
+              <button className="occ-btn" disabled={interIdx < 0 || interIdx >= interList.length - 1} onClick={() => { if (interIdx >= 0 && interIdx < interList.length - 1) setInterVerse(interList[interIdx + 1]); }}>Next ▶</button>
+            </div>
             <p className="t-text">{interlinear[String(chapter)][String(interVerse)].map((w) => w.english).join(" ")}</p>
             <div className="inter-stack">
               {interlinear[String(chapter)][String(interVerse)].map((w, i) => (
@@ -559,9 +643,28 @@ export default function Home() {
                 <div className="occ-nav">
                   <button className="occ-btn" disabled={tagGroup && tagGroup.length > 1 ? tagGroupIndex === 0 : tagIndex === 0} onClick={() => { if (tagGroup && tagGroup.length > 1) stepTagGroup(-1); else setTagIndex(tagIndex - 1); }}>◀ Previous</button>
                   <button className="occ-btn" onClick={() => closeTag()}>Back to {tagOrigin}</button>
-                  <button className="occ-btn" onClick={() => { setBookCode(ref[0]); setChapter(ref[1]); closeTag(); }}>Chapter</button>
+                  <button className="occ-btn" onClick={() => { goVerse(ref[0], ref[1], ref[2]); closeTag(); }}>Chapter</button>
                   <button className="occ-btn" disabled={tagGroup && tagGroup.length > 1 ? tagGroupIndex >= tagGroup.length - 1 : tagIndex >= openTag.refs.length - 1} onClick={() => { if (tagGroup && tagGroup.length > 1) stepTagGroup(1); else setTagIndex(tagIndex + 1); }}>Next ▶</button>
                 </div>
+                {!tagGroup && openTag.refs.length > 1 && (
+                  <div className="occ-guide">
+                    {openTag.refs.reduce<{ code: string; refs: { ch: number; v: number; i: number }[] }[]>((groups, [code, ch, v], i) => {
+                      const last = groups[groups.length - 1];
+                      if (last && last.code === code) last.refs.push({ ch, v, i });
+                      else groups.push({ code, refs: [{ ch, v, i }] });
+                      return groups;
+                    }, []).map((g) => (
+                      <div key={g.code} className="occ-book">
+                        <div className="occ-book-name">{books.find((b) => b.code === g.code)?.name ?? g.code}</div>
+                        <div className="occ-refs">
+                          {g.refs.map(({ ch, v, i }) => (
+                            <button key={i} className={`occ-ref${i === tagIndex ? " occ-current" : ""}`} onClick={() => setTagIndex(i)}>{ch}:{v}</button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>) : null; })()}
           </div>
         </div>
@@ -584,7 +687,7 @@ export default function Home() {
                 <div className="occ-nav">
                   <button className="occ-btn" disabled={occIndex === 0} onClick={() => setOccIndex(occIndex - 1)}>◀ Previous</button>
                   <button className="occ-btn" onClick={() => setOccStrong(null)}>Back to {occOrigin}</button>
-                  <button className="occ-btn" onClick={() => { setBookCode(ref[0]); setChapter(ref[1]); setOccStrong(null); setInterVerse(null); }}>Chapter</button>
+                  <button className="occ-btn" onClick={() => { goVerse(ref[0], ref[1], ref[2]); setOccStrong(null); setInterVerse(null); }}>Chapter</button>
                   <button className="occ-btn" disabled={occIndex >= list.length - 1} onClick={() => setOccIndex(occIndex + 1)}>Next ▶</button>
                 </div>
                 <div className="occ-guide">
