@@ -20,12 +20,23 @@ const normStrong = (s: string) => s.replace(/^([HG])0+(?=\d)/, "$1");
 // isHit picks out the connecting token where the data itself names it
 // (a tag's Strong's number, or the channel's Strong's number); where the data
 // names no word, nothing is highlighted rather than guessing one.
-// Tapping a token shows that word's Strong's definition — the same text the
-// א modal shows for that Strong's number — in a panel under the strip.
-// A token whose Strong's number has no definition entry shows nothing.
+// The connecting word's definition is shown by default: when the strip's
+// verse changes, the first hit token is selected, so its Strong's definition
+// — the same text the א modal shows for that Strong's number — is already
+// open in the panel under the strip, no tap needed. Where the data names no
+// connecting word (no hit), nothing is selected and no panel opens.
+// Tapping a token swaps the panel to that word; tapping the selected word
+// closes it. A token whose Strong's number has no definition entry shows
+// nothing.
 function InterlinearStrip({ words, isHit, defs }: { words: InterWord[]; isHit?: (w: InterWord, i: number) => boolean; defs?: Record<string, { definition: string; kjv: string }> }) {
   const [sel, setSel] = useState<number | null>(null);
-  useEffect(() => { setSel(null); }, [words]);
+  const hitRef = useRef(isHit);
+  hitRef.current = isHit;
+  useEffect(() => {
+    const hit = hitRef.current;
+    const at = hit ? words.findIndex((w, i) => hit(w, i)) : -1;
+    setSel(at >= 0 ? at : null);
+  }, [words]);
   const defOf = (w: InterWord) => {
     if (!defs || !w.strongs) return undefined;
     if (defs[w.strongs]) return defs[w.strongs];
