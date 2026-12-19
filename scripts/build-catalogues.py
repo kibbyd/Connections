@@ -25,6 +25,7 @@ SPECS=[
  ("places","Places","places.json","places","A place the text names, marked at every mention of its name."),
  ("waters","Waters","waters.json","waters","A body of water the text names, marked at every mention of its name."),
  ("mountains","Mountains","mountains.json","mountains","A mountain or hill country the text names, marked at every genuine mention of its name."),
+ ("peoples","Peoples & Cultures","peoples_cultures.json","peoples","A people or group the text names, marked at every genuine mention of its name."),
 ]
 out=[]; dropped=0
 for slug,title,file,key,rule in SPECS:
