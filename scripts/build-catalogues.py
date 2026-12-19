@@ -29,6 +29,7 @@ SPECS=[
  ("festivals","Festivals","festivals.json","festivals","A festival or sacred time the text names, marked at every genuine mention of its name."),
  ("measures","Measures","biblical_measures.json","measures","A weight, measure or coin the text names, marked at every genuine mention of its name."),
  ("definitions","Definitions","definitions.json","definitions","A term the text itself defines in scripture, marked at every genuine mention of the term."),
+ ("family","Family Trees","family_trees.json","persons","A person in the family lines the text records, marked at every mention honestly assignable to them."),
 ]
 def measure_detail(e):
     parts=[]
@@ -37,17 +38,31 @@ def measure_detail(e):
     equiv=parts[0]+(f" ({parts[1]})" if len(parts)>1 else "") if parts else ""
     notes=e.get("notes","")
     return f"\u2248{equiv} \u2014 {notes}" if equiv else notes
+def family_detail(e,names):
+    def rel(rid):
+        if rid in names: return names[rid]
+        if rid=="pharaoh_daughter": return "Pharaoh's daughter"
+        return rid.split("_")[0].capitalize()
+    parts=[]
+    if e.get("father"): parts.append(f"Father: {rel(e['father'])}")
+    if e.get("mother"): parts.append(f"Mother: {rel(e['mother'])}")
+    sp=e.get("spouses") or []
+    if sp: parts.append(("Spouse: " if len(sp)==1 else "Spouses: ")+", ".join(rel(s) for s in sp))
+    ch=e.get("children") or []
+    if ch: parts.append("Children: "+", ".join(rel(c) for c in ch))
+    return " \u00b7 ".join(parts)
 out=[]; dropped=0
 for slug,title,file,key,rule in SPECS:
     d=json.loads((ROOT/f"public/data/catalogues/{file}").read_text())
     entries=[]
     items=d[key]
+    fam_names={p["id"]:p["name"] for p in items} if slug=="family" else {}
     if slug=="festivals": items=items+(d.get("post_exilic_festivals") or [])
     for e in items:
         refs=e.get("references") or ([e["reference"]] if e.get("reference") else [])
         parsed=[p for p in (parse(r) for r in refs) if p and tuple(p) in texts]
         if not parsed: dropped+=1; continue
-        detail=measure_detail(e) if slug=="measures" else " · ".join(str(e[k]) for k in ("kingdom","category","theme","person","meaning","context") if e.get(k))
+        detail=measure_detail(e) if slug=="measures" else family_detail(e,fam_names) if slug=="family" else " · ".join(str(e[k]) for k in ("kingdom","category","theme","person","meaning","context") if e.get(k))
         entries.append({"name":e.get("name",""),"detail":detail,"refs":parsed})
     out.append({"slug":slug,"title":title,"rule":rule,"entries":entries})
     print(slug,len(entries))
