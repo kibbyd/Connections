@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { centre, catalogues } from "../lib/data";
+import { placeRingNodes } from "./web-layout";
 
 // The Connections Web: one verse at the centre, the verses it connects to
 // in fixed positions around it, tap to travel. Static — no animation, no
@@ -318,6 +319,30 @@ export default function Home() {
     return () => window.removeEventListener("resize", f);
   }, []);
 
+  // Measured stage and centre-card sizes for the web's ring placement
+  // (tablet widths and up — below that the web is a stacked list and no
+  // placement is needed). Ring positions are fit-tested against these
+  // real sizes in ./web-layout, so nodes can never overlap each other or
+  // the centre card the way the order-only ellipse did.
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const centreRef = useRef<HTMLDivElement | null>(null);
+  const [webDims, setWebDims] = useState<{ sw: number; sh: number; cw: number; ch: number } | null>(null);
+  useEffect(() => {
+    if (!webCentre || webList || narrow) { setWebDims(null); return; }
+    const stage = stageRef.current;
+    const centreEl = centreRef.current;
+    if (!stage || !centreEl) return;
+    const read = () => {
+      const next = { sw: stage.offsetWidth, sh: stage.offsetHeight, cw: centreEl.offsetWidth, ch: centreEl.offsetHeight };
+      setWebDims((prev) => (prev && prev.sw === next.sw && prev.sh === next.sh && prev.cw === next.cw && prev.ch === next.ch ? prev : next));
+    };
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(stage);
+    ro.observe(centreEl);
+    return () => ro.disconnect();
+  }, [webCentre, webList, narrow, webCentreText]);
+
   useEffect(() => {
     if (!webCentre) { setWebGroups([]); setWebCentreText(""); setWebTexts({}); return; }
     let live = true;
@@ -384,26 +409,75 @@ export default function Home() {
     return () => { live = false; };
   }, [webGroups, webCentre, loadBook]);
 
-  // Fixed layout: nodes sit on one ring around the centre, positions a pure
-  // function of their order — computed once per centre, never animated.
-  type PlacedNode = { key: string; x: number; y: number; colour: string; badge: string; label: string; target?: VerseRef; list?: { label: string; groups: WebGroup[] } };
-  const placedNodes: PlacedNode[] = [];
+  // Web layout. Candidate nodes are built with the usual caps (at most
+  // WEB_PER_GROUP verses per group, at most WEB_TOTAL nodes in all, the
+  // remainder behind "+N more" nodes). On tablet widths and up the
+  // candidates go on a ring around the centre card, but every position is
+  // FIT-TESTED against the measured stage and centre sizes (./web-layout):
+  // a candidate that cannot be placed without overlapping another card or
+  // the centre is folded into an overflow "+N more" list instead — the
+  // order-only ellipse this replaces piled the cards into the middle of
+  // the stage on narrow screens. Below tablet width there is no ring at
+  // all: the centre card sits on top and the groups stack beneath it.
+  // Everything is computed once per centre verse, never animated.
+  type PlacedNode = { key: string; x: number; y: number; colour: string; badge: string; label: string; target?: VerseRef; list?: { label: string; groups: WebGroup[] }; group?: WebGroup };
+  const webCandidates: PlacedNode[] = [];
   if (webCentre) {
     let budget = WEB_TOTAL;
     const rest: WebGroup[] = [];
     for (const g of webGroups) {
       if (budget <= 0) { rest.push(g); continue; }
       const shown = g.nodes.slice(0, Math.min(WEB_PER_GROUP, budget));
-      for (const n of shown) placedNodes.push({ key: `${g.id}-${refKey(n)}`, x: 0, y: 0, colour: g.colour, badge: g.badge, label: refLabel(n), target: n });
+      for (const n of shown) webCandidates.push({ key: `${g.id}-${refKey(n)}`, x: 0, y: 0, colour: g.colour, badge: g.badge, label: refLabel(n), target: n, group: g });
       budget -= shown.length;
       if (g.nodes.length > shown.length) {
-        if (budget > 0) { placedNodes.push({ key: `${g.id}-more`, x: 0, y: 0, colour: g.colour, badge: g.badge, label: `+${g.nodes.length - shown.length} more`, list: { label: g.label, groups: [g] } }); budget -= 1; }
+        if (budget > 0) { webCandidates.push({ key: `${g.id}-more`, x: 0, y: 0, colour: g.colour, badge: g.badge, label: `+${g.nodes.length - shown.length} more`, list: { label: g.label, groups: [g] } }); budget -= 1; }
         else rest.push({ ...g, nodes: g.nodes.slice(shown.length) });
       }
     }
-    if (rest.length > 0) placedNodes.push({ key: "rest-more", x: 0, y: 0, colour: "#e9dfc8", badge: "More", label: `+${rest.reduce((a, g) => a + g.nodes.length, 0)} more`, list: { label: "More connections", groups: rest } });
-    const N = placedNodes.length;
-    placedNodes.forEach((n, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / Math.max(N, 1); n.x = 50 + (narrow ? 34 : 37) * Math.cos(a); n.y = 50 + (narrow ? 33 : 36) * Math.sin(a); });
+    if (rest.length > 0) webCandidates.push({ key: "rest-more", x: 0, y: 0, colour: "#e9dfc8", badge: "More", label: `+${rest.reduce((a, g) => a + g.nodes.length, 0)} more`, list: { label: "More connections", groups: rest } });
+  }
+  const placedNodes: PlacedNode[] = [];
+  if (webCentre && !narrow && webDims) {
+    const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const dims = { stageW: webDims.sw, stageH: webDims.sh, centreW: webDims.cw, centreH: webDims.ch, nodeW: 9.2 * remPx, nodeH: 8 * remPx };
+    const overflow: WebGroup[] = [];
+    const addOverflow = (n: PlacedNode) => {
+      if (n.target && n.group) {
+        const ex = overflow.find((g) => g.id === n.group!.id);
+        if (ex) { if (!ex.nodes.some((m) => refKey(m) === refKey(n.target!))) ex.nodes = [...ex.nodes, n.target]; }
+        else overflow.push({ ...n.group, nodes: [n.target] });
+      } else if (n.list) {
+        for (const g of n.list.groups) if (!overflow.some((o) => o.id === g.id)) overflow.push(g);
+      }
+    };
+    let cands = [...webCandidates];
+    for (let guard = 0; guard < 64; guard++) {
+      const wantMore = overflow.length > 0;
+      const trial: PlacedNode[] = wantMore
+        ? [...cands, { key: "overflow-more", x: 0, y: 0, colour: "#e9dfc8", badge: "More", label: `+${overflow.reduce((a, g) => a + g.nodes.length, 0)} more`, list: { label: "More connections", groups: overflow } }]
+        : cands;
+      const pos = placeRingNodes({ ...dims, count: trial.length });
+      const unplaced = trial.filter((_, i) => !pos[i]);
+      if (unplaced.length === 0) {
+        trial.forEach((n, i) => placedNodes.push({ ...n, x: pos[i]!.x, y: pos[i]!.y }));
+        break;
+      }
+      if (wantMore && !pos[pos.length - 1]) {
+        // The overflow "more" node itself has no room: give up the last
+        // placed verse node into the overflow and try again.
+        const lastVerse = [...trial.slice(0, -1)].reverse().find((n) => n.target);
+        if (!lastVerse) break;
+        addOverflow(lastVerse);
+        cands = cands.filter((n) => n.key !== lastVerse.key);
+        continue;
+      }
+      // Move everything that did not fit into the overflow; the next pass
+      // re-places the rest and finds a slot for the overflow "more" node.
+      for (const u of unplaced) addOverflow(u);
+      const placedKeys = new Set(trial.filter((_, i) => pos[i]).map((n) => n.key));
+      cands = cands.filter((n) => placedKeys.has(n.key));
+    }
   }
 
   const active = catalogues.find((c) => c.id === catalogue);
@@ -526,29 +600,58 @@ export default function Home() {
             </div>
             {!webList ? (
               <>
-                <div className="web-stage">
-                  <svg className="web-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                    {placedNodes.map((n) => (
-                      <line key={n.key} x1={50} y1={50} x2={n.x} y2={n.y} stroke={n.colour} strokeOpacity={0.5} strokeWidth={0.4} />
+                {narrow ? (
+                  <div className="web-narrow">
+                    <div className="web-centre-card">
+                      <div className="web-centre-ref">{refLabel(webCentre)}</div>
+                      <p>{webCentreText}</p>
+                    </div>
+                    {webGroups.length === 0 && <p className="web-narrow-empty">No connections are recorded for this verse.</p>}
+                    {webGroups.map((g) => (
+                      <div key={g.id} className="web-narrow-group">
+                        <div className="web-list-group-label">{g.badge} · {g.label}</div>
+                        {g.nodes.slice(0, WEB_PER_GROUP).map((n) => (
+                          <button key={refKey(n)} type="button" className="web-narrow-card" style={{ background: g.colour }} onClick={() => travelWeb(n)}>
+                            <span className="web-badge">{g.badge}</span>
+                            <span className="web-node-ref">{refLabel(n)}</span>
+                            <span className="web-snippet">{snippet(webTexts[refKey(n)] ?? "")}</span>
+                          </button>
+                        ))}
+                        {g.nodes.length > WEB_PER_GROUP && (
+                          <button type="button" className="web-narrow-card web-more" onClick={() => setWebList({ label: g.label, groups: [g] })}>
+                            <span className="web-badge">More</span>
+                            <span className="web-node-ref">+{g.nodes.length - WEB_PER_GROUP} more</span>
+                            <span className="web-snippet">Tap to see all</span>
+                          </button>
+                        )}
+                      </div>
                     ))}
-                  </svg>
-                  <div className="web-centre">
-                    <div className="web-centre-ref">{refLabel(webCentre)}</div>
-                    <p>{webCentreText}</p>
                   </div>
-                  {placedNodes.map((n) => (
-                    <button key={n.key} type="button"
-                      className={`web-node${n.list ? " web-more" : ""}`}
-                      style={{ left: `${n.x}%`, top: `${n.y}%`, background: n.list ? undefined : n.colour }}
-                      onClick={() => { if (n.target) travelWeb(n.target); else if (n.list) setWebList(n.list); }}>
-                      <span className="web-badge">{n.badge}</span>
-                      <span className="web-node-ref">{n.label}</span>
-                      {n.target && <span className="web-snippet">{snippet(webTexts[refKey(n.target)] ?? "")}</span>}
-                      {n.list && <span className="web-snippet">Tap to see all</span>}
-                    </button>
-                  ))}
-                  {placedNodes.length === 0 && <p className="web-empty">No connections are recorded for this verse.</p>}
-                </div>
+                ) : (
+                  <div className="web-stage" ref={stageRef}>
+                    <svg className="web-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                      {placedNodes.map((n) => (
+                        <line key={n.key} x1={50} y1={50} x2={n.x} y2={n.y} stroke={n.colour} strokeOpacity={0.65} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+                      ))}
+                    </svg>
+                    <div className="web-centre" ref={centreRef}>
+                      <div className="web-centre-ref">{refLabel(webCentre)}</div>
+                      <p>{webCentreText}</p>
+                    </div>
+                    {placedNodes.map((n) => (
+                      <button key={n.key} type="button"
+                        className={`web-node${n.list ? " web-more" : ""}`}
+                        style={{ left: `${n.x}%`, top: `${n.y}%`, background: n.list ? undefined : n.colour }}
+                        onClick={() => { if (n.target) travelWeb(n.target); else if (n.list) setWebList(n.list); }}>
+                        <span className="web-badge">{n.badge}</span>
+                        <span className="web-node-ref">{n.label}</span>
+                        {n.target && <span className="web-snippet">{snippet(webTexts[refKey(n.target)] ?? "")}</span>}
+                        {n.list && <span className="web-snippet">Tap to see all</span>}
+                      </button>
+                    ))}
+                    {webGroups.length === 0 && <p className="web-empty">No connections are recorded for this verse.</p>}
+                  </div>
+                )}
                 <div className="web-nav">
                   <button className="web-btn" disabled={webHistory.length === 0} onClick={webBack}>◀ Back</button>
                   <button className="web-btn" disabled={webForward.length === 0} onClick={webFwd}>Forward ▶</button>
