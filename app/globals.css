@@ -196,97 +196,61 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
 .tv .inter-def { border-color: #454a5c; }
 .tv .inter-def .id-strong { color: #6fd3e7; }
 
-/* Connections Web — static per-verse web. Fixed computed positions, no
-   animation, no physics: rendered once per centre verse. */
+/* Connections Web — the Zettelkasten note view (Daniel, 2026-12-19).
+   One verse as a note: its reference and full text at the top, the
+   trail of verses visited pinned above it, its links listed openly
+   under group headings, and a "Linked from" backlinks section where
+   the quotation data carries direction. Static at every width — a
+   scrolling column; the ring is retired. No animation, no physics. */
 .web-modal { width: min(64rem, 100%); height: min(46rem, 94vh); }
-.web-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
-.web-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
-.web-centre {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  width: min(17rem, 44%); max-height: 64%; overflow-y: auto; z-index: 2;
-  background: var(--paper); color: var(--ink); border: 2px solid var(--signal);
-  border-radius: 10px; padding: 1.15rem 1.25rem;
-  box-shadow: 0 0 24px rgba(111, 211, 231, 0.25);
+/* The trail: every verse visited since the web opened, in visit order.
+   It sits between the modal head and the note, outside the scroll
+   area, so it is visible whenever the web is open — the reader's
+   orientation: where they are and how they got here. The current
+   verse's chip is lit; tapping any chip travels to that verse. */
+.web-trail {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.35rem;
+  padding: 0.8rem 1.4rem; border-bottom: 1px solid var(--line); background: var(--panel);
 }
-.web-centre-ref { font-family: ui-monospace, Menlo, monospace; font-weight: 700; letter-spacing: 0.06em; margin-bottom: 0.6rem; }
-.web-centre p { font-size: 1.02rem; line-height: 1.5; }
-.web-node {
-  position: absolute; transform: translate(-50%, -50%); z-index: 1;
-  /* Full verse text, never truncated (Daniel, 2026-12-19): the height is
-     whatever the text needs, capped at 34rem — the same ceiling the
-     placement estimate in page.tsx (estNodePx) uses, so a placed card
-     can never outgrow the rectangle the fit-test reserved for it. */
-  width: 9.2rem; max-height: 34rem; overflow: hidden;
-  border: 1px solid #8a7d5c; border-radius: 8px; color: var(--ink);
-  padding: 0.7rem 0.8rem; text-align: left; cursor: pointer; font: inherit;
-  display: flex; flex-direction: column; gap: 0.3rem;
+.web-trail-step { display: inline-flex; align-items: center; gap: 0.35rem; }
+.web-trail-sep { color: var(--muted); }
+.web-trail-chip {
+  background: transparent; color: var(--muted); border: 1px solid var(--line);
+  border-radius: 999px; padding: 0.45rem 0.9rem; font: inherit; font-size: 0.88rem;
+  cursor: pointer; white-space: nowrap;
 }
-.web-node:hover { outline: 2px solid var(--signal); }
-.web-badge { font-family: ui-monospace, Menlo, monospace; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #8a2f23; }
-.web-node-ref { font-weight: 700; font-size: 0.92rem; line-height: 1.25; }
-.web-snippet { font-size: 0.8rem; line-height: 1.35; opacity: 0.85; }
-.web-more { background: var(--panel); color: var(--paper); border-color: var(--signal); align-items: center; text-align: center; }
-.web-more .web-badge { color: var(--signal); }
-.web-nav { display: flex; gap: 0.85rem; justify-content: space-between; padding: 1rem 1.4rem; border-top: 1px solid var(--line); flex-wrap: wrap; }
-.web-btn { background: transparent; color: var(--signal); border: 1px solid var(--signal); border-radius: 999px; padding: 0.8rem 1.25rem; font: inherit; cursor: pointer; }
-.web-btn:disabled { opacity: 0.35; cursor: default; }
-.web-empty { position: absolute; left: 50%; top: 80%; transform: translateX(-50%); color: var(--muted); font-size: 1rem; }
-.web-list { flex: 1; min-height: 0; overflow-y: auto; padding: 1.4rem 1.5rem; }
-.web-list-head { font-family: ui-monospace, monospace; letter-spacing: 0.08em; color: var(--paper); margin-bottom: 1.1rem; }
-.web-list-group-label { color: var(--signal); font-family: ui-monospace, monospace; font-size: 0.8rem; letter-spacing: 0.1em; margin: 1.2rem 0 0.7rem; }
-.web-row { display: flex; flex-direction: column; gap: 0.25rem; width: 100%; text-align: left; background: var(--panel); color: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 0.9rem 1.1rem; margin: 0 0 0.85rem; font: inherit; cursor: pointer; }
-.web-row:hover { border-color: var(--signal); }
-.web-row-ref { font-weight: 700; }
-.web-row-text { color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
-/* Narrow web (phones in portrait): no ring — the centre card sits on top
-   and the connection groups stack beneath it in normal flow, so nothing
-   can overlap at any width. */
-.web-narrow { flex: 1; min-height: 0; overflow-y: auto; padding: 1.1rem 1.1rem 1.3rem; }
+.web-trail-chip:hover { border-color: var(--signal); color: var(--paper); }
+.web-trail-chip[aria-current="true"] { color: var(--signal); border-color: var(--signal); font-weight: 700; }
+.web-note { flex: 1; min-height: 0; overflow-y: auto; padding: 1.1rem 1.1rem 1.3rem; }
 .web-centre-card {
   background: var(--paper); color: var(--ink); border: 2px solid var(--signal);
   border-radius: 10px; padding: 1.15rem 1.25rem;
   box-shadow: 0 0 24px rgba(111, 211, 231, 0.25);
 }
+.web-centre-ref { font-family: ui-monospace, Menlo, monospace; font-weight: 700; letter-spacing: 0.06em; margin-bottom: 0.6rem; }
 .web-centre-card p { font-size: 1.02rem; line-height: 1.5; }
-.web-narrow-empty { color: var(--muted); font-size: 1rem; margin-top: 1rem; }
-.web-narrow-card {
+.web-note-empty { color: var(--muted); font-size: 1rem; margin-top: 1rem; }
+/* A group of links, presented openly: the heading, then every verse
+   card beneath it in full. Full verse text, never truncated. */
+.web-note-group { margin-top: 1.2rem; }
+.web-group-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0 0.1rem; margin-bottom: 0.7rem; }
+.web-group-title { font-family: ui-monospace, monospace; font-size: 0.85rem; letter-spacing: 0.08em; color: var(--signal); }
+.web-group-count { font-family: ui-monospace, monospace; font-size: 0.85rem; color: var(--paper); white-space: nowrap; }
+.web-card {
   display: flex; flex-direction: column; gap: 0.3rem; width: 100%;
   border: 1px solid #8a7d5c; border-radius: 8px; color: var(--ink);
   padding: 0.7rem 0.8rem; text-align: left; cursor: pointer; font: inherit;
   margin: 0 0 0.7rem;
 }
-.web-narrow-card.web-more { background: var(--panel); color: var(--paper); border-color: var(--signal); }
-/* Web accordion (Daniel, 2026-12-19): groups are collapsed rows by
-   default — badge, label, count — tap to open, tap again or Close to
-   shut, one open at a time. Instant open/close, no transition. */
-.web-narrow-group { margin-top: 1rem; }
-.web-acc-head {
-  display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
-  width: 100%; text-align: left; background: var(--panel); color: var(--paper);
-  border: 1px solid var(--line); border-radius: 10px; padding: 0.9rem 1.1rem;
-  margin: 0 0 0.7rem; font: inherit; cursor: pointer;
-}
-.web-acc-head:hover { border-color: var(--signal); }
-.web-acc-title { font-family: ui-monospace, monospace; font-size: 0.85rem; letter-spacing: 0.08em; color: var(--signal); }
-.web-acc-count { font-family: ui-monospace, monospace; font-size: 0.85rem; color: var(--paper); white-space: nowrap; }
-.web-acc-close {
-  background: transparent; color: var(--signal); border: 1px solid var(--signal);
-  border-radius: 999px; padding: 0.55rem 1.1rem; font: inherit; cursor: pointer;
-  margin: 0 0 0.9rem;
-}
-/* Sticky close bar (Daniel, 2026-12-19): while an accordion group is
-   open, this bar sits at the top of the web view — a flex row of the
-   modal, above the scroll area, so it is always visible no matter how
-   far the reader has scrolled into the group, and it never covers
-   content. It exists only while a group is open; the in-section Close
-   buttons stay as well. */
-.web-sticky-bar {
-  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
-  padding: 0.7rem 1.4rem; border-bottom: 1px solid var(--line); background: var(--panel);
-}
-.web-sticky-label { font-family: ui-monospace, monospace; font-size: 0.85rem; letter-spacing: 0.08em; color: var(--signal); }
-.web-sticky-close {
-  background: transparent; color: var(--signal); border: 1px solid var(--signal);
-  border-radius: 999px; padding: 0.55rem 1.1rem; font: inherit; cursor: pointer;
-  white-space: nowrap;
-}
+.web-card:hover { outline: 2px solid var(--signal); }
+.web-badge { font-family: ui-monospace, Menlo, monospace; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #8a2f23; }
+.web-node-ref { font-weight: 700; font-size: 0.92rem; line-height: 1.25; }
+.web-snippet { font-size: 0.8rem; line-height: 1.35; opacity: 0.85; }
+/* Backlinks: verses that link TO this note, under their own heading,
+   separated from the links onward. Rendered only where the quotation
+   data carries direction and the set is non-empty. */
+.web-backlinks { margin-top: 2rem; border-top: 1px solid var(--line); padding-top: 1.2rem; }
+.web-section-head { font-family: ui-monospace, monospace; font-size: 0.95rem; letter-spacing: 0.1em; color: var(--paper); }
+.web-nav { display: flex; gap: 0.85rem; justify-content: space-between; padding: 1rem 1.4rem; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.web-btn { background: transparent; color: var(--signal); border: 1px solid var(--signal); border-radius: 999px; padding: 0.8rem 1.25rem; font: inherit; cursor: pointer; }
+.web-btn:disabled { opacity: 0.35; cursor: default; }
