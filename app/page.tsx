@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { catalogues } from "../lib/data";
 
 // The Connections Web is a Zettelkasten note view (Daniel's decision,
 // 2026-12-19): every verse is a note. The view shows the note (reference
@@ -50,7 +49,7 @@ function InterlinearStrip({ words, isHit, defs }: { words: InterWord[]; isHit?: 
   const selDef = selWord ? defOf(selWord) : undefined;
   return (
     <>
-      <div className="inter-strip" aria-label="Interlinear">
+      <div className="inter-strip" aria-label="Word by word">
         {words.map((w, i) => (
           <button type="button" key={i} aria-pressed={sel === i}
             className={`inter-tok${isHit?.(w, i) ? " inter-hit" : ""}${sel === i ? " inter-sel" : ""}`}
@@ -80,8 +79,6 @@ const refKey = (r: VerseRef) => `${r.book}.${r.chapter}.${r.verse}`;
 
 export default function Home() {
   const [links, setLinks] = useState<ChapterLink[]>([]);
-  const [catalogue, setCatalogue] = useState<string | null>(null);
-  const [columns, setColumns] = useState<string[]>(["quotations"]);
   const [books, setBooks] = useState<{ code: string; name: string; chapters: number }[]>([]);
   const [bookCode, setBookCode] = useState("GEN");
   const [chapter, setChapter] = useState(1);
@@ -104,7 +101,23 @@ export default function Home() {
     setHlVerse(v);
     window.setTimeout(() => setHlVerse((h) => (h === v ? null : h)), 2400);
   };
+  // Way back: the first jump away from the reading position (a "Chapter"
+  // button on a card or in the connections view) remembers where the reader
+  // was; a bar at the top of the reader takes them back there, scroll
+  // position included. Further jumps keep the original starting point.
+  const [returnTo, setReturnTo] = useState<{ code: string; ch: number; y: number } | null>(null);
+  const pendingReturn = useRef<{ code: string; ch: number; y: number } | null>(null);
+  const goBack = () => {
+    if (!returnTo) return;
+    const r = returnTo;
+    setReturnTo(null);
+    if (r.code === bookCode && r.ch === chapter) { window.scrollTo({ top: r.y }); return; }
+    pendingReturn.current = r;
+    setBookCode(r.code);
+    setChapter(r.ch);
+  };
   const goVerse = (code: string, ch: number, v: number) => {
+    if (!returnTo) setReturnTo({ code: bookCode, ch: chapter, y: window.scrollY });
     if (code === bookCode && ch === chapter) { jumpToVerse(v); return; }
     pendingVerse.current = v;
     setBookCode(code);
@@ -115,14 +128,13 @@ export default function Home() {
   const [strongs, setStrongs] = useState<Record<string, { definition: string; kjv: string }>>({});
   const [occurrences, setOccurrences] = useState<Record<string, [string, number, number][]>>({});
   const [occStrong, setOccStrong] = useState<string | null>(null);
-  const [cataloguesIndex, setCataloguesIndex] = useState<{ slug: string; title: string; rule: string; entries: { name: string; detail: string; refs: [string, number, number][] }[] }[]>([]);
-  const [tags, setTags] = useState<Record<string, { verse: number; icon: string; kind: string; name: string; match?: string; detail: string; key: string }[]>>({});
+  const [tags, setTags] = useState<Record<string, { verse: number; icon: string; kind: string; name: string; match?: string; detail: string; key: string; strongs?: string }[]>>({});
   const [tagRefs, setTagRefs] = useState<Record<string, [string, number, number][]>>({});
-  const [openTag, setOpenTag] = useState<{ icon: string; kind: string; name: string; match?: string; detail: string; refs: [string, number, number][] } | null>(null);
+  const [openTag, setOpenTag] = useState<{ icon: string; kind: string; name: string; match?: string; detail: string; strongs?: string; refs: [string, number, number][] } | null>(null);
   const [tagIndex, setTagIndex] = useState(0);
   const [tagOrigin, setTagOrigin] = useState("");
   const [tagText, setTagText] = useState("");
-  type TagLike = { icon: string; kind: string; name: string; match?: string; detail: string; key: string };
+  type TagLike = { icon: string; kind: string; name: string; match?: string; detail: string; key: string; strongs?: string };
   const openTagCard = (t: TagLike, verse: number, home?: [string, number, number]) => { const refs = tagRefs[t.key] ?? [[bookCode, chapter, verse] as [string, number, number]]; setOpenTag({ ...t, refs }); setTagOrigin(`${bookName} ${chapter}:${verse}`); const [hc, hch, hv] = home ?? [bookCode, chapter, verse] as [string, number, number]; const at = refs.findIndex(([c, ch, v]) => c === hc && ch === hch && v === hv); setTagIndex(at >= 0 ? at : 0); };
   // A word carrying several entries: the card steps the ENTRIES pinned to
   // that word (each shown at the tapped verse), not the entry's own refs.
@@ -136,7 +148,6 @@ export default function Home() {
   const [occOrigin, setOccOrigin] = useState<string>("");
   const [occText, setOccText] = useState<string>("");
   const bookCache = useRef<Record<string, any>>({});
-  const [entryStrongs, setEntryStrongs] = useState<Record<string, string>>({});
   const [tagInter, setTagInter] = useState<InterWord[] | null>(null);
   const [occInter, setOccInter] = useState<InterWord[] | null>(null);
   const interCache = useRef<Record<string, Promise<Record<string, Record<string, InterWord[]>>>>>({});
@@ -169,6 +180,8 @@ export default function Home() {
       const list = d.chapters[String(chapter)] ?? [];
       setVerses(list);
       setVerseState(list.length > 0 ? "ok" : "error");
+      const pr = pendingReturn.current;
+      if (pr && pr.code === bookCode && pr.ch === chapter) { pendingReturn.current = null; window.setTimeout(() => window.scrollTo({ top: pr.y }), 50); }
     }).catch(() => { setVerses([]); setVerseState("error"); });
   }, [bookCode, chapter]);
   useEffect(() => {
@@ -203,18 +216,6 @@ export default function Home() {
     if (bookCache.current[code]) show(bookCache.current[code]);
     else fetch(`/data/bsb/${code}.json`).then((r) => r.json()).then((d) => { bookCache.current[code] = d; show(d); }).catch(() => setOccText(""));
   }, [occStrong, occIndex, occurrences]);
-  useEffect(() => {
-    fetch("/data/catalogues/definitions.json").then((r) => r.json()).then((d) => {
-      const map: Record<string, string> = {};
-      for (const e of d.definitions ?? []) if (e.term && e.strongs) map[`Definitions:${e.term}`] = e.strongs;
-      setEntryStrongs((prev) => ({ ...prev, ...map }));
-    }).catch(() => {});
-    fetch("/data/catalogues/names_of_god.json").then((r) => r.json()).then((d) => {
-      const map: Record<string, string> = {};
-      for (const e of d.names ?? []) if (e.name && e.strongs) map[`Names of God:${e.name}`] = e.strongs;
-      setEntryStrongs((prev) => ({ ...prev, ...map }));
-    }).catch(() => {});
-  }, []);
   useEffect(() => {
     const ref = openTag?.refs[tagIndex];
     if (!openTag || !ref) { setTagInter(null); return; }
@@ -336,14 +337,15 @@ export default function Home() {
       }
       for (const type of ["QUOTE", "FULFILMENT", "REFERENCE", "ALLUSION"]) {
         const m = linkByType.get(type);
-        if (m && m.size > 0) groups.push({ id: `q-${type}`, label: type, badge: type, colour: TYPE_COLOURS[type] ?? "#e9dfc8", nodes: [...m.values()] });
+        if (m && m.size > 0) groups.push({ id: `q-${type}`, label: "This verse quotes", badge: "Quote", colour: TYPE_COLOURS[type] ?? "#e9dfc8", nodes: [...m.values()] });
         const b = backByType.get(type);
-        if (b && b.size > 0) backGroups.push({ id: `b-${type}`, label: type, badge: type, colour: TYPE_COLOURS[type] ?? "#e9dfc8", nodes: [...b.values()] });
+        if (b && b.size > 0) backGroups.push({ id: `b-${type}`, label: "Quoted here", badge: "Quote", colour: TYPE_COLOURS[type] ?? "#e9dfc8", nodes: [...b.values()] });
       }
       // Catalogue entries pinned at this verse: Parallels first, then the
       // rest. A group's verses are the other verses carrying the same entry.
       const here = ((bookTags?.[String(chapter)] ?? []) as { verse: number; icon: string; kind: string; name: string; key: string }[]).filter((t) => t.verse === verse);
-      const ordered = [...here.filter((t) => t.kind === "Parallels"), ...here.filter((t) => t.kind !== "Parallels")];
+      const sameEvent = (k: string) => k === "Parallels" || k === "Same words";
+      const ordered = [...here.filter((t) => sameEvent(t.kind)), ...here.filter((t) => !sameEvent(t.kind))];
       const seenKeys = new Set<string>();
       for (const t of ordered) {
         if (seenKeys.has(t.key)) continue;
@@ -353,7 +355,7 @@ export default function Home() {
           .filter((r) => refKey(r) !== refKey(webCentre))
           .map((r) => [refKey(r), r] as [string, VerseRef])).values()];
         if (siblings.length === 0) continue;
-        groups.push({ id: `t-${t.key}`, label: `${t.kind}: ${t.name}`, badge: `${t.icon} ${t.kind}`, colour: t.kind === "Parallels" ? "#c9dde8" : "#e9dfc8", nodes: siblings });
+        groups.push({ id: `t-${t.key}`, label: sameEvent(t.kind) ? t.name : `${t.kind}: ${t.name}`, badge: `${t.icon} ${t.kind === "Parallels" ? "Same event" : t.kind}`, colour: sameEvent(t.kind) ? "#c9dde8" : "#e9dfc8", nodes: siblings });
       }
       setWebGroups(groups);
       setWebBackGroups(backGroups);
@@ -382,7 +384,6 @@ export default function Home() {
     return () => { live = false; };
   }, [webGroups, webBackGroups, webCentre, loadBook]);
 
-  const active = catalogues.find((c) => c.id === catalogue);
   // Previous/next chapter, rolling over book boundaries at the ends.
   const bookIdx = books.findIndex((b) => b.code === bookCode);
   const prevChap = chapter > 1 ? { code: bookCode, ch: chapter - 1 } : bookIdx > 0 ? { code: books[bookIdx - 1].code, ch: books[bookIdx - 1].chapters } : null;
@@ -420,7 +421,7 @@ export default function Home() {
   const renderWebGroup = (g: WebGroup) => (
     <div key={g.id} className="web-note-group">
       <div className="web-group-head">
-        <span className="web-group-title">{g.badge} · {g.label}</span>
+        <span className="web-group-title">{g.label}</span>
         <span className="web-group-count">{g.nodes.length}</span>
       </div>
       {g.nodes.map((n) => (
@@ -442,6 +443,11 @@ export default function Home() {
 
       <main>
         <section className="reader">
+          {returnTo && (
+            <div className="return-bar">
+              <button type="button" className="nav-btn" onClick={goBack}>◀ Back to {books.find((b) => b.code === returnTo.code)?.name ?? returnTo.code} {returnTo.ch}, where you were reading</button>
+            </div>
+          )}
           <div className="picker">
             <select aria-label="Book" value={bookCode}
               onChange={(e) => { setBookCode(e.target.value); setChapter(1); }}>
@@ -477,8 +483,8 @@ export default function Home() {
                       aria-label={`${t.kind}: ${t.name}`} onClick={() => { setTagGroup(null); openTagCard(t, verse.v); }}>{t.icon}</button>
                   ))}
                   {interlinear[String(chapter)]?.[String(verse.v)] && (
-                    <button className="verse-link aleph" title={`Interlinear: ${bookName} ${chapter}:${verse.v}`}
-                      aria-label={`Interlinear for verse ${verse.v}`}
+                    <button className="verse-link aleph" title={`Word by word: ${bookName} ${chapter}:${verse.v}`}
+                      aria-label={`Word by word for verse ${verse.v}`}
                       onClick={() => setInterVerse(verse.v)}>א</button>
                   )}
                   <sup>{verse.v}</sup>{(() => {
@@ -531,6 +537,13 @@ export default function Home() {
               <button type="button" className="nav-btn" disabled={!nextChap} onClick={() => goChapter(nextChap)}>Next chapter ▶</button>
             </div>
           )}
+          <div className="sources">
+            <p>Bible text: Berean Standard Bible (public domain).</p>
+            <p>Word meanings: Strong's Concordance (1890). Word by word: King James wording with Strong's numbers; the earlier build did not record where this data came from.</p>
+            <p>Same event: A. T. Robertson, A Harmony of the Gospels (1922). Same words: passages written word for word in two places.</p>
+            <p>Quotes: New Testament verses that quote the Old Testament, kept only where the shared words can be seen.</p>
+            <p>Names, places, kings, people and measures are marked where the name itself stands in the Berean Standard Bible text. Modern sizes for measures are approximate.</p>
+          </div>
         </section>
 
       </main>
@@ -560,7 +573,7 @@ export default function Home() {
               {webGroups.map(renderWebGroup)}
               {webBackGroups.length > 0 && (
                 <div className="web-backlinks">
-                  <div className="web-section-head">Linked from</div>
+                  <div className="web-section-head">Verses that quote this one</div>
                   {webBackGroups.map(renderWebGroup)}
                 </div>
               )}
@@ -577,9 +590,9 @@ export default function Home() {
 
       {interVerse !== null && interlinear[String(chapter)]?.[String(interVerse)] && (
         <div className="transmission-backdrop" onClick={() => setInterVerse(null)}>
-          <div className="transmission interlinear" role="dialog" aria-modal="true" aria-label={`Interlinear ${bookName} ${chapter}:${interVerse}`} onClick={(e) => e.stopPropagation()}>
-            <button className="modal-x" aria-label="Close interlinear" onClick={() => setInterVerse(null)}>×</button>
-            <div className="signal-line">▸ Interlinear</div>
+          <div className="transmission interlinear" role="dialog" aria-modal="true" aria-label={`Word by word ${bookName} ${chapter}:${interVerse}`} onClick={(e) => e.stopPropagation()}>
+            <button className="modal-x" aria-label="Close word by word" onClick={() => setInterVerse(null)}>×</button>
+            <div className="signal-line">▸ Word by word (King James wording)</div>
             <h3>{bookName} {chapter}:{interVerse}</h3>
             <div className="occ-nav">
               <button className="occ-btn" disabled={interIdx <= 0} onClick={() => { if (interIdx > 0) setInterVerse(interList[interIdx - 1]); }}>◀ Previous</button>
@@ -597,7 +610,6 @@ export default function Home() {
                     {w.transliteration && <span><em>{w.transliteration}</em></span>}
                     {w.root && <span dir="auto">{w.root}{w.rootTransliteration ? ` · ${w.rootTransliteration}` : ""}</span>}
                     {(w.strongs || w.pos) && <span>{[w.strongs, w.pos].filter(Boolean).join(" · ")}</span>}
-                    {w.morphology && <span className="inter-meta">{w.morphology}</span>}
                   </div>
                   {w.strongs && strongs[w.strongs] && (
                     <div className="inter-definition">
@@ -622,9 +634,9 @@ export default function Home() {
               <div>
                 <div className="occ-ref-line">{books.find((b) => b.code === ref[0])?.name ?? ref[0]} {ref[1]}:{ref[2]} · {tagIndex + 1} of {openTag.refs.length}{tagGroup && tagGroup.length > 1 ? ` · entry ${tagGroupIndex + 1} of ${tagGroup.length} on this word` : ""}</div>
                 <p className="t-text occ-verse">{tagText}</p>
-                {tagInter && (openTag.kind === "Definitions" || openTag.kind === "Names of God") && (
+                {tagInter && (openTag.kind === "Original word" || openTag.kind === "Names of God") && (
                   <InterlinearStrip defs={strongs} words={tagInter} isHit={(w, i) => {
-                    const s = entryStrongs[`${openTag.kind}:${openTag.name}`];
+                    const s = openTag.strongs;
                     if (s) return !!w.strongs && normStrong(w.strongs) === normStrong(s);
                     if (!openTag.match) return false;
                     const m = openTag.match.toLowerCase();
@@ -668,7 +680,7 @@ export default function Home() {
         <div className="transmission-backdrop" onClick={() => setOccStrong(null)}>
           <div className="transmission interlinear tv" role="dialog" aria-modal="true" aria-label={`Verses with ${occStrong}`} onClick={(e) => e.stopPropagation()}>
             <button className="modal-x" aria-label="Close occurrences" onClick={() => setOccStrong(null)}>×</button>
-            <div className="signal-line">▸ CHANNEL · {occStrong}</div>
+            <div className="signal-line">▸ Every verse with this word · Strong's {occStrong}</div>
             <h3>{(occurrences[occStrong] ?? []).length} verses</h3>
             {strongs[occStrong] && <p className="t-text">{strongs[occStrong].definition}</p>}
             {(() => { const list = occurrences[occStrong] ?? []; const ref = list[occIndex]; return ref ? (

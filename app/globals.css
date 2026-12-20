@@ -162,10 +162,20 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
 .occ-refs { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .occ-refs .occ-ref { padding: 10px 14px; font-variant-numeric: tabular-nums; }
 
-.marked-word { position: relative; display: inline-block; white-space: nowrap; max-width: 100%; vertical-align: baseline; background: none; border: none; font: inherit; color: inherit; padding: 0.1rem 0.15rem; margin: -0.1rem -0.15rem; cursor: pointer; }
-.mw-icons { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-.mw-glyph { font-size: 2.2em; line-height: 1; opacity: 1; color: #f2d492; }
-.mw-text { position: relative; z-index: 1; text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg), 0 0 9px var(--bg), 0 0 3px var(--bg); }
+/* A marked word: the word stays plain and readable; a small icon sits just
+   before it (raised, like a footnote mark), never on top of the letters. */
+.marked-word { display: inline; background: none; border: none; font: inherit; color: inherit; padding: 0; margin: 0; cursor: pointer; text-decoration: underline dotted rgba(242,212,146,.55); text-underline-offset: 0.25em; }
+.mw-icons { display: inline; font-size: 0.62em; vertical-align: super; margin-right: 0.12em; color: #f2d492; pointer-events: none; }
+.mw-glyph { line-height: 1; }
+.mw-text { }
+
+/* Way back to where the reader was before a jump */
+.return-bar { position: sticky; top: 0; z-index: 5; margin: 0 0 1rem; }
+.return-bar button { width: 100%; text-align: left; }
+
+/* Sources line under each chapter */
+.sources { margin-top: 2.2rem; font-size: 0.85rem; line-height: 1.6; opacity: 0.7; }
+.sources p { margin: 0.35rem 0; }
 
 /* Interlinear strip inside transmission / tag / channel cards */
 .inter-strip { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.1rem 0 0.5rem; }
