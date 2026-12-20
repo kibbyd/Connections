@@ -273,12 +273,20 @@ export default function Home() {
   };
   const refLabel = (r: VerseRef) => `${books.find((b) => b.code === r.book)?.name ?? r.book} ${r.chapter}:${r.verse}`;
   const [webForward, setWebForward] = useState<VerseRef[]>([]);
-  const openWeb = (r: VerseRef) => { setWebOrigin(r); setWebHistory([]); setWebForward([]); setWebList(null); setWebCentre(r); };
-  const travelWeb = (r: VerseRef) => { if (!webCentre || refKey(r) === refKey(webCentre)) return; setWebHistory((h) => [...h, webCentre]); setWebForward([]); setWebList(null); setWebCentre(r); };
-  const webBack = () => { const prev = webHistory[webHistory.length - 1]; if (!prev || !webCentre) return; setWebForward((f) => [...f, webCentre]); setWebHistory(webHistory.slice(0, -1)); setWebList(null); setWebCentre(prev); };
-  const webFwd = () => { const nxt = webForward[webForward.length - 1]; if (!nxt || !webCentre) return; setWebHistory((h) => [...h, webCentre]); setWebForward(webForward.slice(0, -1)); setWebList(null); setWebCentre(nxt); };
-  const webToOrigin = () => { if (!webOrigin) return; setWebHistory([]); setWebForward([]); setWebList(null); setWebCentre(webOrigin); };
-  const closeWeb = () => { setWebCentre(null); setWebList(null); setWebHistory([]); setWebForward([]); };
+  // Accordion state (Daniel's direction, 2026-12-19): the web's groups are
+  // collapsed rows by default — badge, label, count — tap to open, tap
+  // again or use the section's Close to shut, one group open at a time.
+  // Both reset whenever the centre verse changes, so the web always opens
+  // with everything closed.
+  const [webOpenGroup, setWebOpenGroup] = useState<string | null>(null);
+  const [webListOpen, setWebListOpen] = useState<string | null>(null);
+  const openWebList = (list: { label: string; groups: WebGroup[] }) => { setWebListOpen(null); setWebList(list); };
+  const openWeb = (r: VerseRef) => { setWebOrigin(r); setWebHistory([]); setWebForward([]); setWebList(null); setWebOpenGroup(null); setWebListOpen(null); setWebCentre(r); };
+  const travelWeb = (r: VerseRef) => { if (!webCentre || refKey(r) === refKey(webCentre)) return; setWebHistory((h) => [...h, webCentre]); setWebForward([]); setWebList(null); setWebOpenGroup(null); setWebListOpen(null); setWebCentre(r); };
+  const webBack = () => { const prev = webHistory[webHistory.length - 1]; if (!prev || !webCentre) return; setWebForward((f) => [...f, webCentre]); setWebHistory(webHistory.slice(0, -1)); setWebList(null); setWebOpenGroup(null); setWebListOpen(null); setWebCentre(prev); };
+  const webFwd = () => { const nxt = webForward[webForward.length - 1]; if (!nxt || !webCentre) return; setWebHistory((h) => [...h, webCentre]); setWebForward(webForward.slice(0, -1)); setWebList(null); setWebOpenGroup(null); setWebListOpen(null); setWebCentre(nxt); };
+  const webToOrigin = () => { if (!webOrigin) return; setWebHistory([]); setWebForward([]); setWebList(null); setWebOpenGroup(null); setWebListOpen(null); setWebCentre(webOrigin); };
+  const closeWeb = () => { setWebCentre(null); setWebList(null); setWebHistory([]); setWebForward([]); setWebOpenGroup(null); setWebListOpen(null); };
   // Overlays answer to Esc and to the Android back gesture: opening the
   // first overlay pushes one history entry, the back gesture closes the
   // topmost overlay instead of leaving the app, and closing the last
@@ -619,25 +627,37 @@ export default function Home() {
                       <p>{webCentreText}</p>
                     </div>
                     {webGroups.length === 0 && <p className="web-narrow-empty">No connections are recorded for this verse.</p>}
-                    {webGroups.map((g) => (
-                      <div key={g.id} className="web-narrow-group">
-                        <div className="web-list-group-label">{g.badge} · {g.label}</div>
-                        {g.nodes.slice(0, WEB_PER_GROUP).map((n) => (
-                          <button key={refKey(n)} type="button" className="web-narrow-card" style={{ background: g.colour }} onClick={() => travelWeb(n)}>
-                            <span className="web-badge">{g.badge}</span>
-                            <span className="web-node-ref">{refLabel(n)}</span>
-                            <span className="web-snippet">{snippet(webTexts[refKey(n)] ?? "")}</span>
+                    {webGroups.map((g) => {
+                      const open = webOpenGroup === g.id;
+                      return (
+                        <div key={g.id} className="web-narrow-group">
+                          <button type="button" className="web-acc-head" aria-expanded={open}
+                            onClick={() => setWebOpenGroup(open ? null : g.id)}>
+                            <span className="web-acc-title">{g.badge} · {g.label}</span>
+                            <span className="web-acc-count">{g.nodes.length} {open ? "▾" : "▸"}</span>
                           </button>
-                        ))}
-                        {g.nodes.length > WEB_PER_GROUP && (
-                          <button type="button" className="web-narrow-card web-more" onClick={() => setWebList({ label: g.label, groups: [g] })}>
-                            <span className="web-badge">More</span>
-                            <span className="web-node-ref">+{g.nodes.length - WEB_PER_GROUP} more</span>
-                            <span className="web-snippet">Tap to see all</span>
-                          </button>
-                        )}
-                      </div>
-                    ))}
+                          {open && (
+                            <>
+                              {g.nodes.slice(0, WEB_PER_GROUP).map((n) => (
+                                <button key={refKey(n)} type="button" className="web-narrow-card" style={{ background: g.colour }} onClick={() => travelWeb(n)}>
+                                  <span className="web-badge">{g.badge}</span>
+                                  <span className="web-node-ref">{refLabel(n)}</span>
+                                  <span className="web-snippet">{snippet(webTexts[refKey(n)] ?? "")}</span>
+                                </button>
+                              ))}
+                              {g.nodes.length > WEB_PER_GROUP && (
+                                <button type="button" className="web-narrow-card web-more" onClick={() => openWebList({ label: g.label, groups: [g] })}>
+                                  <span className="web-badge">More</span>
+                                  <span className="web-node-ref">+{g.nodes.length - WEB_PER_GROUP} more</span>
+                                  <span className="web-snippet">Tap to see all</span>
+                                </button>
+                              )}
+                              <button type="button" className="web-acc-close" aria-label={`Close ${g.label}`} onClick={() => setWebOpenGroup(null)}>Close</button>
+                            </>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="web-stage" ref={stageRef}>
@@ -654,7 +674,7 @@ export default function Home() {
                       <button key={n.key} type="button"
                         className={`web-node${n.list ? " web-more" : ""}`}
                         style={{ left: `${n.x}%`, top: `${n.y}%`, background: n.list ? undefined : n.colour }}
-                        onClick={() => { if (n.target) travelWeb(n.target); else if (n.list) setWebList(n.list); }}>
+                        onClick={() => { if (n.target) travelWeb(n.target); else if (n.list) openWebList(n.list); }}>
                         <span className="web-badge">{n.badge}</span>
                         <span className="web-node-ref">{n.label}</span>
                         {n.target && <span className="web-snippet">{snippet(webTexts[refKey(n.target)] ?? "")}</span>}
@@ -675,14 +695,34 @@ export default function Home() {
               <>
                 <div className="web-list">
                   <div className="web-list-head">{webList.label}</div>
-                  {webList.groups.map((g) => (
-                    <div key={g.id}>
-                      {webList.groups.length > 1 && <div className="web-list-group-label">{g.badge} · {g.label}</div>}
-                      {g.nodes.map((n) => (
-                        <WebRow key={refKey(n)} target={n} loadBook={loadBook} nameOf={(c) => books.find((b) => b.code === c)?.name ?? c} onGo={travelWeb} />
-                      ))}
-                    </div>
-                  ))}
+                  {webList.groups.map((g) => {
+                    // A list holding a single group is that group's own
+                    // "+N more" list — the reader tapped to see it, so it
+                    // shows open. With several groups, each is a collapsed
+                    // accordion row, one open at a time.
+                    const open = webList.groups.length === 1 || webListOpen === g.id;
+                    return (
+                      <div key={g.id}>
+                        {webList.groups.length > 1 && (
+                          <button type="button" className="web-acc-head" aria-expanded={open}
+                            onClick={() => setWebListOpen(open ? null : g.id)}>
+                            <span className="web-acc-title">{g.badge} · {g.label}</span>
+                            <span className="web-acc-count">{g.nodes.length} {open ? "▾" : "▸"}</span>
+                          </button>
+                        )}
+                        {open && (
+                          <>
+                            {g.nodes.map((n) => (
+                              <WebRow key={refKey(n)} target={n} loadBook={loadBook} nameOf={(c) => books.find((b) => b.code === c)?.name ?? c} onGo={travelWeb} />
+                            ))}
+                            {webList.groups.length > 1 && (
+                              <button type="button" className="web-acc-close" aria-label={`Close ${g.label}`} onClick={() => setWebListOpen(null)}>Close</button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
                 <div className="web-nav">
                   <button className="web-btn" onClick={() => setWebList(null)}>◀ Back to web</button>
