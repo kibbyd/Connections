@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { centre, catalogues } from "../lib/data";
+import { catalogues } from "../lib/data";
 
 // The Connections Web is a Zettelkasten note view (Daniel's decision,
 // 2026-12-19): every verse is a note. The view shows the note (reference
@@ -86,6 +86,10 @@ export default function Home() {
   const [bookCode, setBookCode] = useState("GEN");
   const [chapter, setChapter] = useState(1);
   const [verses, setVerses] = useState<{ v: number; text: string }[]>([]);
+  // Whether the current chapter's text is loading, loaded, or failed. While
+  // it loads or after it fails the reader shows a plain status line, never
+  // placeholder scripture under the chapter heading.
+  const [verseState, setVerseState] = useState<"loading" | "ok" | "error">("loading");
   const [bookName, setBookName] = useState("Genesis");
   const [chapterCount, setChapterCount] = useState(50);
   // Verse jump: verses carry anchors (id `v-N`); jumping scrolls the verse
@@ -158,11 +162,14 @@ export default function Home() {
     fetch(`/data/interlinear/${bookCode}.json`).then((r) => (r.ok ? r.json() : {})).then(setInterlinear).catch(() => setInterlinear({}));
   }, [bookCode]);
   useEffect(() => {
+    setVerseState("loading");
     fetch(`/data/bsb/${bookCode}.json`).then((r) => r.json()).then((d) => {
       setBookName(d.name);
       setChapterCount(Object.keys(d.chapters).length);
-      setVerses(d.chapters[String(chapter)] ?? []);
-    }).catch(() => setVerses([]));
+      const list = d.chapters[String(chapter)] ?? [];
+      setVerses(list);
+      setVerseState(list.length > 0 ? "ok" : "error");
+    }).catch(() => { setVerses([]); setVerseState("error"); });
   }, [bookCode, chapter]);
   useEffect(() => {
     if (pendingVerse.current === null) return;
@@ -514,7 +521,9 @@ export default function Home() {
                 </p>
               );
             })}
-            {verses.length === 0 && <p className="text">{centre.text}</p>}
+            {verses.length === 0 && (
+              <p className="text">{verseState === "error" ? "This chapter could not be loaded. Check your connection and try again." : "Loading…"}</p>
+            )}
           </div>
           {verses.length > 0 && (
             <div className="chapter-foot">
