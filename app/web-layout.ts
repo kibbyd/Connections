@@ -12,15 +12,29 @@
 // the caller folds it into the "+N more" list rather than letting it
 // overlap. Positions are computed once per centre verse and never
 // animated: the rendered web is static.
+//
+// Node cards carry their verse's FULL text (Daniel, 2026-12-19: no
+// truncation anywhere in the web), so each candidate arrives with its own
+// measured size — widths are uniform, heights vary with the text. The
+// fit-test uses each node's own rectangle; a node too tall or too crowded
+// to place comes back null and appears in full in the overflow list
+// instead. No overlap is the hard rule: fewer placed nodes wins over a
+// fuller ring every time.
+
+export interface RingNodeSize {
+  /** Card width in px. */
+  w: number;
+  /** Card height in px (the caller's estimate; see page.tsx). */
+  h: number;
+}
 
 export interface RingDims {
   stageW: number;
   stageH: number;
   centreW: number;
   centreH: number;
-  nodeW: number;
-  nodeH: number;
-  count: number;
+  /** One size per candidate, in candidate order. */
+  nodes: RingNodeSize[];
   /** px clearance kept between node cards, and between nodes and centre. */
   gutter?: number;
   /** px clearance kept between node cards and the stage edges. */
@@ -52,16 +66,18 @@ const inflate = (r: Rect, d: number): Rect => ({
 });
 
 /**
- * Place up to `count` node cards on a ring around the centre card.
- * Returns one entry per candidate, in order: a position, or null when no
- * non-overlapping position exists for that candidate. Non-null positions
- * are guaranteed pairwise non-overlapping (with `gutter` clearance),
- * clear of the centre card, and inside the stage.
+ * Place node cards on a ring around the centre card, one candidate per
+ * entry in `d.nodes`. Returns one entry per candidate, in order: a
+ * position, or null when no non-overlapping position exists for that
+ * candidate. Non-null positions are guaranteed pairwise non-overlapping
+ * (with `gutter` clearance), clear of the centre card, and inside the
+ * stage — each judged on the candidate's own width and height.
  */
 export function placeRingNodes(d: RingDims): (RingPos | null)[] {
   const gutter = d.gutter ?? 8;
   const inset = d.inset ?? 6;
-  const { stageW: W, stageH: H, nodeW: nw, nodeH: nh, count } = d;
+  const { stageW: W, stageH: H, nodes } = d;
+  const count = nodes.length;
   const centre: Rect = {
     x1: (W - d.centreW) / 2,
     y1: (H - d.centreH) / 2,
@@ -69,14 +85,18 @@ export function placeRingNodes(d: RingDims): (RingPos | null)[] {
     y2: (H + d.centreH) / 2,
   };
   const centreBlocked = inflate(centre, gutter);
-  // Ring radii: node centres travel the largest ellipse that keeps every
-  // card inside the stage, which maximises the room between neighbours.
-  const rx = Math.max(0, W / 2 - nw / 2 - inset);
-  const ry = Math.max(0, H / 2 - nh / 2 - inset);
+  // Ring radii: node centres travel the largest ellipse that keeps the
+  // biggest card inside the stage, which maximises the room between
+  // neighbours. Each candidate is still fit-tested on its own size.
+  const maxW = Math.max(0, ...nodes.map((n) => n.w));
+  const maxH = Math.max(0, ...nodes.map((n) => n.h));
+  const rx = Math.max(0, W / 2 - maxW / 2 - inset);
+  const ry = Math.max(0, H / 2 - maxH / 2 - inset);
   const placed: Rect[] = [];
   const out: (RingPos | null)[] = [];
   const steps = 72; // 5° search grid around the ring
   for (let i = 0; i < count; i++) {
+    const { w: nw, h: nh } = nodes[i];
     const natural = -Math.PI / 2 + (i * 2 * Math.PI) / Math.max(count, 1);
     let pos: RingPos | null = null;
     // Natural angle first, then spiral outward ±1 step, ±2 steps, …

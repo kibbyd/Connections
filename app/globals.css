@@ -212,7 +212,11 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
 .web-centre p { font-size: 1.02rem; line-height: 1.5; }
 .web-node {
   position: absolute; transform: translate(-50%, -50%); z-index: 1;
-  width: 9.2rem; height: 8rem; overflow: hidden;
+  /* Full verse text, never truncated (Daniel, 2026-12-19): the height is
+     whatever the text needs, capped at 34rem — the same ceiling the
+     placement estimate in page.tsx (estNodePx) uses, so a placed card
+     can never outgrow the rectangle the fit-test reserved for it. */
+  width: 9.2rem; max-height: 34rem; overflow: hidden;
   border: 1px solid #8a7d5c; border-radius: 8px; color: var(--ink);
   padding: 0.7rem 0.8rem; text-align: left; cursor: pointer; font: inherit;
   display: flex; flex-direction: column; gap: 0.3rem;
@@ -220,7 +224,7 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
 .web-node:hover { outline: 2px solid var(--signal); }
 .web-badge { font-family: ui-monospace, Menlo, monospace; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #8a2f23; }
 .web-node-ref { font-weight: 700; font-size: 0.92rem; line-height: 1.25; }
-.web-snippet { font-size: 0.8rem; line-height: 1.35; opacity: 0.85; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.web-snippet { font-size: 0.8rem; line-height: 1.35; opacity: 0.85; }
 .web-more { background: var(--panel); color: var(--paper); border-color: var(--signal); align-items: center; text-align: center; }
 .web-more .web-badge { color: var(--signal); }
 .web-nav { display: flex; gap: 0.85rem; justify-content: space-between; padding: 1rem 1.4rem; border-top: 1px solid var(--line); flex-wrap: wrap; }
@@ -269,4 +273,20 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
   background: transparent; color: var(--signal); border: 1px solid var(--signal);
   border-radius: 999px; padding: 0.55rem 1.1rem; font: inherit; cursor: pointer;
   margin: 0 0 0.9rem;
+}
+/* Sticky close bar (Daniel, 2026-12-19): while an accordion group is
+   open, this bar sits at the top of the web view — a flex row of the
+   modal, above the scroll area, so it is always visible no matter how
+   far the reader has scrolled into the group, and it never covers
+   content. It exists only while a group is open; the in-section Close
+   buttons stay as well. */
+.web-sticky-bar {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  padding: 0.7rem 1.4rem; border-bottom: 1px solid var(--line); background: var(--panel);
+}
+.web-sticky-label { font-family: ui-monospace, monospace; font-size: 0.85rem; letter-spacing: 0.08em; color: var(--signal); }
+.web-sticky-close {
+  background: transparent; color: var(--signal); border: 1px solid var(--signal);
+  border-radius: 999px; padding: 0.55rem 1.1rem; font: inherit; cursor: pointer;
+  white-space: nowrap;
 }

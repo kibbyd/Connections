@@ -74,14 +74,37 @@ function InterlinearStrip({ words, isHit, defs }: { words: InterWord[]; isHit?: 
 interface VerseRef { book: string; chapter: number; verse: number; }
 interface WebGroup { id: string; label: string; badge: string; colour: string; nodes: VerseRef[]; }
 
-// Connections Web caps: at most this many verses shown per connection group
-// around the centre, and at most this many nodes on the web in total. The
-// rest sit behind a "+N more" node that opens the group's full list.
+// Connections Web ring caps: at most this many of a group's verses are
+// candidates for the ring around the centre, and at most this many nodes
+// on the ring in total. The rest sit behind a "+N more" node that opens
+// the group's full list. These caps govern only which verses are offered
+// to the ring — opened groups and lists always show ALL of a group's
+// verses, and every card shows its verse's full text: nothing in the web
+// is truncated (Daniel, 2026-12-19).
 const WEB_PER_GROUP = 6;
 const WEB_TOTAL = 18;
 
+// Estimated rendered size of a ring node card, in px. Cards carry the
+// full verse text, so heights vary: the estimate counts lines from the
+// text length at deliberately few characters per line (16 for the verse
+// text, 14 for the bold reference), so it errs tall — the fit-test in
+// ./web-layout then reserves at least the card's real height, and the
+// ring's no-overlap guarantee holds. The estimate and the CSS agree on
+// the ceiling: a card's height is capped at 34rem in globals.css
+// (.web-node max-height), and the estimate caps at the same 34rem; only
+// the very longest verses reach it, and those almost never fit the ring
+// anyway — they appear in full in the overflow list.
+const estNodePx = (text: string, ref: string, rem: number) => {
+  const textLines = Math.max(1, Math.ceil(text.length / 16));
+  const refLines = Math.max(1, Math.ceil(ref.length / 14));
+  // .web-node chrome, in rem: vertical padding 1.4 + badge ~1.0 + two
+  // 0.3 gaps + border ~0.125 = 3.125; reference lines at 0.92rem × 1.25;
+  // text lines at 0.8rem × 1.35.
+  const hRem = Math.min(3.125 + 1.15 * refLines + 1.08 * textLines, 34);
+  return { w: 9.2 * rem, h: hRem * rem };
+};
+
 const refKey = (r: VerseRef) => `${r.book}.${r.chapter}.${r.verse}`;
-const snippet = (t: string) => (t.length > 90 ? `${t.slice(0, 90).trimEnd()}…` : t);
 
 // One row of the web's expanded group list: the reference plus the verse's
 // own text, loaded per book on demand. Tapping travels the web to it.
@@ -394,8 +417,11 @@ export default function Home() {
 
   useEffect(() => {
     if (!webCentre) return;
+    // Full text for EVERY verse in EVERY group: opened accordion groups
+    // list all of a group's verses (Family: Jesus has 1,378 siblings at
+    // some centres), and every card shows its verse untruncated.
     const wanted = new Map<string, VerseRef>();
-    for (const g of webGroups) for (const n of g.nodes.slice(0, WEB_PER_GROUP)) wanted.set(refKey(n), n);
+    for (const g of webGroups) for (const n of g.nodes) wanted.set(refKey(n), n);
     let live = true;
     Promise.all([...new Set([...wanted.values()].map((r) => r.book))].map((c) => loadBook(c))).then(() => {
       if (!live) return;
@@ -409,17 +435,19 @@ export default function Home() {
     return () => { live = false; };
   }, [webGroups, webCentre, loadBook]);
 
-  // Web layout. Candidate nodes are built with the usual caps (at most
+  // Web layout. Candidate nodes are built with the ring caps (at most
   // WEB_PER_GROUP verses per group, at most WEB_TOTAL nodes in all, the
   // remainder behind "+N more" nodes). On tablet widths and up the
   // candidates go on a ring around the centre card, but every position is
-  // FIT-TESTED against the measured stage and centre sizes (./web-layout):
-  // a candidate that cannot be placed without overlapping another card or
-  // the centre is folded into an overflow "+N more" list instead — the
-  // order-only ellipse this replaces piled the cards into the middle of
-  // the stage on narrow screens. Below tablet width there is no ring at
-  // all: the centre card sits on top and the groups stack beneath it.
-  // Everything is computed once per centre verse, never animated.
+  // FIT-TESTED against the measured stage and centre sizes (./web-layout)
+  // using each node's own estimated height — nodes carry the full verse
+  // text, so heights vary, and a candidate that cannot be placed without
+  // overlapping another card or the centre is folded into an overflow
+  // "+N more" list instead, where it appears in full. The order-only
+  // ellipse this replaces piled the cards into the middle of the stage on
+  // narrow screens. Below tablet width there is no ring at all: the
+  // centre card sits on top and the groups stack beneath it. Everything
+  // is computed once per centre verse, never animated.
   type PlacedNode = { key: string; x: number; y: number; colour: string; badge: string; label: string; target?: VerseRef; list?: { label: string; groups: WebGroup[] }; group?: WebGroup };
   const webCandidates: PlacedNode[] = [];
   if (webCentre) {
@@ -440,7 +468,12 @@ export default function Home() {
   const placedNodes: PlacedNode[] = [];
   if (webCentre && !narrow && webDims) {
     const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    const dims = { stageW: webDims.sw, stageH: webDims.sh, centreW: webDims.cw, centreH: webDims.ch, nodeW: 9.2 * remPx, nodeH: 8 * remPx };
+    const dims = { stageW: webDims.sw, stageH: webDims.sh, centreW: webDims.cw, centreH: webDims.ch };
+    // Each candidate's own estimated size: verse nodes from their full
+    // text, "+N more" nodes from their short label lines.
+    const sizeOf = (n: PlacedNode) => n.target
+      ? estNodePx(webTexts[refKey(n.target)] ?? "", n.label, remPx)
+      : estNodePx("Tap to see all", n.label, remPx);
     const overflow: WebGroup[] = [];
     const addOverflow = (n: PlacedNode) => {
       if (n.target && n.group) {
@@ -457,7 +490,7 @@ export default function Home() {
       const trial: PlacedNode[] = wantMore
         ? [...cands, { key: "overflow-more", x: 0, y: 0, colour: "#e9dfc8", badge: "More", label: `+${overflow.reduce((a, g) => a + g.nodes.length, 0)} more`, list: { label: "More connections", groups: overflow } }]
         : cands;
-      const pos = placeRingNodes({ ...dims, count: trial.length });
+      const pos = placeRingNodes({ ...dims, nodes: trial.map(sizeOf) });
       const unplaced = trial.filter((_, i) => !pos[i]);
       if (unplaced.length === 0) {
         trial.forEach((n, i) => placedNodes.push({ ...n, x: pos[i]!.x, y: pos[i]!.y }));
@@ -510,6 +543,24 @@ export default function Home() {
     if (!refs) continue;
     if (refs.some(([b, c, v]) => !(b === bookCode && c === chapter && v === t.verse))) connectedVerses.add(t.verse);
   }
+
+  // The web's sticky close bar (Daniel, 2026-12-19): while an accordion
+  // group is open, a bar pinned at the top of the web view names the open
+  // group and closes it, no matter how far the reader has scrolled into
+  // the group. It renders only while a group is open, as a bar above the
+  // scroll area — it never covers content. In the group list, a list
+  // holding a single group shows that group open, so its bar closes the
+  // list itself (back to the web); in a multi-group list it closes just
+  // the open group.
+  const webOpenGroupObj = webOpenGroup ? webGroups.find((g) => g.id === webOpenGroup) ?? null : null;
+  const webListOpenObj = webList
+    ? webList.groups.length === 1
+      ? webList.groups[0]
+      : webListOpen
+        ? webList.groups.find((g) => g.id === webListOpen) ?? null
+        : null
+    : null;
+  const closeWebListGroup = () => { if (webList && webList.groups.length === 1) setWebList(null); else setWebListOpen(null); };
 
   return (
     <div className="console">
@@ -620,6 +671,12 @@ export default function Home() {
             </div>
             {!webList ? (
               <>
+                {narrow && webOpenGroupObj && (
+                  <div className="web-sticky-bar">
+                    <span className="web-sticky-label">{webOpenGroupObj.badge} · {webOpenGroupObj.label}</span>
+                    <button type="button" className="web-sticky-close" onClick={() => setWebOpenGroup(null)}>Close</button>
+                  </div>
+                )}
                 {narrow ? (
                   <div className="web-narrow">
                     <div className="web-centre-card">
@@ -638,20 +695,13 @@ export default function Home() {
                           </button>
                           {open && (
                             <>
-                              {g.nodes.slice(0, WEB_PER_GROUP).map((n) => (
+                              {g.nodes.map((n) => (
                                 <button key={refKey(n)} type="button" className="web-narrow-card" style={{ background: g.colour }} onClick={() => travelWeb(n)}>
                                   <span className="web-badge">{g.badge}</span>
                                   <span className="web-node-ref">{refLabel(n)}</span>
-                                  <span className="web-snippet">{snippet(webTexts[refKey(n)] ?? "")}</span>
+                                  <span className="web-snippet">{webTexts[refKey(n)] ?? ""}</span>
                                 </button>
                               ))}
-                              {g.nodes.length > WEB_PER_GROUP && (
-                                <button type="button" className="web-narrow-card web-more" onClick={() => openWebList({ label: g.label, groups: [g] })}>
-                                  <span className="web-badge">More</span>
-                                  <span className="web-node-ref">+{g.nodes.length - WEB_PER_GROUP} more</span>
-                                  <span className="web-snippet">Tap to see all</span>
-                                </button>
-                              )}
                               <button type="button" className="web-acc-close" aria-label={`Close ${g.label}`} onClick={() => setWebOpenGroup(null)}>Close</button>
                             </>
                           )}
@@ -677,7 +727,7 @@ export default function Home() {
                         onClick={() => { if (n.target) travelWeb(n.target); else if (n.list) openWebList(n.list); }}>
                         <span className="web-badge">{n.badge}</span>
                         <span className="web-node-ref">{n.label}</span>
-                        {n.target && <span className="web-snippet">{snippet(webTexts[refKey(n.target)] ?? "")}</span>}
+                        {n.target && <span className="web-snippet">{webTexts[refKey(n.target)] ?? ""}</span>}
                         {n.list && <span className="web-snippet">Tap to see all</span>}
                       </button>
                     ))}
@@ -693,6 +743,12 @@ export default function Home() {
               </>
             ) : (
               <>
+                {webListOpenObj && (
+                  <div className="web-sticky-bar">
+                    <span className="web-sticky-label">{webListOpenObj.badge} · {webListOpenObj.label}</span>
+                    <button type="button" className="web-sticky-close" onClick={closeWebListGroup}>Close</button>
+                  </div>
+                )}
                 <div className="web-list">
                   <div className="web-list-head">{webList.label}</div>
                   {webList.groups.map((g) => {
