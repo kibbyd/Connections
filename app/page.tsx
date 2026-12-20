@@ -196,18 +196,10 @@ export default function Home() {
     jumpToVerse(v);
   }, [verses]);
   useEffect(() => {
+    // Raw quotation entries for this chapter, pairs intact: the 🔗 test
+    // below reads every pair, the way the web itself does.
     fetch(`/data/quotations/${bookCode}.json`).then((r) => r.json()).then((d) => {
-      const seen = new Set<string>();
-      const list: ChapterLink[] = (d[String(chapter)] ?? [])
-        .map((l: ChapterLink) => ({ ...l, fromVerse: l.pairs?.[0]?.[0] ?? l.fromVerse, toVerse: l.pairs?.[0]?.[1] ?? l.toVerse }))
-        .filter((l: ChapterLink) => !(l.book === bookCode && l.chapter === chapter))
-        .filter((l: ChapterLink) => {
-          const key = `${l.book}.${l.chapter}.${l.fromVerse}.${l.toVerse}.${l.type ?? ""}`;
-          if (seen.has(key)) return false;
-          seen.add(key); return true;
-        })
-        .slice(0, 14);
-      setLinks(list);
+      setLinks(d[String(chapter)] ?? []);
     }).catch(() => setLinks([]));
   }, [bookCode, chapter]);
   useEffect(() => {
@@ -489,6 +481,27 @@ export default function Home() {
   // Verses in this chapter that carry interlinear data, for modal stepping.
   const interList = verses.map((v) => v.v).filter((v) => interlinear[String(chapter)]?.[String(v)]);
   const interIdx = interVerse !== null ? interList.indexOf(interVerse) : -1;
+  // The 🔗 shows only where a real verse-to-verse connection exists
+  // (Daniel's rule, 2026-12-19) — the same test the web applies when it
+  // builds its groups: a quotation pair touching the verse and landing on
+  // another verse, or a catalogue entry pinned at the verse whose refs
+  // reach at least one other verse (a Parallels entry included). A verse
+  // whose only marks are singleton entries — an entry recorded at this
+  // verse alone, like Elohim at Genesis 1:1 — gets no 🔗; its marked word
+  // still opens the entry card as before.
+  const connectedVerses = new Set<number>();
+  for (const l of links) {
+    for (const [from, to] of l.pairs ?? [[l.fromVerse, l.toVerse]]) {
+      if (from === undefined || to === undefined) continue;
+      if (l.book === bookCode && l.chapter === chapter && to === from) continue;
+      connectedVerses.add(from);
+    }
+  }
+  for (const t of tags[String(chapter)] ?? []) {
+    const refs = tagRefs[t.key];
+    if (!refs) continue;
+    if (refs.some(([b, c, v]) => !(b === bookCode && c === chapter && v === t.verse))) connectedVerses.add(t.verse);
+  }
 
   return (
     <div className="console">
@@ -522,10 +535,9 @@ export default function Home() {
           <h2>{bookName} {chapter}</h2>
           <div className="verses">
             {verses.map((verse) => {
-              const verseLinks = links.filter((l) => l.fromVerse === verse.v);
               return (
                 <p key={verse.v} id={`v-${verse.v}`} className={hlVerse === verse.v ? "verse-hl" : undefined}>
-                  {(verseLinks.length > 0 || (tags[String(chapter)] ?? []).some((t) => t.verse === verse.v)) && (
+                  {connectedVerses.has(verse.v) && (
                     <button className="verse-link" title={`Connections: ${bookName} ${chapter}:${verse.v}`}
                       aria-label={`Connections for verse ${verse.v}`}
                       onClick={() => openWeb({ book: bookCode, chapter, verse: verse.v })}>🔗</button>
