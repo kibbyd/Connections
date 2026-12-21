@@ -149,10 +149,12 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
 .tv .occ-btn:hover, .tv .occ-ref:hover { background: #262a36; }
 .tv .occ-current { background: #f2d492; color: #14161c; }
 .tv .modal-x { color: #f5eedd; }
-.transmission, .map-modal { max-height: calc(100dvh - 2rem); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+/* Overlays scroll on every browser: vh first for older Chrome that lacks dvh, and the backdrop itself scrolls if a panel still runs past the screen. */
+.transmission-backdrop, .map-backdrop { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.transmission, .map-modal { max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 @media (max-width: 700px) {
   .transmission-backdrop, .map-backdrop { padding: .75rem; place-items: start center; overflow-y: auto; }
-  .transmission, .map-modal { max-height: calc(100dvh - 1rem); width: 100%; }
+  .transmission, .map-modal { max-height: calc(100vh - 1rem); max-height: calc(100dvh - 1rem); width: 100%; }
   .interlinear { max-width: 100%; }
 }
 
@@ -173,9 +175,6 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
 .return-bar { position: sticky; top: 0; z-index: 5; margin: 0 0 1rem; }
 .return-bar button { width: 100%; text-align: left; }
 
-/* Sources line under each chapter */
-.sources { margin-top: 2.2rem; font-size: 0.85rem; line-height: 1.6; opacity: 0.7; }
-.sources p { margin: 0.35rem 0; }
 
 /* Interlinear strip inside transmission / tag / channel cards */
 .inter-strip { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.1rem 0 0.5rem; }

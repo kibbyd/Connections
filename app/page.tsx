@@ -537,13 +537,6 @@ export default function Home() {
               <button type="button" className="nav-btn" disabled={!nextChap} onClick={() => goChapter(nextChap)}>Next chapter ▶</button>
             </div>
           )}
-          <div className="sources">
-            <p>Bible text: Berean Standard Bible (public domain).</p>
-            <p>Word meanings: Strong's Concordance (1890). Word by word: King James wording with Strong's numbers; the earlier build did not record where this data came from.</p>
-            <p>Same event: A. T. Robertson, A Harmony of the Gospels (1922). Same words: passages written word for word in two places.</p>
-            <p>Quotes: New Testament verses that quote the Old Testament, kept only where the shared words can be seen.</p>
-            <p>Names, places, kings, people and measures are marked where the name itself stands in the Berean Standard Bible text. Modern sizes for measures are approximate.</p>
-          </div>
         </section>
 
       </main>
