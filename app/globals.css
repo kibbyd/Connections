@@ -149,12 +149,10 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
 .tv .occ-btn:hover, .tv .occ-ref:hover { background: #262a36; }
 .tv .occ-current { background: #f2d492; color: #14161c; }
 .tv .modal-x { color: #f5eedd; }
-/* Overlays scroll on every browser: vh first for older Chrome that lacks dvh, and the backdrop itself scrolls if a panel still runs past the screen. */
-.transmission-backdrop, .map-backdrop { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
-.transmission, .map-modal { max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.transmission, .map-modal { max-height: calc(100dvh - 2rem); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 @media (max-width: 700px) {
   .transmission-backdrop, .map-backdrop { padding: .75rem; place-items: start center; overflow-y: auto; }
-  .transmission, .map-modal { max-height: calc(100vh - 1rem); max-height: calc(100dvh - 1rem); width: 100%; }
+  .transmission, .map-modal { max-height: calc(100dvh - 1rem); width: 100%; }
   .interlinear { max-width: 100%; }
 }
 
@@ -164,17 +162,10 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
 .occ-refs { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .occ-refs .occ-ref { padding: 10px 14px; font-variant-numeric: tabular-nums; }
 
-/* A marked word: the word stays plain and readable; a small icon sits just
-   before it (raised, like a footnote mark), never on top of the letters. */
-.marked-word { display: inline; background: none; border: none; font: inherit; color: inherit; padding: 0; margin: 0; cursor: pointer; text-decoration: underline dotted rgba(242,212,146,.55); text-underline-offset: 0.25em; }
-.mw-icons { display: inline; font-size: 0.62em; vertical-align: super; margin-right: 0.12em; color: #f2d492; pointer-events: none; }
-.mw-glyph { line-height: 1; }
-.mw-text { }
-
-/* Way back to where the reader was before a jump */
-.return-bar { position: sticky; top: 0; z-index: 5; margin: 0 0 1rem; }
-.return-bar button { width: 100%; text-align: left; }
-
+.marked-word { position: relative; display: inline-block; white-space: nowrap; max-width: 100%; vertical-align: baseline; background: none; border: none; font: inherit; color: inherit; padding: 0.1rem 0.15rem; margin: -0.1rem -0.15rem; cursor: pointer; }
+.mw-icons { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.mw-glyph { font-size: 2.2em; line-height: 1; opacity: 1; color: #f2d492; }
+.mw-text { position: relative; z-index: 1; text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg), 0 0 9px var(--bg), 0 0 3px var(--bg); }
 
 /* Interlinear strip inside transmission / tag / channel cards */
 .inter-strip { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.1rem 0 0.5rem; }
