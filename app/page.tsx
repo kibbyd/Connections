@@ -570,6 +570,7 @@ export default function Home() {
               <button className="web-btn" disabled={webTrailIdx >= webTrail.length - 1} onClick={webFwd}>Forward ▶</button>
               <button className="web-btn" disabled={webTrailIdx === 0} onClick={webToOrigin}>Back to {webOrigin ? refLabel(webOrigin) : "origin"}</button>
               <button className="web-btn" onClick={() => { goVerse(webCentre.book, webCentre.chapter, webCentre.verse); closeWeb(); }}>Chapter</button>
+              <a className="web-btn" style={{ textDecoration: "none" }} href={`/web3d.html?v=${refKey(webCentre)}`}>3D</a>
             </div>
           </div>
         </div>
