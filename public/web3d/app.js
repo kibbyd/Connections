@@ -342,7 +342,7 @@ function setSlots(W, instant) {
   for (const e of W.near) {
     const o = old.get(e.key), p1 = V(e); let p0 = p1, g0 = instant ? 1 : 0, S = 1, rim = C[e.kind].clone().multiplyScalar(0.3);
     if (o) { const q = slotPos(o); S = o.S; rim = o.rim; if (q.distanceTo(p1) < 60) { p0 = q; g0 = slotGrow(o); } }
-    list.push({ key: e.key, e, p0, p1, g0, g1: 1, S, ST: 1, rim, rimT: rim.clone(), glow: [0, 0, 0, 5] });
+    list.push({ key: e.key, e, p0, p1, g0, g1: 1, S, ST: 1, rim, rimT: rim.clone(), glow: [0, 0, 0, 5], clear: o?.clear ?? 1 });
   }
   const keep = new Set(list.map(s => s.key));
   if (!instant) for (const o of slots) if (!keep.has(o.key) && list.length < CAP && slotGrow(o) > 0.05) { const q = slotPos(o); if (q.distanceTo(here) < 260) list.push({ ...o, p0: q, p1: q, g0: slotGrow(o), g1: 0 }); }
@@ -353,10 +353,10 @@ const tmpM = new THREE.Matrix4(), tmpS = new THREE.Vector3(), tmpP = new THREE.V
 function placePlates() {
   let a = 0, b = 0; const gp = glow.geometry.attributes.position.array, gc = glow.geometry.attributes.color.array, gs = glow.geometry.attributes.aSize.array;
   slots.forEach((s, i) => {
-    const g = slotGrow(s), k = Math.max(0.001, s.S * g); slotPos(s, tmpP); tmpS.set(k, k, k); tmpM.compose(tmpP, LEAN[(s.e.lean || 0) + 1], tmpS);
+    const g = slotGrow(s), k = Math.max(0.001, s.S * g * (s.clear ?? 1)); slotPos(s, tmpP); tmpS.set(k, k, k); tmpM.compose(tmpP, LEAN[(s.e.lean || 0) + 1], tmpS);
     if (s.e.road) goldPlates.setMatrixAt(a++, tmpM); else darkPlates.setMatrixAt(b++, tmpM);
     rims.setMatrixAt(i, tmpM); topRims.setMatrixAt(i, tmpM);
-    gp.set([tmpP.x, tmpP.y - 0.1, tmpP.z], i * 3); gc.set([s.glow[0] * g, s.glow[1] * g, s.glow[2] * g], i * 3); gs[i] = s.glow[3];
+    gp.set([tmpP.x, tmpP.y - 0.1, tmpP.z], i * 3); { const q = g * (s.clear ?? 1); gc.set([s.glow[0] * q, s.glow[1] * q, s.glow[2] * q], i * 3); } gs[i] = s.glow[3];
   });
   goldPlates.count = a; darkPlates.count = b; rims.count = topRims.count = slots.length; glow.geometry.setDrawRange(0, slots.length);
   for (const m of [goldPlates, darkPlates, rims, topRims]) m.instanceMatrix.needsUpdate = true;
@@ -741,25 +741,41 @@ function blockers() {
   for (const c of panel.querySelectorAll('.card')) { const r = c.getBoundingClientRect(); if (r.width) out.push(r); }
   return out;
 }
-const tmpV = new THREE.Vector3();
+const tmpV = new THREE.Vector3(), tmpQ = new THREE.Vector3();
 function placeTags() {
   const cand = W.tagOrder.map(e => e.key);
   if (tagEls.size > 260) for (const [i, el] of tagEls) if (el.style.display === 'none') { el.remove(); tagEls.delete(i); }
-  const placed = [], shown = new Set();
-  for (const i of cand) {
+  const placed = [], shown = new Set(), W1 = innerWidth, H1 = innerHeight, EDGE = 12, seen = [];
+  const perPx = H1 / 2 / Math.tan(camera.fov * Math.PI / 360);
+  for (const i of cand) {                                                                        // where each plate is on the screen, and how big
+    const sl = slotAt.get(i); if (!sl || slotGrow(sl) < 0.5 || (sl.clear ?? 1) < 0.5) continue; slotPos(sl, tmpV); tmpV.y += 0.5;
+    const deep = tmpQ.copy(tmpV).applyMatrix4(camera.matrixWorldInverse).z; if (deep > -1) continue; tmpV.project(camera);
+    const cx = (tmpV.x + 1) / 2 * W1, cy = (1 - tmpV.y) / 2 * H1, rad = 2.35 * sl.S * perPx / -deep;
+    if (i !== current && (cx < 0 || cx > W1 || cy < rad * 0.5 || cy > H1)) continue;            // no name for a plate that is mostly off the screen
+    seen.push({ i, sl, cx, cy, rad, plate: { left: cx - rad, right: cx + rad, top: cy - rad * 0.5, bottom: cy + rad * 0.6 } });
+  }
+  const path = seen.filter(p => p.sl.e.road);
+  placeTags.seen = seen;
+  for (const { i, sl, cx, cy, rad } of seen) {
     if (placed.length >= 36) break;
-    const sl = slotAt.get(i); if (!sl || slotGrow(sl) < 0.5) continue; slotPos(sl, tmpV); tmpV.y += 0.5; tmpV.project(camera);
-    if (tmpV.z > 1 || Math.abs(tmpV.x) > 1.05 || Math.abs(tmpV.y) > 1.05) continue;
     const el = tagFor(i);
     el.classList.toggle('here', i === current);
     const kd = kindOf(i); if (el.dataset.k !== kd) { el.dataset.k = kd; el.style.setProperty('--c', RGB[kd]); el.style.setProperty('--t', TXT[kd]); }
     const btn = el.lastChild, isOpen = open.has(i);
     if (btn.textContent !== (isOpen ? 'Close' : 'Open')) { btn.textContent = isOpen ? 'Close' : 'Open'; btn.className = isOpen ? 'close' : ''; }
-    const w = el.offsetWidth || 130, h = el.offsetHeight || 34;
-    const x = (tmpV.x + 1) / 2 * innerWidth - w / 2, y = (1 - tmpV.y) / 2 * innerHeight - h / 2;
-    const r = { left: x - 3, top: y - 3, right: x + w + 3, bottom: y + h + 3 };
-    if (x < 0 || y < 0 || x + w > innerWidth || y + h > innerHeight) continue;
-    if (blockRects.some(b => hit(r, b)) || placed.some(b => hit(r, b))) continue;
+    const sz = (el.size ||= {})[(i === current) + btn.textContent] ||= (() => {                  // measured once, also while the name is not showing
+      const was = el.style.display; el.style.visibility = 'hidden'; el.style.display = 'flex'; const m = [el.offsetWidth, el.offsetHeight]; el.style.display = was; el.style.visibility = ''; return m; })();
+    const [w, h] = sz, y = cy - h / 2;
+    // a name sits on its plate when the plate is big enough to hold it; a smaller plate on the path has its name beside it, so names never cover the path
+    const spots = i === current || !sl.e.road || rad * 2 > w * 1.05 ? [cx - w / 2] : [cx + rad + 8, cx - rad - 8 - w]; if (el.dataset.side === '1') spots.reverse();
+    let x = null, r = null;
+    for (const s of spots) {
+      r = { left: s - 3, top: y - 3, right: s + w + 3, bottom: y + h + 3 };
+      if (s < EDGE || y < EDGE || s + w > W1 - EDGE || y + h > H1 - EDGE) continue;
+      if (blockRects.some(b => hit(r, b)) || placed.some(b => hit(r, b)) || (i !== current && path.some(p => p.i !== i && hit(r, p.plate)))) continue;
+      x = s; break;
+    }
+    if (x == null) continue; if (spots.length > 1) el.dataset.side = x < cx ? '1' : '0';
     placed.push(r); shown.add(i);
     el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; el.style.display = 'flex';
   }
@@ -767,17 +783,19 @@ function placeTags() {
 }
 // keep the verse you stand on in the part of the screen the cards and controls leave free
 let offY = 0;
+function freeBottom() {          // the top edge of whatever covers the bottom of the screen
+  let cardsTop = innerHeight; for (const c of panel.querySelectorAll('.card.on')) { const r = c.getBoundingClientRect(); if (r.width) cardsTop = Math.min(cardsTop, r.top); }
+  return innerWidth > innerHeight ? cardsTop : Math.min(cardsTop, pad.up.getBoundingClientRect().top);
+}
 function stepOffset(dt) {
   const W = innerWidth, H = innerHeight;
   let want = 0;
-  if (open.size) {
-    let cardsTop = H;
-    for (const c of panel.querySelectorAll('.card.on')) { const r = c.getBoundingClientRect(); if (r.width) cardsTop = Math.min(cardsTop, r.top); }
-    const freeBottom = W > H ? cardsTop : Math.min(cardsTop, document.getElementById('pad').getBoundingClientRect().top);
+  const low = freeBottom();
+  if (open.size || (W <= 560 && low < H)) {
     camera.updateMatrixWorld(); tmpV.copy(where(current)); tmpV.project(camera);
     const y0 = (1 - tmpV.y) / 2 * H + offY;               // where the verse would sit with no shift
     const freeTop = W <= 560 ? 104 : 0;                    // on a phone the buttons and the folded key fill the top
-    want = Math.max(0, y0 - (freeTop ? (freeTop + freeBottom) / 2 : freeBottom * 0.55));
+    if (open.size || y0 > low - 30) want = Math.max(0, y0 - (freeTop ? (freeTop + low) / 2 : low * 0.55));
   }
   offY += (want - offY) * Math.min(1, dt * 5);
   if (offY > 0.5) camera.setViewOffset(W, H, 0, offY, W, H); else camera.clearViewOffset();
@@ -817,6 +835,13 @@ function frame() {
     rims.setColorAt(i, hot); topRims.setColorAt(i, hot);
   });
   rims.instanceColor.needsUpdate = topRims.instanceColor.needsUpdate = true;
+  // with cards open, the plates you have just passed would stand half hidden behind them; they sink away until the cards are closed or you go back
+  { const kc = W.L.kc, cut = open.size ? freeBottom() : Infinity, passed = new Set([1, 2, 3].map(b => BOOK.seq[kc - b]));
+    for (const s of slots) {
+      let to = 1;
+      if (cut < innerHeight && passed.has(s.key)) { const p = slotPos(s, tmpV), d = -tmpQ.copy(p).applyMatrix4(camera.matrixWorldInverse).z, r = d > 0.5 ? 2.6 * innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360) / d : 0; p.project(camera); if (d <= 0.5 || (1 - p.y) / 2 * innerHeight + r * 0.8 > cut) to = 0; }
+      const now = s.clear ?? 1; if (now !== to) { s.clear = Math.abs(to - now) < 0.02 ? to : now + (to - now) * Math.min(1, wdt * 9); plateDirty = true; }
+    } }
   if (plateDirty) placePlates();
   ripple.position.copy(where(current)).add(new THREE.Vector3(0, -0.12, 0));
   ripple.scale.setScalar(slotAt.get(current)?.S ?? 1);
@@ -860,9 +885,10 @@ frame();
 // hooks for automated checks
 window.__st = {
   state: () => ({ mode: anim || busy ? 'travel' : mode, here: label(current), key: current, thread, open: [...open.keys()].map(label), shown: [...panel.querySelectorAll('.card.on .ref')].map(e => e.textContent),
-    moves: Object.fromEntries(Object.entries(pad).map(([k, el]) => [k, el.dataset.to ? label(el.dataset.to) : null])), hereBtn: hereEl.textContent, tags: [...tagEls.values()].filter(e => e.style.display !== 'none').length,
+    moves: Object.fromEntries(Object.entries(pad).map(([k, el]) => [k, el.dataset.to ? label(el.dataset.to) : null])), hereBtn: hereEl.textContent, tags: [...tagEls.values()].filter(e => e.style.display !== 'none').length, sunk: slots.filter(s => (s.clear ?? 1) < 0.5).map(s => label(s.key)),
     plates: W.L.nodes.size, near: W.near.length, far: W.far.length, tubes: W.tubes.length, flats: W.flats.length, connected: W.L.connected.size, plated: [...W.L.connected].filter(k => W.L.nodes.has(k)).length,
     groups: W.L.groups.map(g => [g.id, g.refs.length]), back: been.length, fps: window.__fps, quality, calls: renderer.info.render.calls, geos: renderer.info.memory.geometries }),
+  plates: () => (placeTags.seen || []).map(p => ({ name: label(p.i), road: p.sl.e.road, r: p.plate })),
   move: d => pad[d].click(), here: () => hereEl.click(), go: k => travelTo(k), pick: id => { thread = id; lightWorld(W); setHighlights(); updatePad(); updateKey(); }
 };
 document.body.classList.add('ready');
