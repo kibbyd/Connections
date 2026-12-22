@@ -199,8 +199,8 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
 .marked-word { cursor: pointer; }
 .marked-word:hover, .marked-word:focus-visible { text-decoration: underline; text-decoration-color: #f2d492; text-underline-offset: 0.2em; }
 .mw-head { white-space: nowrap; }
-.mw-icons { font-size: 0.68em; line-height: 0; vertical-align: 0.38em; margin-right: 0.24em; color: #f2d492; user-select: none; -webkit-user-select: none; }
-.mw-icons .ic + .ic { margin-left: 0.24em; }
+.mw-icons { font-size: 0.68em; line-height: 0; vertical-align: 0.38em; margin-right: 0.18em; color: #f2d492; user-select: none; -webkit-user-select: none; }
+.mw-icons .ic + .ic { margin-left: 0.18em; }
 /* The marks are shapes (icons.tsx), coloured by the text they sit in, all one
    size, and level with the middle of its capital letters. */
 .ic { display: inline-block; width: var(--icon); height: var(--icon); vertical-align: calc(0.35em - var(--icon) / 2); flex: none; overflow: visible; }
