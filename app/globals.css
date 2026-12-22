@@ -16,6 +16,8 @@ html, body { height: 100%; }
    its own, and stands still while a card is open, so only the card scrolls. */
 html { scrollbar-color: #2a6b7a #0a0f14; scrollbar-gutter: stable; }
 html:has(.transmission-backdrop, .map-backdrop) { overflow: hidden; }
+/* One card open over another: only the top one scrolls. */
+.transmission-backdrop:has(~ .transmission-backdrop) .transmission { overflow: hidden; }
 .transmission { scrollbar-color: #a39874 #f5eedd; }
 .transmission.tv { scrollbar-color: #5a6074 #14161c; }
 body {
@@ -290,3 +292,6 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
 .hist-record + .hist-record { border-top: 1px solid rgba(0, 0, 0, .12); padding-top: .4rem; }
 .hist-also { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: .8rem; font-size: 1rem; }
 .web-history { background: #f5eddc; color: #1a1712; border-radius: 10px; padding: .2rem 1rem; }
+.hist-find { display: grid; grid-template-columns: max-content 1fr; gap: .35rem .9rem; margin-top: .7rem; border-top: 1px solid rgba(0, 0, 0, .12); padding-top: .7rem; font-size: 1rem; line-height: 1.5; }
+.hist-find dt { opacity: .8; }
+@media (max-width: 480px) { .hist-find { grid-template-columns: 1fr; gap: 0; } .hist-find dd { margin-bottom: .5rem; } }
