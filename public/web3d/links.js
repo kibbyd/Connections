@@ -2,17 +2,19 @@
 // The groups here are the same ones the connections window builds for a verse
 // (app/page.tsx): nothing is added, dropped or relabelled in the data.
 
-// words: what the reader sees before the entry's own name. They say what kind of entry it is and claim nothing more.
+// words: what the reader sees before the entry's own name, the same as the app shows (kindLabel in lib/labels.ts).
 export const KIND = {
   Parallels: ['Same event', 'event'],
   Family: ['Person', 'person'], Kings: ['King', 'person'], Prophets: ['Prophet', 'person'],
   Peoples: ['People or group', 'people'],
-  Places: ['Place', 'place'], Waters: ['Sea, river or spring', 'place'], Mountains: ['Mountain', 'place'],
+  Places: ['Place', 'place'], Waters: ['Water', 'place'], Mountains: ['Mountain', 'place'],
   Definitions: ['Word', 'word'], 'Names of God': ['Name for God', 'word'],
-  DailyLife: ['Daily life', 'thing'], Measures: ['Measure', 'thing'],
-  Festivals: ['Feast', 'other'], Prayers: ['Prayer', 'other'], Covenants: ['Covenant', 'other'],
+  DailyLife: ['Daily life', 'thing'], Measures: ['Measure or time', 'thing'],
+  Festivals: ['Feast or holy day', 'other'], Prayers: ['Prayer', 'other'], Covenants: ['Covenant', 'other'],
   'Miracles of Jesus': ['Miracle', 'other'], 'Parables of Jesus': ['Parable', 'other'],
 };
+// passages joined verse to verse are named by what their own note says, as in the app
+const joined = (d = '') => d.startsWith('Almost the same words') ? 'Same words' : d.startsWith('Similar words') ? 'Similar words' : d.startsWith('Family lists') ? 'Family lists' : 'Same event';
 const QUOTES = {                 // [when this verse points out, when another verse points here]
   QUOTE: ['This verse quotes', 'Quoted in'],
   FULFILMENT: ['Marked as coming true here', 'Marked as coming true in'],
@@ -63,15 +65,20 @@ export class Store {
     const here = (B.tags[String(n.c)] ?? []).filter(t => t.verse === n.v), seen = new Set();
     for (const t of [...here.filter(t => t.kind === 'Parallels'), ...here.filter(t => t.kind !== 'Parallels')]) {
       if (seen.has(t.key)) continue; seen.add(t.key);
-      const all = this.thread(B, t.key), refs = all.filter(k => k !== key);
+      const event = t.kind === 'Parallels', all = this.thread(B, t.key), refs = all.filter(k => k !== key && !(event && this.sameTelling(all, n, this.node(k))));
       if (!refs.length) continue;
-      let [words, colour] = KIND[t.kind] ?? [t.kind, 'other'];
-      // these entries join every verse with one Hebrew or Greek word; say which word, then the entry's title
-      if (t.kind === 'Definitions') words = (this.order.get(n.b) < 39 ? 'Hebrew' : 'Greek') + (t.match ? ' word for “' + t.match + '”' : ' word') + ', listed as';
-      out.push({ id: 't-' + t.key, kind: t.kind, words, name: t.name, colour, direct: t.kind === 'Parallels', refs });
+      const [words, colour] = KIND[t.kind] ?? [t.kind, 'other'];
+      out.push({ id: 't-' + t.key, kind: t.kind, words: event ? joined(t.detail) : words, name: t.name, colour, direct: event, refs });
     }
     for (const g of out) if (g.id[0] !== 't') g.refs.sort((a, b) => this.node(a).ord - this.node(b).ord);
     B.groups.set(key, out); return out;
+  }
+  // two verses in one run of chapters of one book belong to the same telling; a verse is joined to the OTHER tellings only, as in the app
+  sameTelling(all, a, b) {
+    if (a.b !== b.b) return false;
+    const chapters = new Set(all.map(k => this.node(k)).filter(n => n.b === a.b).map(n => n.c));
+    for (let c = Math.min(a.c, b.c); c <= Math.max(a.c, b.c); c++) if (!chapters.has(c)) return false;
+    return true;
   }
   // all the verses carrying one entry, in Bible order
   thread(B, tagKey) {

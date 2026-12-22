@@ -569,7 +569,7 @@ $('goback').addEventListener('click', () => { if (anim || busy || !been.length) 
 
 // ---------------------------------------------------------------- the colour key, which is also where you choose a thread to follow
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const title = g => g.name ? g.words + (g.kind === 'Definitions' ? ' ' : ': ') + g.name : g.words;
+const title = g => g.name ? g.words + ': ' + g.name : g.words;
 const verses = n => num(n) + (n === 1 ? ' verse' : ' verses');
 function updateKey() {
   $('keyAt').textContent = 'Connected to ' + label(current);
@@ -625,7 +625,7 @@ function fitCards() {
   const cards = [...panel.querySelectorAll('.card.on')], n = cards.length, W = innerWidth, H = innerHeight, wide = W > H, st = document.documentElement.style;
   moreEl.hidden = true; if (!n) { st.removeProperty('--ph'); return; }
   const phone = W <= 560, gap = n > 1 && Math.min(W, H) < 700 ? 7 : 10, side = wide ? 4 : 8, room = panel.clientWidth - side * 2;
-  const most = Math.max(H * 0.3, wide ? H - 64 - Math.min(150, H * 0.27) : H - pad.up.parentNode.offsetHeight - 34 - (phone ? 104 : 62) - (phone ? 70 : 110)), pref = Math.min(most, wide ? Math.min(H * 0.46, 380) : H * 0.4);
+  const most = Math.max(H * (phone && H < 560 ? 0.25 : 0.3), wide ? H - 64 - Math.min(150, H * 0.27) : H - pad.up.parentNode.offsetHeight - 34 - (phone ? 104 : 62) - (phone ? 70 : 110)), pref = Math.min(most, wide ? Math.min(H * 0.46, 380) : H * 0.4);
   panel.style.gap = gap + 'px'; panel.style.maxHeight = 'none';
   const lay = (fs, c) => {
     const w = Math.min((room - gap * (c - 1)) / c, wide ? 340 : c === 1 ? 560 : 400);
@@ -800,7 +800,7 @@ function stepOffset(dt) {
   offY += (want - offY) * Math.min(1, dt * 5);
   if (offY > 0.5) camera.setViewOffset(W, H, 0, offY, W, H); else camera.clearViewOffset();
 }
-function layout() { blockRects = blockers(); }
+function layout() { document.documentElement.style.setProperty('--pad', hereEl.parentNode.offsetHeight + 'px'); blockRects = blockers(); }
 
 // ---------------------------------------------------------------- intro: rush in along the path to the verse you came from
 {
