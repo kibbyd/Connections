@@ -19,18 +19,19 @@ export function buildLayout(store, B, key, off) {
   for (let k = k0; k <= k1; k++) for (const g of store.groupsAt(B, B.seq[k])) if (g.direct) for (const r of g.refs) {
     if (nodes.has(r)) { if (k < B.at.get(r)) pairs.push([B.seq[k], r, g.colour, k]); continue; }
     let e = beside.get(r); if (!e) beside.set(r, e = { ks: 0, n: 0, colour: g.colour }); e.ks += k; e.n++;
-    if (B.seq[k] === key) e.colour = g.colour;
+    if (B.seq[k] === key) { e.colour = g.colour; e.mine = true; }
     pairs.push([B.seq[k], r, g.colour, k]);
   }
   // a verse of this same book that is off the drawn path counts as the nearest book on its own side
   const shelf = n => n.b === me.b ? (n.ord < me.ord ? -0.5 : 0.5) : store.order.get(n.b) - store.order.get(me.b);
   const lanes = new Map();
   for (const [r, e] of beside) { const n = store.node(r), h = shelf(n); (lanes.get(h) ?? lanes.set(h, []).get(h)).push([r, e, n]); }
+  // verses joined to the one you stand on come alongside you, so their lines fan out to the sides instead of bunching up ahead
   const edge = { '-1': LANE0, 1: LANE0 }, used = { '-1': [], 1: [] };      // used: lanes so far, with the stretches they hold
   for (const side of [-1, 1]) for (const h of [...lanes.keys()].filter(h => Math.sign(h) === side).sort((a, b) => Math.abs(a) - Math.abs(b))) {
     const arr = lanes.get(h).sort((a, b) => a[2].ord - b[2].ord), cols = Math.ceil(arr.length / 60);
     const rows = []; for (let i = 0; i < arr.length; i += cols) rows.push(arr.slice(i, i + cols));
-    const want = rows.map(rw => rw.reduce((s, [, e]) => s + e.ks / e.n, 0) / rw.length * SP), s = want.slice();
+    const want = rows.map(rw => rw.reduce((s, [, e]) => s + (e.mine ? 0.3 * e.ks / e.n + 0.7 * kc : e.ks / e.n), 0) / rw.length * SP), s = want.slice();
     for (let j = 1; j < s.length; j++) s[j] = Math.max(s[j], s[j - 1] + ROW);
     const drift = s.reduce((t, v, j) => t + v - want[j], 0) / s.length;
     // a short lane shares an earlier one where there is room, so the web stays close to the path
@@ -59,12 +60,13 @@ export function buildLayout(store, B, key, off) {
   return { key, kc, off, nodes, road, groups, pairs, connected: new Set(groups.flatMap(g => g.refs)) };
 }
 
-// gentle curve between two plates
+// gentle curve between two plates; kept low, because a high arch seen end on looks like a column,
+// and swung wide of the path when both plates are on it, so it never stands up along it like a pole
 const hash = (a, b) => { let h = 7; const s = a < b ? a + b : b + a; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return (h % 17) / 17 - 0.5; };
 export function curveOf(a, b, seq) {
   const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz), l = Math.hypot(dx, dz) || 1;
   const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 };
   if (seq) m.y += 0.15;
-  else { m.y += 0.8 + Math.min(20, d * 0.07); const k = hash(a.key, b.key) * Math.min(60, d) * 0.22 * (a.key < b.key ? 1 : -1); m.x += -dz / l * k; m.z += dx / l * k; }
+  else { m.y += 0.8 + Math.min(5, d * 0.03); const q = hash(a.key, b.key), k = Math.sign(q || 1) * (a.road && b.road ? 0.4 : 0.22 * Math.max(0.25, Math.abs(q))) * Math.min(60, d) * (a.key < b.key ? 1 : -1); m.x += -dz / l * k; m.z += dx / l * k; }
   return [{ x: a.x, y: a.y + 0.2, z: a.z }, m, { x: b.x, y: b.y + 0.2, z: b.z }];
 }

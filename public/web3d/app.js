@@ -165,6 +165,7 @@ function sagLine(seg, col, pa, pb, c, br, base, at) {   // gentle sag curve, 4 p
   decor.forEach((p, i) => {
     let n = 0;
     for (const [, j, q] of decorNear(p, 32)) {
+      if (Math.abs(q.y - p.y) > Math.hypot(q.x - p.x, q.z - p.z)) continue;                      // nothing in the background stands up like a column
       if (n >= 3) break; const k = i < j ? i + '|' + j : j + '|' + i; if (made.has(k)) { n++; continue; } made.add(k);
       const r = R(), c = r < 0.045 ? red : r < 0.16 ? blue : teal;
       sagLine(seg, col, p, q, c, (c === red ? 0.4 : 0.1 + R() * 0.2) * (Math.abs(p.y) > 10 ? 0.7 : 1), base, p); n++;
@@ -192,15 +193,17 @@ function sagLine(seg, col, pa, pb, c, br, base, at) {   // gentle sag curve, 4 p
 
 // ---------------------------------------------------------------- one world: the links and far plates for the verse you stand on
 // Two worlds exist only while you fly: the one you leave fades out as the next one fades in.
+// where lines cross or run side by side the brightest one shows; their light is never added together, so a bundle can't turn into a beam
+const BRIGHTEST = { blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
 const ribbonFrag = `uniform vec3 uTeal; uniform float uTime,uFade; varying float vT,vA,vH,vFog,vG; varying vec3 vC;
   void main(){
     float flow=pow(fract(vT*3.-uTime*.45+vH*17.),7.);
     vec3 c=uTeal*(0.10+0.6*flow);
     float pulse=pow(fract(vT*3.-uTime*.8),5.);
-    c=mix(c,vC*(0.5+1.1*pulse),vA);
+    c=mix(c,vC*(0.95+0.9*pulse),vA);
     gl_FragColor=vec4(c*vFog*uFade*mix(vG,1.,vA),1.); }`;
 // many lines meet at the verse you stand on; each one starts dim there and brightens as it leaves, so they never add up to a standing beam
-const HOME = 'uniform vec3 uHome; float homeF(vec3 p){ return mix(.07,1.,smoothstep(3.,34.,distance(p,uHome))); }';
+const HOME = 'uniform vec3 uHome; float homeF(vec3 p){ return mix(.07,1.,smoothstep(2.5,24.,distance(p,uHome))); }';
 const RIB = `attribute vec3 aA,aM,aB,aCol; attribute vec4 aPar; attribute vec2 aAct; uniform float uH;
   varying float vT,vA,vH,vFog,vG; varying vec3 vC; ${FOG_V}
   vec3 bz(float t){ float u=1.-t; return u*u*aA+2.*u*t*aM+t*t*aB; }
@@ -217,18 +220,18 @@ const ribbonMat = (flat, u) => new THREE.ShaderMaterial({
   uniforms: { uTime: U.uTime, uTeal: { value: C.teal }, uFade: u.uFade, uH: u.uH, uHome: u.uHome }, side: THREE.DoubleSide,
   vertexShader: `${RIB} ${HOME}
     void main(){ float t=position.x; vT=t; vH=aPar.z; vG=aPar.y; vC=aCol; vA=mix(aAct.x,aAct.y,uH);
-      vec3 p=bz(t),T=bt(t); float r=aPar.x*(1.+vA*.7);
-      ${flat ? `vec3 s=normalize(cross(T,cameraPosition-p)); r=max(r,distance(cameraPosition,p)*.00075); p+=s*position.y*r;`
+      vec3 p=bz(t),T=bt(t); float gap=distance(cameraPosition,p),r=min(aPar.x*(1.+vA*.7),gap*(aPar.w>.5?.0016:.0024));
+      ${flat ? `vec3 s=normalize(cross(T,cameraPosition-p)); r=max(r,gap*.00075); p+=s*position.y*r;`
       : `vec3 n=normalize(cross(T,vec3(.01,1.,.02))),b=cross(n,T); p+=(n*position.y+b*position.z)*r;`}
-      vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; vFog=fogF(mv)*homeF(p)${flat ? "*mix(smoothstep(4.,16.,-mv.z),1.,vA)" : "*mix(.2,1.,smoothstep(8.,24.,-mv.z))"}; }`,
-  fragmentShader: ribbonFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+      vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; vFog=fogF(mv)*homeF(p)${flat ? "*mix(smoothstep(4.,16.,-mv.z),1.,vA)" : "*mix(aPar.w>.5?0.:.45,1.,smoothstep(aPar.w>.5?15.:8.,aPar.w>.5?20.:24.,-mv.z))"}; }`,
+  fragmentShader: ribbonFrag, transparent: true, depthWrite: false, ...BRIGHTEST
 });
 const braidMat = u => new THREE.ShaderMaterial({
-  uniforms: { uTeal: { value: C.teal }, uFade: u.uFade, uHome: u.uHome }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uTeal: { value: C.teal }, uFade: u.uFade, uHome: u.uHome }, transparent: true, depthWrite: false, ...BRIGHTEST,
   vertexShader: `attribute vec3 aA,aM,aB; attribute vec4 aPar; varying float vB; ${FOG_V} ${HOME}
     void main(){ float t=position.x,u=1.-t; vec3 p=u*u*aA+2.*u*t*aM+t*t*aB; vec3 T=normalize(aB-aA),n=normalize(cross(T,vec3(.01,1.,.02))),b=cross(n,T);
       float len=distance(aA,aB),a=aPar.y+t*len*aPar.z,e=sin(t*3.14159)*aPar.x; p+=n*cos(a)*e+b*sin(a)*e;
-      vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; vB=aPar.w*fogF(mv)*homeF(p); }`,
+      vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; vB=aPar.w*fogF(mv)*homeF(p)*smoothstep(15.,22.,-mv.z); }`,
   fragmentShader: `uniform vec3 uTeal; uniform float uFade; varying float vB; void main(){ gl_FragColor=vec4(uTeal*vB*uFade,1.); }`
 });
 const farMat = u => new THREE.ShaderMaterial({       // plates far off: one flat hexagon each, so thousands can stand at once
@@ -250,7 +253,7 @@ function ribbonMesh(list, flat, u) {
   const n = list.length, A = new Float32Array(n * 3), M = new Float32Array(n * 3), B = new Float32Array(n * 3), K = new Float32Array(n * 3), Q = new Float32Array(n * 4), S = new Float32Array(n * 2);
   list.forEach((l, i) => {
     const [a, m, b] = l.curve; A.set([a.x, a.y, a.z], i * 3); M.set([m.x, m.y, m.z], i * 3); B.set([b.x, b.y, b.z], i * 3);
-    const c = C[l.colour]; K.set([c.r, c.g, c.b], i * 3); Q.set([l.rad, l.dim ?? 1, R(), 0], i * 4);
+    const c = C[l.colour]; K.set([c.r, c.g, c.b], i * 3); Q.set([l.rad, l.dim ?? 1, R(), l.seq ? 1 : 0], i * 4);
   });
   const g = new THREE.InstancedBufferGeometry(), base = flat ? flatBase : tubeBase; g.setAttribute('position', base.p); g.setIndex(base.ix);
   g.setAttribute('aA', ia(A, 3)); g.setAttribute('aM', ia(M, 3)); g.setAttribute('aB', ia(B, 3)); g.setAttribute('aCol', ia(K, 3)); g.setAttribute('aPar', ia(Q, 4)); g.setAttribute('aAct', ia(S, 2));
@@ -263,7 +266,7 @@ function makeWorld(key, off) {
   for (let i = 0; i < L.road.length - 1; i++) W.tubes.push(link(L.road[i], L.road[i + 1], { seq: true, colour: 'path', rad: 0.1 }));
   // from the verse you stand on: a line to each verse of the same event or quotation
   const seen = new Set();
-  for (const g of L.groups) if (g.direct) for (const r of g.refs) { const own = at(r).road; W.tubes.push(link(key, r, { colour: own ? 'path' : g.colour, rad: own ? 0.07 : 0.055, group: g.id, dim: Math.min(1, 26 / g.refs.length) })); }
+  for (const g of L.groups) if (g.direct) for (const r of g.refs) { const own = at(r).road; W.tubes.push(link(key, r, { colour: own ? 'path' : g.colour, rad: (own ? 0.07 : 0.055) * Math.max(0.45, Math.min(1, 11 / g.refs.length)), group: g.id, dim: Math.min(1, 26 / g.refs.length) })); }
   // every other kind: one thread running through all its verses in Bible order, this verse among them
   for (const g of L.groups) if (!g.direct) {
     const all = [...g.refs, key].sort((a, b) => store.node(a).ord - store.node(b).ord);
@@ -296,7 +299,7 @@ function makeWorld(key, off) {
   // tie the plates into the background web
   {
     const seg = [], col = [], teal = new THREE.Color(0x19c2b4);
-    for (const e of W.near) { const p = V(e); for (const [, , q] of decorNear(p, 26).slice(0, 4)) sagLine(seg, col, p, q, teal, 0.26 + R() * 0.12); }
+    for (const e of W.near) { const p = V(e); for (const [, , q] of decorNear(p, 26).filter(([, , q]) => Math.abs(q.y - p.y) < 0.45 * Math.hypot(q.x - p.x, q.z - p.z)).slice(0, 4)) sagLine(seg, col, p, q, teal, 0.26 + R() * 0.12); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     const m = plateLines.clone(); m.uniforms.uFade = u.uFade; const ls = new THREE.LineSegments(g, m); ls.frustumCulled = false; W.group.add(ls);
   }
@@ -306,7 +309,7 @@ function makeWorld(key, off) {
 function dropWorld(W) { scene.remove(W.group); W.group.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); }
 // light the lines and far plates: the chosen thread fully, the others softly
 function lightWorld(W, instant) {
-  const soft = new Map(W.L.groups.map(g => [g.id, g.direct ? Math.min(1, 13 / g.refs.length) : 1]));   // many lines meeting at one verse share the light
+  const soft = new Map(W.L.groups.map(g => [g.id, g.direct ? Math.max(0.5, Math.min(1, 1.25 - g.refs.length * 0.032)) : 1]));   // a wide fan is a little quieter than a few lines
   const mix = (S, i, to) => { const now = S[i * 2] + (S[i * 2 + 1] - S[i * 2]) * W.h; S[i * 2] = instant ? to : now; S[i * 2 + 1] = to; };
   for (const [mesh, list] of [[W.tubeMesh, W.tubes], [W.flatMesh, W.flats]]) {
     const at = mesh.geometry.attributes.aAct; list.forEach((l, i) => mix(at.array, i, l.seq ? (l.a === current || l.b === current ? 1 : 0) : !l.group ? 0 : l.group === thread ? soft.get(l.group) : 0.3 * soft.get(l.group))); at.needsUpdate = true;
@@ -480,7 +483,7 @@ async function travelTo(j, opts = {}) {
   if (oldW) dropWorld(oldW);
   oldW = W; W = N; scene.add(W.group); setSlots(W, false); lightWorld(W, true);
   const b = V(W.L.nodes.get(j)); let cu;
-  if (joined) cu = new THREE.QuadraticBezierCurve3(...curveOf({ key: from, x: a.x, y: a.y, z: a.z }, W.L.nodes.get(j), seq).map(V));
+  if (joined) cu = new THREE.QuadraticBezierCurve3(...curveOf({ key: from, x: a.x, y: a.y, z: a.z, road: W.L.nodes.get(from)?.road }, W.L.nodes.get(j), seq).map(V));
   else { const s = a.clone().setY(a.y + 0.3), t = b.clone().setY(b.y + 0.3), m = s.clone().add(t).multiplyScalar(0.5); m.y += Math.min(24, s.distanceTo(t) * 0.12); cu = new THREE.QuadraticBezierCurve3(s, m, t); }
   const len = cu.getLength();
   anim = { cu, len, t: 0, t0: performance.now(), dur: THREE.MathUtils.clamp(0.75 + len / 60, 0.9, 1.5), fromCam: camera.position.clone(), fromTgt: controls.target.clone(), end: idlePose() };
@@ -742,21 +745,46 @@ function blockers() {
   return out;
 }
 const tmpV = new THREE.Vector3(), tmpQ = new THREE.Vector3();
+// which 8px squares of the screen a lit thread crosses, worked out again whenever the view has settled somewhere new
+const CELL = 8, tmap = { w: 0, h: 0, on: new Uint8Array(0), key: '', at: 0 };
+function mapThreads() {
+  const now = performance.now(); if (anim) { tmap.key = ''; tmap.w = 0; return; } if (now - tmap.at < 250) return;
+  const c = camera.matrixWorld.elements, key = [c[12], c[13], c[14], c[8], c[9], offY / 10, innerWidth, innerHeight].map(n => n.toFixed(1)).join() + current; if (key === tmap.key) return;
+  tmap.key = key; tmap.at = now; tmap.w = Math.ceil(innerWidth / CELL); tmap.h = Math.ceil(innerHeight / CELL); const n = tmap.w * tmap.h;
+  if (tmap.on.length < n) tmap.on = new Uint8Array(n); else tmap.on.fill(0);
+  const near = W.nearKeys ||= new Set(W.near.map(e => e.key));
+  for (const l of [...W.tubes, ...W.flats]) {
+    if (!l.group || !(near.has(l.a) || near.has(l.b))) continue; const [a, m, b] = l.curve; let px = null, py = 0;
+    for (let k = 0; k <= 16; k++) {
+      const t = k / 16, u = 1 - t; tmpQ.set(u * u * a.x + 2 * u * t * m.x + t * t * b.x, u * u * a.y + 2 * u * t * m.y + t * t * b.y, u * u * a.z + 2 * u * t * m.z + t * t * b.z).project(camera);
+      if (tmpQ.z > 1 || Math.abs(tmpQ.x) > 3 || Math.abs(tmpQ.y) > 3) { px = null; continue; }
+      const x = (tmpQ.x + 1) / 2 * tmap.w, y = (1 - tmpQ.y) / 2 * tmap.h;
+      if (px != null) { const s = Math.ceil(Math.max(Math.abs(x - px), Math.abs(y - py))) || 1; for (let q = 0; q <= s; q++) { const X = Math.floor(px + (x - px) * q / s), Y = Math.floor(py + (y - py) * q / s); if (X >= 0 && Y >= 0 && X < tmap.w && Y < tmap.h) tmap.on[Y * tmap.w + X] = 1; } }
+      px = x; py = y;
+    }
+  }
+}
+function threadsUnder(r) {
+  if (!tmap.w) return 0; let n = 0;
+  for (let y = Math.max(0, Math.floor(r.top / CELL)); y <= Math.min(tmap.h - 1, Math.floor(r.bottom / CELL)); y++) for (let x = Math.max(0, Math.floor(r.left / CELL)); x <= Math.min(tmap.w - 1, Math.floor(r.right / CELL)); x++) n += tmap.on[y * tmap.w + x];
+  return n;
+}
 function placeTags() {
   const cand = W.tagOrder.map(e => e.key);
   if (tagEls.size > 260) for (const [i, el] of tagEls) if (el.style.display === 'none') { el.remove(); tagEls.delete(i); }
   const placed = [], shown = new Set(), W1 = innerWidth, H1 = innerHeight, EDGE = 12, seen = [];
   const perPx = H1 / 2 / Math.tan(camera.fov * Math.PI / 360);
   for (const i of cand) {                                                                        // where each plate is on the screen, and how big
-    const sl = slotAt.get(i); if (!sl || slotGrow(sl) < 0.5 || (sl.clear ?? 1) < 0.5) continue; slotPos(sl, tmpV); tmpV.y += 0.5;
-    const deep = tmpQ.copy(tmpV).applyMatrix4(camera.matrixWorldInverse).z; if (deep > -1) continue; tmpV.project(camera);
-    const cx = (tmpV.x + 1) / 2 * W1, cy = (1 - tmpV.y) / 2 * H1, rad = 2.35 * sl.S * perPx / -deep;
-    if (i !== current && (cx < 0 || cx > W1 || cy < rad * 0.5 || cy > H1)) continue;            // no name for a plate that is mostly off the screen
-    seen.push({ i, sl, cx, cy, rad, plate: { left: cx - rad, right: cx + rad, top: cy - rad * 0.5, bottom: cy + rad * 0.6 } });
+    const sl = slotAt.get(i); if (!sl || slotGrow(sl) < 0.5 || (sl.clear ?? 1) < 0.5) continue; slotPos(sl, tmpV); tmpV.y += 0.39 * sl.S;
+    const deep = tmpQ.copy(tmpV).applyMatrix4(camera.matrixWorldInverse).z; if (deep > -1) continue;
+    const tilt = Math.max(0.12, Math.abs(tmpQ.copy(camera.position).sub(tmpV).normalize().y)); tmpV.project(camera);
+    const cx = (tmpV.x + 1) / 2 * W1, cy = (1 - tmpV.y) / 2 * H1, rad = 2.35 * sl.S * perPx / -deep, up = rad * tilt, down = up + rad * 0.2;
+    if (i !== current && (cx < 0 || cx > W1 || cy < up * 0.6 || cy > H1)) continue;            // no name for a plate that is mostly off the screen
+    seen.push({ i, sl, cx, cy, rad, up, down, plate: { left: cx - rad, right: cx + rad, top: cy - up, bottom: cy + down } });
   }
   const path = seen.filter(p => p.sl.e.road);
-  placeTags.seen = seen;
-  for (const { i, sl, cx, cy, rad } of seen) {
+  placeTags.seen = seen; mapThreads();
+  for (const { i, sl, cx, cy, rad, up, down } of seen) {
     if (placed.length >= 36) break;
     const el = tagFor(i);
     el.classList.toggle('here', i === current);
@@ -765,17 +793,20 @@ function placeTags() {
     if (btn.textContent !== (isOpen ? 'Close' : 'Open')) { btn.textContent = isOpen ? 'Close' : 'Open'; btn.className = isOpen ? 'close' : ''; }
     const sz = (el.size ||= {})[(i === current) + btn.textContent] ||= (() => {                  // measured once, also while the name is not showing
       const was = el.style.display; el.style.visibility = 'hidden'; el.style.display = 'flex'; const m = [el.offsetWidth, el.offsetHeight]; el.style.display = was; el.style.visibility = ''; return m; })();
-    const [w, h] = sz, y = cy - h / 2;
-    // a name sits on its plate when the plate is big enough to hold it; a smaller plate on the path has its name beside it, so names never cover the path
-    const spots = i === current || !sl.e.road || rad * 2 > w * 1.05 ? [cx - w / 2] : [cx + rad + 8, cx - rad - 8 - w]; if (el.dataset.side === '1') spots.reverse();
-    let x = null, r = null;
-    for (const s of spots) {
-      r = { left: s - 3, top: y - 3, right: s + w + 3, bottom: y + h + 3 };
-      if (s < EDGE || y < EDGE || s + w > W1 - EDGE || y + h > H1 - EDGE) continue;
-      if (blockRects.some(b => hit(r, b)) || placed.some(b => hit(r, b)) || (i !== current && path.some(p => p.i !== i && hit(r, p.plate)))) continue;
-      x = s; break;
+    const [w, h] = sz, inside = (w / 2 / (rad * 0.88)) ** 2 + (h / 2 / (up * 0.88)) ** 2 <= 1;
+    // One rule for every verse: a name goes on its own plate only if the whole name fits on the plate's face; otherwise it stands clear of the plate, on
+    // whichever side has the fewest lit threads. It never covers a plate on the path, another name or a control, and stays off the screen's edges.
+    const spots = i === current ? [['on', cx, cy]] : [...(inside ? [['on', cx, cy]] : []), ['right', cx + rad + 8 + w / 2, cy], ['left', cx - rad - 8 - w / 2, cy], ['below', cx, cy + down + 8 + h / 2], ['above', cx, cy - up - 8 - h / 2]];
+    let best = null, r = null;
+    for (const [side, sx, sy] of spots) {
+      const q = { left: sx - w / 2 - 3, top: sy - h / 2 - 3, right: sx + w / 2 + 3, bottom: sy + h / 2 + 3 };
+      if (q.left < EDGE - 3 || q.top < EDGE - 3 || q.right > W1 - EDGE + 3 || q.bottom > H1 - EDGE + 3) continue;
+      if (blockRects.some(b => hit(q, b)) || placed.some(b => hit(q, b)) || (i !== current && path.some(p => p.i !== i && hit(q, p.plate)))) continue;
+      let cost = threadsUnder(q) - (el.dataset.side === side ? 5 : 0);
+      if (i !== current) for (const p of seen) if (p.i !== i && !p.sl.e.road && hit(q, p.plate)) cost += 8;
+      if (!best || cost < best.cost) best = { side, cost, x: sx - w / 2, y: sy - h / 2, q };
     }
-    if (x == null) continue; if (spots.length > 1) el.dataset.side = x < cx ? '1' : '0';
+    if (!best) continue; el.dataset.side = best.side; r = best.q; const { x, y } = best;
     placed.push(r); shown.add(i);
     el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; el.style.display = 'flex';
   }
