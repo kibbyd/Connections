@@ -45,6 +45,7 @@ function chapter(w){const d=w.document,res={empty:0,split:0,icons:0,words:0,over
   const B={},T={};const need=async b=>{B[b]??=await(await fetch('/data/bsb/'+b+'.json')).json();T[b]??=await(await fetch('/data/tags/'+b+'.json')).json()};
   const seq=['GEN 32','EXO 6','JHN 6','PSA 119','JDG 9','GEN 1','MAT 1','LUK 1','REV 21','1KI 11'];const nm={};for(const x of seq){const b=x.split(' ')[0];await need(b);nm[B[b].name]=b}
   let frames=0,badT=0,badM=0,loading=0,run=true;const tick=()=>{if(!run)return;frames++;const h=d.querySelector('.reader h2').textContent,i=h.lastIndexOf(' '),b=nm[h.slice(0,i)],c=h.slice(i+1);const p=d.querySelector('.verses p[id]');if(b){if(!p)loading++;else{const one=B[b].chapters[c]?.[0]?.text??'?';if(!p.textContent.replace(/\s/g,'').endsWith(one.replace(/\s/g,'')))badT++;const names=(T[b][c]||[]).map(t=>t.name);if([...d.querySelectorAll('.marked-word')].some(m=>!names.some(n=>m.getAttribute('aria-label').includes(n))))badM++}}w.requestAnimationFrame(tick)};tick();
+  const slow=+(new URLSearchParams(location.search).get('slow')||0);if(slow){const of=w.fetch;w.fetch=async(...z)=>{await wait(slow*(.3+Math.random()));return of.apply(w,z)}}
   for(let k=0;k<3;k++)for(const x of seq){const [b,c]=x.split(' ');pick(w,'select[aria-label=Book]',b);await wait([5,60,400][k]);pick(w,'select[aria-label=Chapter]',c);await wait([20,120,500][k])}await wait(500);run=false;
   say(`  30 book changes: ${frames} frames, heading over the wrong text ${badT}, marks from another chapter ${badM}, frames with Loading ${loading}`);
   // windows and cards
