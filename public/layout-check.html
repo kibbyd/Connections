@@ -28,7 +28,7 @@ function chapter(w){const d=w.document,res={icons:0,words:0,over:[],comma:0,side
   await until(()=>d.querySelectorAll('select[aria-label=Book] option').length===66);
   if(location.search.includes('old')){const e=d.createElement('style');e.textContent='.marked-word{position:relative;display:inline-block;white-space:nowrap}.mw-icons{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:2.2em;line-height:1}.picker{flex-wrap:wrap;gap:.9rem}.picker select{flex:none;padding:.8rem 1.15rem;font-size:1.05rem}.occ-guide{max-height:40vh;overflow-y:auto}';d.head.append(e)}
   let ti=0,tw=0,to=0,tc=0,ts=0,heads=0,ex=[];
-  for(const [b,c] of CH){pick(w,'select[aria-label=Book]',b);await wait(30);if(c!=='1')pick(w,'select[aria-label=Chapter]',c);
+  for(const [b,c] of CH){pick(w,'select[aria-label=Book]',b);await wait(30);if(c!=='1'){await until(()=>d.querySelector(`select[aria-label=Chapter] option[value="${c}"]`)&&d.querySelector('.reader h2').textContent.startsWith(d.querySelector(`option[value="${b}"]`).textContent));pick(w,'select[aria-label=Chapter]',c)};
    const name=d.querySelector(`option[value="${b}"]`).textContent;
    const ok=await until(()=>d.querySelector('.reader h2').textContent.replace(/\s/g,'')===(name+c).replace(/\s/g,'')&&d.querySelector('.verses p[id]')&&d.querySelector('.aleph'));
    await until(()=>d.querySelector('.marked-word'),1500);await wait(150);
@@ -40,7 +40,7 @@ function chapter(w){const d=w.document,res={icons:0,words:0,over:[],comma:0,side
   say(`${W}x${H}: ${CH.length} chapters, ${ti} icons, ${tw} words | icons over words ${to} | stray commas ${tc} | words past edge ${ts} | headings right ${heads}/${CH.length} | nav rows ${rows} | sideways scroll ${wide}`+(ex.length?' | '+ex.slice(0,6).join(' ; '):''));
   // windows and cards
   const esc=async()=>{w.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape'}));await wait(200)};
-  const go=async(b,c)=>{pick(w,'select[aria-label=Book]',b);await wait(30);if(c!=='1')pick(w,'select[aria-label=Chapter]',c);await until(()=>d.querySelector('.reader h2').textContent.replace(/\s/g,'').endsWith(c)&&d.querySelector('select[aria-label=Book]').value===b&&d.querySelector('.marked-word'));await wait(300)};
+  const go=async(b,c)=>{pick(w,'select[aria-label=Book]',b);await wait(30);if(c!=='1'){await until(()=>d.querySelector(`select[aria-label=Chapter] option[value="${c}"]`)&&d.querySelector('.reader h2').textContent.startsWith(d.querySelector(`option[value="${b}"]`).textContent));pick(w,'select[aria-label=Chapter]',c)};await until(()=>d.querySelector('.reader h2').textContent.replace(/\s/g,'').endsWith(c)&&d.querySelector('select[aria-label=Book]').value===b&&d.querySelector('.marked-word'));await wait(300)};
   for(const [b,c,v] of [['GEN','32','28'],['EXO','6','13'],['MAT','1','1'],['EST','8','9']]){
    await go(b,c);const btn=await until(()=>d.querySelector(`[aria-label="Connections for verse ${v}"]`));if(!btn){say('  no link '+b+c+':'+v);continue}
    btn.click();const t0=Date.now();let blank=0,first=null;const want=()=>d.querySelector('.web-centre-card p')?.textContent??'';
