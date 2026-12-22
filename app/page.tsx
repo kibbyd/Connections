@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { catalogues } from "../lib/data";
+import Web3D from "./web3d";
 
 // The Connections Web is a Zettelkasten note view (Daniel's decision,
 // 2026-12-19): every verse is a note. The view shows the note (reference
@@ -275,19 +276,25 @@ export default function Home() {
   const webFwd = () => webGoTo(webTrailIdx + 1);
   const webToOrigin = () => webGoTo(0);
   const closeWeb = () => { setWebCentre(null); setWebTrail([]); setWebTrailIdx(0); };
+  // The 3D web opens over the reader from the connections window, at that
+  // window's verse. Leaving it lands back on the same verse in the reader.
+  const [web3d, setWeb3d] = useState<VerseRef | null>(null);
+  const openWeb3d = (r: VerseRef) => { setWeb3d(r); closeWeb(); };
+  const closeWeb3d = useCallback(() => { if (web3d) goVerse(web3d.book, web3d.chapter, web3d.verse); setWeb3d(null); }, [web3d, bookCode, chapter]);
   // Overlays answer to Esc and to the Android back gesture: opening the
   // first overlay pushes one history entry, the back gesture closes the
   // topmost overlay instead of leaving the app, and closing the last
   // overlay through the UI pops that entry again.
-  const anyOverlay = !!(webCentre || interVerse !== null || openTag || occStrong);
+  const anyOverlay = !!(web3d || webCentre || interVerse !== null || openTag || occStrong);
   const overlayPushed = useRef(false);
   const popClose = useRef(false);
   const closeTop = useCallback(() => {
+    if (web3d) { closeWeb3d(); return; }
     if (occStrong) { setOccStrong(null); return; }
     if (openTag) { closeTag(); return; }
     if (interVerse !== null) { setInterVerse(null); return; }
     if (webCentre) closeWeb();
-  }, [occStrong, openTag, interVerse, webCentre]);
+  }, [occStrong, openTag, interVerse, webCentre, web3d, closeWeb3d]);
   useEffect(() => {
     if (anyOverlay && !overlayPushed.current) { overlayPushed.current = true; window.history.pushState({ stOverlay: true }, ""); }
     else if (!anyOverlay && overlayPushed.current) { overlayPushed.current = false; if (!popClose.current) window.history.back(); popClose.current = false; }
@@ -570,6 +577,7 @@ export default function Home() {
               <button className="web-btn" disabled={webTrailIdx >= webTrail.length - 1} onClick={webFwd}>Forward ▶</button>
               <button className="web-btn" disabled={webTrailIdx === 0} onClick={webToOrigin}>Back to {webOrigin ? refLabel(webOrigin) : "origin"}</button>
               <button className="web-btn" onClick={() => { goVerse(webCentre.book, webCentre.chapter, webCentre.verse); closeWeb(); }}>Chapter</button>
+              <button className="web-btn" onClick={() => openWeb3d(webCentre)}>Open in 3D</button>
             </div>
           </div>
         </div>
@@ -706,6 +714,7 @@ export default function Home() {
         </div>
       )}
 
+      {web3d && <Web3D verse={refKey(web3d)} onClose={closeWeb3d} />}
     </div>
   );
 }
