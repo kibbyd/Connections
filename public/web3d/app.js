@@ -788,7 +788,7 @@ function measurePlates(dt) {
   if (e0 !== want) { EDGE_U.on.value = Math.abs(want - e0) < 0.02 ? want : e0 + (want - e0) * Math.min(1, dt * 9); changed = true; }
   EDGE_U.pad.value.set(EDGE_PX * 2 / W1, EDGE_PX * 2 / H1);
   camera.updateMatrixWorld(); pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-  const key = pv.elements.map(n => n.toFixed(4)).join() + W1 + 'x' + H1; if (key !== measurePlates.key) { measurePlates.key = key; changed = true; }
+  const key = W1 + 'x' + H1, last = measurePlates.m ??= []; if (key !== measurePlates.key || pv.elements.some((n, i) => !(Math.abs(n - last[i]) < 1e-4))) { measurePlates.key = key; pv.elements.forEach((n, i) => { last[i] = n; }); changed = true; }   // a hair's drift while you stand still is not a move
   if (!changed) return false;
   const edge = EDGE_U.on.value, m = pv.elements, scr = v => { const w = m[3] * v.x + m[7] * v.y + m[11] * v.z + m[15]; return w < 0.3 ? null : [((m[0] * v.x + m[4] * v.y + m[8] * v.z + m[12]) / w + 1) / 2 * W1, (1 - (m[1] * v.x + m[5] * v.y + m[9] * v.z + m[13]) / w) / 2 * H1]; };
   for (const s of slots) {
