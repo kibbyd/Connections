@@ -78,6 +78,13 @@ function InterlinearStrip({ words, isHit, defs }: { words: InterWord[]; isHit?: 
 interface VerseRef { book: string; chapter: number; verse: number; }
 interface WebGroup { id: string; label: string; badge: string; colour: string; nodes: VerseRef[]; }
 
+// Icons draw as plain marks in the page's own colour, never as coloured
+// emoji pictures (the character after the icon asks the device for that).
+const mark = (icon: string) => `${icon}\uFE0E`;
+const toTop = (e: React.MouseEvent) => e.currentTarget.closest(".transmission")?.scrollTo({ top: 0 });
+const LOADING = "Loading…";
+const NOT_LOADED = "This verse could not be loaded. Check your connection and try again.";
+
 const refKey = (r: VerseRef) => `${r.book}.${r.chapter}.${r.verse}`;
 
 // Two verses of a "same event" set belong to the same telling when they sit
@@ -187,6 +194,7 @@ export default function Home() {
   useEffect(() => {
     setVerseState("loading");
     fetch(`/data/bsb/${bookCode}.json`).then((r) => r.json()).then((d) => {
+      bookCache.current[bookCode] = d;
       setBookName(d.name);
       setChapterCount(Object.keys(d.chapters).length);
       const list = d.chapters[String(chapter)] ?? [];
@@ -215,7 +223,12 @@ export default function Home() {
     const [code, ch, v] = ref;
     const show = (d: any) => setTagText((d.chapters[String(ch)] ?? []).find((x: { v: number }) => x.v === v)?.text ?? "");
     if (bookCache.current[code]) show(bookCache.current[code]);
-    else fetch(`/data/bsb/${code}.json`).then((r) => r.json()).then((d) => { bookCache.current[code] = d; show(d); }).catch(() => setTagText(""));
+    else {
+      setTagText(LOADING);
+      let live = true;
+      fetch(`/data/bsb/${code}.json`).then((r) => r.json()).then((d) => { bookCache.current[code] = d; if (live) show(d); }).catch(() => { if (live) setTagText(NOT_LOADED); });
+      return () => { live = false; };
+    }
   }, [openTag, tagIndex]);
   useEffect(() => {
     if (!occStrong) return;
@@ -224,7 +237,12 @@ export default function Home() {
     const [code, ch, v] = ref;
     const show = (d: any) => setOccText((d.chapters[String(ch)] ?? []).find((x: { v: number }) => x.v === v)?.text ?? "");
     if (bookCache.current[code]) show(bookCache.current[code]);
-    else fetch(`/data/bsb/${code}.json`).then((r) => r.json()).then((d) => { bookCache.current[code] = d; show(d); }).catch(() => setOccText(""));
+    else {
+      setOccText(LOADING);
+      let live = true;
+      fetch(`/data/bsb/${code}.json`).then((r) => r.json()).then((d) => { bookCache.current[code] = d; if (live) show(d); }).catch(() => { if (live) setOccText(NOT_LOADED); });
+      return () => { live = false; };
+    }
   }, [occStrong, occIndex, occurrences]);
   useEffect(() => {
     fetch("/data/catalogues/definitions.json").then((r) => r.json()).then((d) => {
@@ -273,6 +291,7 @@ export default function Home() {
   const [webGroups, setWebGroups] = useState<WebGroup[]>([]);
   const [webBackGroups, setWebBackGroups] = useState<WebGroup[]>([]);
   const [webCentreText, setWebCentreText] = useState("");
+  const [webLoaded, setWebLoaded] = useState(false);
   const [webTexts, setWebTexts] = useState<Record<string, string>>({});
   const quoteCache = useRef<Record<string, Promise<any>>>({});
   const webTagCache = useRef<Record<string, Promise<any>>>({});
@@ -333,14 +352,18 @@ export default function Home() {
     if (!webCentre) { setWebGroups([]); setWebBackGroups([]); setWebCentreText(""); setWebTexts({}); return; }
     let live = true;
     const { book, chapter, verse } = webCentre;
+    // The verse's own words come first and on their own: they don't wait for
+    // the connections, so the box at the top is never a reference with no text.
+    const words = (bsb: any) => (bsb?.chapters?.[String(chapter)] ?? []).find((x: { v: number }) => x.v === verse)?.text ?? NOT_LOADED;
+    setWebCentreText(bookCache.current[book] ? words(bookCache.current[book]) : LOADING);
+    loadBook(book).then((bsb) => { if (live) setWebCentreText(words(bsb)); });
+    setWebGroups([]); setWebBackGroups([]); setWebLoaded(false);
     Promise.all([
-      loadBook(book),
       loadCached(quoteCache, `/data/quotations/${book}.json`),
       loadCached(webTagCache, `/data/tags/${book}.json`),
       loadCached(webTagRefCache, `/data/tag-refs/${book}.json`),
-    ]).then(([bsb, quotes, bookTags, refs]) => {
+    ]).then(([quotes, bookTags, refs]) => {
       if (!live) return;
-      setWebCentreText((bsb?.chapters?.[String(chapter)] ?? []).find((x: { v: number }) => x.v === verse)?.text ?? "");
       const groups: WebGroup[] = [];
       const backGroups: WebGroup[] = [];
       // Direct-quote connections touching this verse, grouped by their
@@ -385,10 +408,11 @@ export default function Home() {
           .filter((r) => t.kind !== "Parallels" || !sameTelling(refs?.[t.key] ?? [], r, webCentre));
         if (siblings.length === 0) continue;
         const what = kindLabel(t.kind, t.detail);
-        groups.push({ id: `t-${t.key}`, label: `${what}: ${t.name}`, badge: `${t.icon} ${what}`, colour: t.kind === "Parallels" ? "#c9dde8" : "#e9dfc8", nodes: siblings });
+        groups.push({ id: `t-${t.key}`, label: `${what}: ${t.name}`, badge: `${mark(t.icon)} ${what}`, colour: t.kind === "Parallels" ? "#c9dde8" : "#e9dfc8", nodes: siblings });
       }
       setWebGroups(groups);
       setWebBackGroups(backGroups);
+      setWebLoaded(true);
     }).catch(() => {});
     return () => { live = false; };
   }, [webCentre, loadBook]);
@@ -459,7 +483,7 @@ export default function Home() {
         <button key={refKey(n)} type="button" className="web-card" style={{ background: g.colour }} onClick={() => travelWeb(n)}>
           <span className="web-badge">{g.badge}</span>
           <span className="web-node-ref">{refLabel(n)}</span>
-          <span className="web-snippet">{webTexts[refKey(n)] ?? ""}</span>
+          <span className="web-snippet">{webTexts[refKey(n)] ?? LOADING}</span>
         </button>
       ))}
     </div>
@@ -493,8 +517,8 @@ export default function Home() {
             <button type="button" className="nav-btn" disabled={!prevChap} onClick={() => goChapter(prevChap)}>◀ Prev</button>
             <button type="button" className="nav-btn" disabled={!nextChap} onClick={() => goChapter(nextChap)}>Next ▶</button>
           </div>
-          <div className="ref">{bookName} {chapter} · Berean Standard Bible</div>
-          <h2>{bookName} {chapter}</h2>
+          <div className="ref">{`${bookName} ${chapter} · Berean Standard Bible`}</div>
+          <h2>{`${bookName} ${chapter}`}</h2>
           <div className="verses">
             {verses.map((verse) => {
               return (
@@ -506,7 +530,7 @@ export default function Home() {
                   )}
                   {(tags[String(chapter)] ?? []).filter((t) => t.verse === verse.v && !(t.match && verse.text.includes(t.match))).map((t, i) => (
                     <button key={i} className="verse-link tag-icon" title={`${kindLabel(t.kind, t.detail)}: ${t.name}`}
-                      aria-label={`${kindLabel(t.kind, t.detail)}: ${t.name}`} onClick={() => { setTagGroup(null); openTagCard(t, verse.v); }}>{t.icon}</button>
+                      aria-label={`${kindLabel(t.kind, t.detail)}: ${t.name}`} onClick={() => { setTagGroup(null); openTagCard(t, verse.v); }}>{mark(t.icon)}</button>
                   ))}
                   {interlinear[String(chapter)]?.[String(verse.v)] && (
                     <button className="verse-link aleph" title={`Word by word: ${bookName} ${chapter}:${verse.v}`}
@@ -530,7 +554,7 @@ export default function Home() {
                     // Group tags by the word occurrence they anchor to: several
                     // entries can pin to the same word (e.g. Kings and Family on
                     // a king's name, two Definitions sharing a Strong's). The
-                    // word renders once, its entries' icons clustered behind
+                    // word renders once, its entries' icons just before
                     // it, and tapping steps those entries. A spot overlapping
                     // an already-grouped span (a shorter match inside a phrase
                     // match) joins that group instead of printing the word a
@@ -548,8 +572,12 @@ export default function Home() {
                     groups.forEach((g, i) => {
                       parts.push(verse.text.slice(last, g.at));
                       const label = g.ts.map((t) => `${kindLabel(t.kind, t.detail)}: ${t.name}`).join(" · ");
-                      parts.push(<button key={i} className="marked-word" title={label}
-                        aria-label={label} onClick={() => { if (g.ts.length > 1) openTagGroup(g.ts, verse.v); else { setTagGroup(null); openTagCard(g.ts[0], verse.v); } }}><span className="mw-icons" aria-hidden="true">{[...new Set(g.ts.map((t) => t.icon))].map((icon, j) => <span key={j} className="mw-glyph">{icon}</span>)}</span><span className="mw-text">{verse.text.slice(g.at, g.end)}</span></button>);
+                      // Text that can be tapped, not a button box: it wraps with the
+                      // sentence and keeps its comma. The icon comes first, in its
+                      // own space, tied to the word so a line never splits them.
+                      const open = () => { if (g.ts.length > 1) openTagGroup(g.ts, verse.v); else { setTagGroup(null); openTagCard(g.ts[0], verse.v); } };
+                      parts.push(<span key={i} className="marked-word" role="button" tabIndex={0} title={label} aria-label={label} onClick={open}
+                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }}><span className="mw-icons" aria-hidden="true">{[...new Set(g.ts.map((t) => t.icon))].map((icon) => `${mark(icon)}\u2060`).join("")}</span><span className="mw-text">{verse.text.slice(g.at, g.end)}</span></span>);
                       last = g.end;
                     });
                     parts.push(verse.text.slice(last));
@@ -588,12 +616,13 @@ export default function Home() {
                 </span>
               ))}
             </div>
-            <div className="web-note">
+            <div className="web-note" key={refKey(webCentre)}>
               <div className="web-centre-card">
                 <div className="web-centre-ref">{refLabel(webCentre)}</div>
                 <p>{webCentreText}</p>
               </div>
-              {webGroups.length === 0 && webBackGroups.length === 0 && !history[refKey(webCentre)] && <p className="web-note-empty">No connections are recorded for this verse.</p>}
+              {!webLoaded && <p className="web-note-empty">Loading connections…</p>}
+              {webLoaded && webGroups.length === 0 && webBackGroups.length === 0 && !history[refKey(webCentre)] && <p className="web-note-empty">No connections are recorded for this verse.</p>}
               {history[refKey(webCentre)] && (
                 <div className="web-note-group">
                   <div className="web-group-head"><span className="web-group-title">History</span></div>
@@ -625,7 +654,7 @@ export default function Home() {
           <div className="transmission interlinear" role="dialog" aria-modal="true" aria-label={`Word by word, ${bookName} ${chapter}:${interVerse}`} onClick={(e) => e.stopPropagation()}>
             <button className="modal-x" aria-label="Close" onClick={() => setInterVerse(null)}>×</button>
             <div className="signal-line">Word by word · {originalLanguage(bookIdx, bookCode, chapter, interVerse)}</div>
-            <h3>{bookName} {chapter}:{interVerse}</h3>
+            <h3>{`${bookName} ${chapter}:${interVerse}`}</h3>
             <div className="occ-nav">
               <button className="occ-btn" disabled={interIdx <= 0} onClick={() => { if (interIdx > 0) setInterVerse(interList[interIdx - 1]); }}>◀ Previous</button>
               <button className="occ-btn" disabled={interIdx < 0 || interIdx >= interList.length - 1} onClick={() => { if (interIdx >= 0 && interIdx < interList.length - 1) setInterVerse(interList[interIdx + 1]); }}>Next ▶</button>
@@ -679,7 +708,7 @@ export default function Home() {
         <div className="transmission-backdrop" onClick={() => closeTag()}>
           <div className="transmission" role="dialog" aria-modal="true" aria-label={openTag.name} onClick={(e) => e.stopPropagation()}>
             <button className="modal-x" aria-label="Close" onClick={() => closeTag()}>×</button>
-            <div className="signal-line">{openTag.icon} {kindLabel(openTag.kind, openTag.detail).toUpperCase()}</div>
+            <div className="signal-line">{mark(openTag.icon)} {kindLabel(openTag.kind, openTag.detail).toUpperCase()}</div>
             {tagGroup && tagGroup.length > 1 && <p className="plain-note">This word has {tagGroup.length} cards. Card {tagGroupIndex + 1}.</p>}
             <p className="t-text"><strong>{openTag.name}</strong>{openTag.detail && <span className="card-note">{openTag.detail}</span>}</p>
             {(() => {
@@ -725,7 +754,7 @@ export default function Home() {
                         <div className="occ-book-name">{books.find((b) => b.code === g.code)?.name ?? g.code}</div>
                         <div className="occ-refs">
                           {g.refs.map(({ ch, v, i }) => (
-                            <button key={i} className={`occ-ref${i === tagIndex ? " occ-current" : ""}`} onClick={() => setTagIndex(i)}>{ch}:{v}</button>
+                            <button key={i} className={`occ-ref${i === tagIndex ? " occ-current" : ""}`} onClick={(e) => { setTagIndex(i); toTop(e); }}>{ch}:{v}</button>
                           ))}
                         </div>
                       </div>
@@ -769,7 +798,7 @@ export default function Home() {
                       <div className="occ-book-name">{books.find((b) => b.code === g.code)?.name ?? g.code}</div>
                       <div className="occ-refs">
                         {g.refs.map(({ ch, v, i }) => (
-                          <button key={i} className={`occ-ref${i === occIndex ? " occ-current" : ""}`} onClick={() => setOccIndex(i)}>{ch}:{v}</button>
+                          <button key={i} className={`occ-ref${i === occIndex ? " occ-current" : ""}`} onClick={(e) => { setOccIndex(i); toTop(e); }}>{ch}:{v}</button>
                         ))}
                       </div>
                     </div>

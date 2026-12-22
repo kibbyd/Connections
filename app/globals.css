@@ -12,6 +12,12 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 button { font: inherit; }
 html, body { height: 100%; }
+/* Scrollbars take the colour of what they scroll. The reader keeps room for
+   its own, and stands still while a card is open, so only the card scrolls. */
+html { scrollbar-color: #2a6b7a #0a0f14; scrollbar-gutter: stable; }
+html:has(.transmission-backdrop, .map-backdrop) { overflow: hidden; }
+.transmission { scrollbar-color: #a39874 #f5eedd; }
+.transmission.tv { scrollbar-color: #5a6074 #14161c; }
 body {
   background: var(--bg);
   color: var(--paper);
@@ -57,14 +63,17 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
 }
 .transmission h3 { font-size: 1.6rem; margin: 0.5rem 0 0.2rem; }
 .transmission p.t-text { font-size: 1.3rem; line-height: 1.7; margin: 1.25rem 0; }
-.picker { display: flex; gap: 0.9rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+/* Book, chapter, verse, previous and next: one row, or two even rows on a phone. */
+.picker { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
+.picker select { flex: 1 1 auto; min-width: 0; }
+.picker .nav-btn { flex: none; white-space: nowrap; }
 .picker select {
   background: var(--panel); color: var(--paper); border: 1px solid var(--line);
-  border-radius: 999px; padding: 0.8rem 1.15rem; font-size: 1.05rem; font-family: inherit;
+  border-radius: 999px; padding: 0.8rem 0.9rem; font-size: 1rem; font-family: inherit;
 }
 .nav-btn {
   background: var(--panel); color: var(--paper); border: 1px solid var(--line);
-  border-radius: 999px; padding: 0.8rem 1.15rem; font-size: 1.05rem; cursor: pointer;
+  border-radius: 999px; padding: 0.8rem 0.95rem; font-size: 1rem; cursor: pointer;
 }
 .nav-btn:disabled { opacity: 0.35; cursor: default; }
 .chapter-foot { display: flex; justify-content: space-between; gap: 0.9rem; margin-top: 2.4rem; flex-wrap: wrap; }
@@ -77,6 +86,11 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
 }
 @media (max-width: 819px) {
   main { display: flex; flex-direction: column; }
+}
+@media (max-width: 659px) {
+  .picker { display: grid; grid-template-columns: repeat(6, 1fr); }
+  .picker > * { grid-column: span 2; }
+  .picker > :nth-child(-n + 2) { grid-column: span 3; }
 }
 /* Transmission card: one connection, room to breathe */
 @media (max-width: 560px) {
@@ -106,7 +120,7 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
   padding: 0.45rem 0.6rem; margin: -0.45rem -0.05rem; vertical-align: super; opacity: 0.85;
 }
 .verse-link:hover { opacity: 1; transform: scale(1.15); }
-.verse-link.tag-icon { font-size: 1.6em; opacity: 1; color: #f2d492; vertical-align: super; }
+.verse-link.tag-icon { font-size: 0.85em; opacity: 1; color: #f2d492; }
 .interlinear { max-width: min(880px, 94vw); }
 .inter-english { font-weight: 700; }
 .inter-original { font-size: 1.35rem; margin: 4px 0; }
@@ -115,8 +129,8 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
 .verse-link.aleph { font-size: 0.7em; letter-spacing: 0.02em; color: #f2d492; opacity: 1; font-weight: 700; }
 
 
-.modal-x { position: absolute; top: 14px; right: 18px; background: none; border: none; font-size: 1.8rem; line-height: 1; cursor: pointer; color: inherit; opacity: .75; padding: 10px 14px; }
-.modal-x:hover { opacity: 1; }
+/* The close button stays in reach while a long card scrolls under it. */
+.modal-x { position: sticky; float: right; top: 0; z-index: 2; margin: -1.6rem -1.6rem 0 0.5rem; background: inherit; border: none; border-radius: 999px; font-size: 1.8rem; line-height: 1; cursor: pointer; color: inherit; padding: 10px 14px; }
 .interlinear { width: min(960px, 96vw); }
 
 .inter-stack { display: flex; flex-direction: column; gap: 14px; margin: 20px 0; }
@@ -156,16 +170,19 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
   .interlinear { max-width: 100%; }
 }
 
-.occ-guide { margin: 1.25rem 0; max-height: 40vh; overflow-y: auto; }
+/* The list of verses is part of the card: the card scrolls, the list doesn't. */
+.occ-guide { margin: 1.25rem 0; }
 .occ-book { margin-bottom: 14px; }
 .occ-book-name { font-weight: 700; margin-bottom: 8px; }
 .occ-refs { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .occ-refs .occ-ref { padding: 10px 14px; font-variant-numeric: tabular-nums; }
 
-.marked-word { position: relative; display: inline-block; white-space: nowrap; max-width: 100%; vertical-align: baseline; background: none; border: none; font: inherit; color: inherit; padding: 0.1rem 0.15rem; margin: -0.1rem -0.15rem; cursor: pointer; }
-.mw-icons { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-.mw-glyph { font-size: 2.2em; line-height: 1; opacity: 1; color: #f2d492; }
-.mw-text { position: relative; z-index: 1; text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg), 0 0 9px var(--bg), 0 0 3px var(--bg); }
+/* A marked word reads as plain text. Its icon is a small raised mark in its
+   own space before the word, like a footnote mark, so it never covers a word. */
+.marked-word { cursor: pointer; }
+.marked-word:hover, .marked-word:focus-visible { text-decoration: underline; text-decoration-color: #f2d492; text-underline-offset: 0.2em; }
+.mw-icons { font-size: 0.66em; line-height: 0; vertical-align: 0.4em; margin-right: 0.1em; color: #f2d492; user-select: none; -webkit-user-select: none; }
+.mw-icons, .tag-icon { font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "Noto Sans Symbols", "Apple Symbols", Georgia, serif; }
 
 /* Interlinear strip inside transmission / tag / channel cards */
 .inter-strip { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.1rem 0 0.5rem; }
@@ -202,7 +219,12 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
    under group headings, and a "Linked from" backlinks section where
    the quotation data carries direction. Static at every width — a
    scrolling column; the ring is retired. No animation, no physics. */
-.web-modal { width: min(64rem, 100%); height: min(46rem, 94vh); }
+.web-modal { width: min(64rem, 100%); height: min(46rem, 94vh); overflow: hidden; }
+/* On a very short screen the whole window scrolls instead of a thin strip of it. */
+@media (max-height: 520px) {
+  .web-modal { height: auto; overflow-y: auto; }
+  .web-modal .web-note { flex: none; overflow: visible; }
+}
 /* The trail: every verse visited since the web opened, in visit order.
    It sits between the modal head and the note, outside the scroll
    area, so it is visible whenever the web is open — the reader's

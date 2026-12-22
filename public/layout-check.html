@@ -1,0 +1,60 @@
+<!doctype html><meta charset="utf-8"><title>Layout check</title>
+<body style="margin:0;background:#fff;font:14px monospace"><pre id="out">running</pre><div id="box"></div>
+<script>
+const out=document.getElementById('out'),L=[];const say=t=>{L.push(t);out.textContent=L.join('\n')};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const until=async(f,ms=12000)=>{const t=Date.now();while(Date.now()-t<ms){try{const v=f();if(v)return v}catch(e){}await wait(40)}return null};
+const VIEWS=(new URLSearchParams(location.search).get('v')||'1920x959,1440x900,1280x800,962x601,800x1280,601x962,390x844,360x740').split(',').map(x=>x.split('x').map(Number));
+const CH=(new URLSearchParams(location.search).get('c')||'GEN 1,EXO 6,JDG 9,MRK 1,MRK 6,2KI 20,1SA 17,JHN 6,1CH 1,NUM 26,ACT 7,1KI 11,GEN 46,MAT 1,LUK 1,GEN 41,2KI 23,PSA 23,PSA 119,ISA 53,EST 8,ROM 8,REV 21,3JN 1').split(',').map(x=>x.split(' '));
+const pick=(w,sel,val)=>{const e=w.document.querySelector(sel);Object.getOwnPropertyDescriptor(w.HTMLSelectElement.prototype,'value').set.call(e,val);e.dispatchEvent(new w.Event('change',{bubbles:true}))};
+const hit=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
+const rects=(d,n,i,j)=>{const r=d.createRange();r.setStart(n,i);r.setEnd(n,j);return [...r.getClientRects()].filter(x=>x.width>0)};
+const scrollers=w=>[...w.document.querySelectorAll('*')].filter(e=>{const s=w.getComputedStyle(e),r=e.getBoundingClientRect();if(!r.width)return false;const root=e===w.document.documentElement;if(root)return s.overflowY!=='hidden'&&e.scrollHeight>e.clientHeight+1;if(e===w.document.body)return false;return /auto|scroll/.test(s.overflowY)&&e.scrollHeight>e.clientHeight+1&&e.tagName!=='SELECT'}).map(e=>e.className||e.tagName);
+function chapter(w){const d=w.document,res={icons:0,words:0,over:[],comma:0,side:0};
+ for(const p of d.querySelectorAll('.verses p')){
+  const words=[],icons=[];const tw=d.createTreeWalker(p,4);let n;
+  while(n=tw.nextNode()){const inIcon=n.parentElement.closest('.mw-icons,.mw-glyph,.verse-link');
+   if(inIcon){for(const r of rects(d,n,0,n.length))icons.push(r)}
+   else if(!n.parentElement.closest('sup')){const re=/\S+/g;let m;while(m=re.exec(n.data))for(const r of rects(d,n,m.index,m.index+m[0].length))words.push([r,m[0]])}}
+  res.icons+=icons.length;res.words+=words.length;
+  for(const i of icons)for(const [r,t] of words)if(hit(i,r))res.over.push(p.id+' '+t);
+  for(const m of p.querySelectorAll('.marked-word')){const x=m.nextSibling;if(x&&x.nodeType===3&&/^[,.;:!?’”)]/.test(x.data)){const a=rects(d,x,0,1)[0],b=[...m.getClientRects()].pop();if(a&&b&&a.top>b.bottom-2)res.comma++}}
+  for(const [r] of words)if(r.right>w.document.documentElement.clientWidth+1)res.side++;}
+ return res}
+(async()=>{let bad=0;L.length=0;
+ for(const [W,H] of VIEWS){
+  const f=document.createElement('iframe');f.style.cssText=`width:${W}px;height:${H}px;border:0;display:block`;f.src='/';const box=document.getElementById('box');box.replaceChildren(f);
+  await new Promise(r=>f.onload=r);const w=f.contentWindow,d=w.document;
+  await until(()=>d.querySelectorAll('select[aria-label=Book] option').length===66);
+  if(location.search.includes('old')){const e=d.createElement('style');e.textContent='.marked-word{position:relative;display:inline-block;white-space:nowrap}.mw-icons{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:2.2em;line-height:1}.picker{flex-wrap:wrap;gap:.9rem}.picker select{flex:none;padding:.8rem 1.15rem;font-size:1.05rem}.occ-guide{max-height:40vh;overflow-y:auto}';d.head.append(e)}
+  let ti=0,tw=0,to=0,tc=0,ts=0,heads=0,ex=[];
+  for(const [b,c] of CH){pick(w,'select[aria-label=Book]',b);await wait(30);if(c!=='1')pick(w,'select[aria-label=Chapter]',c);
+   const name=d.querySelector(`option[value="${b}"]`).textContent;
+   const ok=await until(()=>d.querySelector('.reader h2').textContent.replace(/\s/g,'')===(name+c).replace(/\s/g,'')&&d.querySelector('.verses p[id]')&&d.querySelector('.aleph'));
+   await until(()=>d.querySelector('.marked-word'),1500);await wait(150);
+   if(d.querySelector('.reader h2').textContent===name+' '+c)heads++;
+   const r=chapter(w);ti+=r.icons;tw+=r.words;to+=r.over.length;tc+=r.comma;ts+=r.side;if(r.over.length)ex.push(b+c+': '+r.over.slice(0,3).join(', '));if(!ok)ex.push(b+c+' did not load')}
+  const kids=[...d.querySelectorAll('.picker>*')].map(e=>e.getBoundingClientRect()),rows=new Set(kids.map(r=>Math.round(r.top))).size;
+  const cut=[...d.querySelectorAll('.picker select')].filter(e=>e.scrollWidth>e.clientWidth+1).length;
+  const wide=d.documentElement.scrollWidth>d.documentElement.clientWidth;
+  say(`${W}x${H}: ${CH.length} chapters, ${ti} icons, ${tw} words | icons over words ${to} | stray commas ${tc} | words past edge ${ts} | headings right ${heads}/${CH.length} | nav rows ${rows} | sideways scroll ${wide}`+(ex.length?' | '+ex.slice(0,6).join(' ; '):''));
+  // windows and cards
+  const esc=async()=>{w.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape'}));await wait(200)};
+  const go=async(b,c)=>{pick(w,'select[aria-label=Book]',b);await wait(30);if(c!=='1')pick(w,'select[aria-label=Chapter]',c);await until(()=>d.querySelector('.reader h2').textContent.replace(/\s/g,'').endsWith(c)&&d.querySelector('select[aria-label=Book]').value===b&&d.querySelector('.marked-word'));await wait(300)};
+  for(const [b,c,v] of [['GEN','32','28'],['EXO','6','13'],['MAT','1','1'],['EST','8','9']]){
+   await go(b,c);const btn=await until(()=>d.querySelector(`[aria-label="Connections for verse ${v}"]`));if(!btn){say('  no link '+b+c+':'+v);continue}
+   btn.click();const t0=Date.now();let blank=0,first=null;const want=()=>d.querySelector('.web-centre-card p')?.textContent??'';
+   while(Date.now()-t0<1500){const t=want();if(d.querySelector('.web-centre-card')&&!t)blank++;if(first===null&&t&&t!=='Loading…')first=Date.now()-t0;await wait(8)}
+   await until(()=>d.querySelector('.web-card'));const ctr=d.querySelector('.web-centre-card').getBoundingClientRect(),note=d.querySelector('.web-note').getBoundingClientRect();
+   say(`  connections ${b}${c}:${v}: text after ${first}ms, blank frames ${blank}, ${want().length} letters, scrollbars ${JSON.stringify(scrollers(w))}, list height ${Math.round(note.height)}`);
+   const card=d.querySelector('.web-card');card.click();await wait(400);say(`    after a jump: "${want().slice(0,30)}" box in view ${d.querySelector('.web-centre-card').getBoundingClientRect().top>=d.querySelector('.web-note').getBoundingClientRect().top-1}`);await esc()}
+  for(const [b,c,l] of [['MAT','1','King: David'],['EXO','6','Person: Moses'],['MRK','1','Person: Jesus']]){
+   await go(b,c);const m=d.querySelector(`.marked-word[aria-label="${l}"]`);if(!m){say('  no card '+l);continue}m.click();await wait(700);const t=d.querySelector('.transmission');
+   const s=scrollers(w);t.scrollTo({top:t.scrollHeight});await wait(150);const x=d.querySelector('.modal-x').getBoundingClientRect(),tr=t.getBoundingClientRect();
+   const refs=t.querySelectorAll('.occ-ref');refs[refs.length-1].click();await wait(900);
+   say(`  card ${l}: ${refs.length} verses, scrollbars ${JSON.stringify(s)}, close button in view at the end ${x.top>=tr.top-1&&x.bottom<=tr.bottom}, back to the text ${t.scrollTop===0}, text "${t.querySelector('.occ-verse').textContent.slice(0,24)}"`);await esc()}
+  await go('GEN','32');d.querySelector('[aria-label="History for verse 28"]').click();await wait(600);say('  History card: scrollbars '+JSON.stringify(scrollers(w)));await esc();
+  d.querySelector('.aleph').click();await wait(600);const wb=scrollers(w);const k=d.querySelector('.transmission .strong-link');if(k){k.click();await wait(700)}say('  word by word: scrollbars '+JSON.stringify(wb)+', every verse with this word: '+JSON.stringify([...d.querySelectorAll('.tv')].map(e=>e.scrollHeight>e.clientHeight))+' all '+JSON.stringify(scrollers(w)));await esc();await esc();
+ }
+ say('DONE')})().catch(e=>say('STOPPED '+e.message+' '+e.stack));
+</script>
