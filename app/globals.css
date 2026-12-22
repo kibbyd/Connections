@@ -20,6 +20,18 @@ html:has(.transmission-backdrop, .map-backdrop) { overflow: hidden; }
 .transmission-backdrop:has(~ .transmission-backdrop) .transmission { overflow: hidden; }
 .transmission { scrollbar-color: #a39874 #f5eedd; }
 .transmission.tv { scrollbar-color: #5a6074 #14161c; }
+/* With a mouse the browser adds small arrows to each end of the bar, which sat
+   half off the edge. The same bar in the same colours, without the arrows. */
+@supports selector(::-webkit-scrollbar) {
+  @media (hover: hover) and (pointer: fine) {
+    html { scrollbar-color: auto; --bar: #2a6b7a; --bar-back: #0a0f14; }
+    .transmission { scrollbar-color: auto; --bar: #a39874; --bar-back: #f5eedd; }
+    .transmission.tv { scrollbar-color: auto; --bar: #5a6074; --bar-back: #14161c; }
+    ::-webkit-scrollbar { width: 15px; height: 15px; }
+    ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: var(--bar-back); }
+    ::-webkit-scrollbar-thumb { background: var(--bar); border: 3px solid var(--bar-back); border-radius: 8px; }
+  }
+}
 body {
   background: var(--bg);
   color: var(--paper);
@@ -129,7 +141,7 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
 .inter-original { font-size: 1.35rem; margin: 4px 0; }
 .inter-meta { font-size: .8rem; opacity: .7; margin-top: 2px; }
 
-.verse-link.aleph { font-size: 0.7em; letter-spacing: 0.02em; color: #f2d492; opacity: 1; font-weight: 700; }
+.verse-link.aleph { font-size: 1.15em; color: #f2d492; opacity: 1; font-weight: 700; }
 
 
 /* The close button stays in reach while a long card scrolls under it. */

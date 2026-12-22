@@ -6,6 +6,7 @@ import { kindLabel, originalLanguage, wordSort, cleanEnglish, cleanOriginal, WOR
 import Web3D from "./web3d";
 import HistoryList, { type HistoryEntry } from "./history";
 import Icon from "./icons";
+import { useCleanFold } from "./fold";
 
 // The Connections Web is a Zettelkasten note view (Daniel's decision,
 // 2026-12-19): every verse is a note. The view shows the note (reference
@@ -80,6 +81,9 @@ interface VerseRef { book: string; chapter: number; verse: number; }
 interface WebGroup { id: string; label: string; icon: string; badge: string; colour: string; nodes: VerseRef[]; }
 
 const toTop = (e: React.MouseEvent) => e.currentTarget.closest(".transmission")?.scrollTo({ top: 0 });
+// The mark that opens word by word: a letter from the verse's own alphabet.
+// Aramaic is written in the same letters as Hebrew.
+const languageLetter = (language: string) => language === "Greek" ? "Ω" : "א";
 const LOADING = "Loading…";
 const NOT_LOADED = "This verse could not be loaded. Check your connection and try again.";
 
@@ -329,6 +333,10 @@ export default function Home() {
   // first overlay pushes one history entry, the back gesture closes the
   // topmost overlay instead of leaving the app, and closing the last
   // overlay through the UI pops that entry again.
+  const interCard = useRef<HTMLDivElement>(null);
+  const histCard = useRef<HTMLDivElement>(null);
+  useCleanFold(interCard, interVerse);
+  useCleanFold(histCard, histVerse);
   const anyOverlay = !!(web3d || webCentre || interVerse !== null || openTag || occStrong || histVerse);
   const overlayPushed = useRef(false);
   const popClose = useRef(false);
@@ -428,16 +436,19 @@ export default function Home() {
     // untruncated.
     const wanted = new Map<string, VerseRef>();
     for (const g of [...webGroups, ...webBackGroups]) for (const n of g.nodes) wanted.set(refKey(n), n);
+    // Each verse shows as soon as its own book is in, not when the last book
+    // of the longest list is; a book that fails says so on its cards.
+    const byBook = new Map<string, VerseRef[]>();
+    for (const r of wanted.values()) { if (!byBook.has(r.book)) byBook.set(r.book, []); byBook.get(r.book)!.push(r); }
     let live = true;
-    Promise.all([...new Set([...wanted.values()].map((r) => r.book))].map((c) => loadBook(c))).then(() => {
-      if (!live) return;
-      const out: Record<string, string> = {};
-      for (const [k, r] of wanted) {
-        const d = bookCache.current[r.book];
-        out[k] = (d?.chapters?.[String(r.chapter)] ?? []).find((x: { v: number }) => x.v === r.verse)?.text ?? "";
-      }
-      setWebTexts(out);
-    }).catch(() => {});
+    const textsOf = (code: string) => {
+      const d = bookCache.current[code];
+      return Object.fromEntries((byBook.get(code) ?? []).map((r) => [refKey(r),
+        (d?.chapters?.[String(r.chapter)] ?? []).find((x: { v: number }) => x.v === r.verse)?.text ?? NOT_LOADED]));
+    };
+    const codes = [...byBook.keys()];
+    setWebTexts(Object.assign({}, ...codes.filter((c) => bookCache.current[c]).map(textsOf)));
+    for (const c of codes) if (!bookCache.current[c]) loadBook(c).then(() => { if (live) setWebTexts((was) => ({ ...was, ...textsOf(c) })); });
     return () => { live = false; };
   }, [webGroups, webBackGroups, webCentre, loadBook]);
 
@@ -538,12 +549,12 @@ export default function Home() {
                   {interlinear[String(chapter)]?.[String(verse.v)] && (
                     <button className="verse-link aleph" title={`Word by word: ${bookName} ${chapter}:${verse.v}`}
                       aria-label={`${originalLanguage(bookIdx, bookCode, chapter, verse.v)}, word by word, verse ${verse.v}`}
-                      onClick={() => setInterVerse(verse.v)}>{originalLanguage(bookIdx, bookCode, chapter, verse.v)}</button>
+                      onClick={() => setInterVerse(verse.v)}>{languageLetter(originalLanguage(bookIdx, bookCode, chapter, verse.v))}</button>
                   )}
                   {history[`${bookCode}.${chapter}.${verse.v}`] && (
                     <button className="verse-link aleph hist-mark" title={`History: ${bookName} ${chapter}:${verse.v}`}
                       aria-label={`History for verse ${verse.v}`}
-                      onClick={() => setHistVerse({ book: bookCode, chapter, verse: verse.v })}>History</button>
+                      onClick={() => setHistVerse({ book: bookCode, chapter, verse: verse.v })}><Icon name="history" /></button>
                   )}
                   <sup>{verse.v}</sup>{(() => {
                     const pinned = (tags[String(chapter)] ?? []).filter((t) => t.verse === verse.v && t.match && verse.text.includes(t.match));
@@ -656,7 +667,7 @@ export default function Home() {
 
       {interVerse !== null && interlinear[String(chapter)]?.[String(interVerse)] && (
         <div className="transmission-backdrop" onClick={() => setInterVerse(null)}>
-          <div className="transmission interlinear" role="dialog" aria-modal="true" aria-label={`Word by word, ${bookName} ${chapter}:${interVerse}`} onClick={(e) => e.stopPropagation()}>
+          <div ref={interCard} className="transmission interlinear" role="dialog" aria-modal="true" aria-label={`Word by word, ${bookName} ${chapter}:${interVerse}`} onClick={(e) => e.stopPropagation()}>
             <button className="modal-x" aria-label="Close" onClick={() => setInterVerse(null)}>×</button>
             <div className="signal-line">Word by word · {originalLanguage(bookIdx, bookCode, chapter, interVerse)}</div>
             <h3>{`${bookName} ${chapter}:${interVerse}`}</h3>
@@ -695,7 +706,7 @@ export default function Home() {
 
       {histVerse && history[refKey(histVerse)] && (
         <div className="transmission-backdrop" onClick={() => setHistVerse(null)}>
-          <div className="transmission" role="dialog" aria-modal="true" aria-label={`History for ${refLabel(histVerse)}`} onClick={(e) => e.stopPropagation()}>
+          <div ref={histCard} className="transmission" role="dialog" aria-modal="true" aria-label={`History for ${refLabel(histVerse)}`} onClick={(e) => e.stopPropagation()}>
             <button className="modal-x" aria-label="Close" onClick={() => setHistVerse(null)}>×</button>
             <div className="signal-line">HISTORY</div>
             <div className="occ-ref-line">{refLabel(histVerse)}</div>

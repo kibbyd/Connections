@@ -24,6 +24,7 @@ const SHAPES: Record<string, React.ReactNode> = {
   "Names of God": <path d="M12 2.5 20.2 16.8H3.8ZM12 21.5 3.8 7.2H20.2Z" {...line} strokeWidth={1.7} />,
   Covenants: <path d="M12 12C9.6 8.4 7.8 7.4 6 7.4A4.6 4.6 0 0 0 6 16.6C7.8 16.6 9.6 15.6 12 12 14.4 8.4 16.2 7.4 18 7.4A4.6 4.6 0 0 1 18 16.6C16.2 16.6 14.4 15.6 12 12Z" {...line} />,
   Prayers: <path d="M12 3.5V16M12 3.5C10.2 3.5 9.8 5 9.4 7L8.2 13 4.6 16.8 8 21 12 17.6 16 21 19.4 16.8 15.8 13 14.6 7C14.2 5 13.8 3.5 12 3.5Z" {...line} strokeWidth={1.8} />,
+  history: <><path d="M6 6V18M18 6V18M9.2 10.2H14.8M9.2 13.8H14.8" {...line} strokeLinecap="butt" /><path d="M4.5 2H19.5A2.5 2.5 0 0 1 19.5 7H4.5A2.5 2.5 0 0 1 4.5 2ZM4.5 17H19.5A2.5 2.5 0 0 1 19.5 22H4.5A2.5 2.5 0 0 1 4.5 17Z" fill="currentColor" /></>,
   link: <path d="M10 14A4.6 4.6 0 0 0 16.6 14.3L20 10.9A4.6 4.6 0 0 0 13.4 4.4L11.6 6.2M14 10A4.6 4.6 0 0 0 7.4 9.7L4 13.1A4.6 4.6 0 0 0 10.6 19.6L12.4 17.8" {...line} strokeWidth={2.4} />,
   quote: <path d="M10.4 5.5C6 6.6 3 10 3 14.6A4 4 0 1 0 7 10.8C7.4 9.2 8.8 7.9 11 7.2ZM20.9 5.5C16.5 6.6 13.5 10 13.5 14.6A4 4 0 1 0 17.5 10.8C17.9 9.2 19.3 7.9 21.5 7.2Z" fill="currentColor" />,
   prev: <path d="M19 3.5V20.5L4.5 12Z" fill="currentColor" />,
