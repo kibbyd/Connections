@@ -5,7 +5,7 @@ import { catalogues } from "../lib/data";
 import { kindLabel, originalLanguage, wordSort, cleanEnglish, cleanOriginal, WORD_NUMBER_NOTE } from "../lib/labels";
 import Web3D from "./web3d";
 import HistoryList, { type HistoryEntry } from "./history";
-import Icon from "./icons";
+import Icon, { Letter } from "./icons";
 import { useCleanFold } from "./fold";
 
 // The Connections Web is a Zettelkasten note view (Daniel's decision,
@@ -549,7 +549,7 @@ export default function Home() {
                   {interlinear[String(chapter)]?.[String(verse.v)] && (
                     <button className="verse-link aleph" title={`Word by word: ${bookName} ${chapter}:${verse.v}`}
                       aria-label={`${originalLanguage(bookIdx, bookCode, chapter, verse.v)}, word by word, verse ${verse.v}`}
-                      onClick={() => setInterVerse(verse.v)}>{languageLetter(originalLanguage(bookIdx, bookCode, chapter, verse.v))}</button>
+                      onClick={() => setInterVerse(verse.v)}><Letter>{languageLetter(originalLanguage(bookIdx, bookCode, chapter, verse.v))}</Letter></button>
                   )}
                   {history[`${bookCode}.${chapter}.${verse.v}`] && (
                     <button className="verse-link aleph hist-mark" title={`History: ${bookName} ${chapter}:${verse.v}`}
@@ -668,7 +668,7 @@ export default function Home() {
       {interVerse !== null && interlinear[String(chapter)]?.[String(interVerse)] && (
         <div className="transmission-backdrop" onClick={() => setInterVerse(null)}>
           <div ref={interCard} className="transmission interlinear" role="dialog" aria-modal="true" aria-label={`Word by word, ${bookName} ${chapter}:${interVerse}`} onClick={(e) => e.stopPropagation()}>
-            <button className="modal-x" aria-label="Close" onClick={() => setInterVerse(null)}>×</button>
+            <button className="modal-x" aria-label="Close" onClick={() => setInterVerse(null)}><Letter>×</Letter></button>
             <div className="signal-line">Word by word · {originalLanguage(bookIdx, bookCode, chapter, interVerse)}</div>
             <h3>{`${bookName} ${chapter}:${interVerse}`}</h3>
             <div className="occ-nav">
@@ -707,7 +707,7 @@ export default function Home() {
       {histVerse && history[refKey(histVerse)] && (
         <div className="transmission-backdrop" onClick={() => setHistVerse(null)}>
           <div ref={histCard} className="transmission" role="dialog" aria-modal="true" aria-label={`History for ${refLabel(histVerse)}`} onClick={(e) => e.stopPropagation()}>
-            <button className="modal-x" aria-label="Close" onClick={() => setHistVerse(null)}>×</button>
+            <button className="modal-x" aria-label="Close" onClick={() => setHistVerse(null)}><Letter>×</Letter></button>
             <div className="signal-line">HISTORY</div>
             <div className="occ-ref-line">{refLabel(histVerse)}</div>
             <p className="t-text occ-verse">{verses.find((x) => x.v === histVerse.verse)?.text ?? ""}</p>
@@ -723,7 +723,7 @@ export default function Home() {
       {openTag && (
         <div className="transmission-backdrop" onClick={() => closeTag()}>
           <div className="transmission" role="dialog" aria-modal="true" aria-label={openTag.name} onClick={(e) => e.stopPropagation()}>
-            <button className="modal-x" aria-label="Close" onClick={() => closeTag()}>×</button>
+            <button className="modal-x" aria-label="Close" onClick={() => closeTag()}><Letter>×</Letter></button>
             <div className="signal-line"><Icon name={openTag.kind} /> {kindLabel(openTag.kind, openTag.detail).toUpperCase()}</div>
             {tagGroup && tagGroup.length > 1 && <p className="plain-note">This word has {tagGroup.length} cards. Card {tagGroupIndex + 1}.</p>}
             <p className="t-text"><strong>{openTag.name}</strong>{openTag.detail && <span className="card-note">{openTag.detail}</span>}</p>
@@ -785,7 +785,7 @@ export default function Home() {
       {occStrong && (
         <div className="transmission-backdrop" onClick={() => setOccStrong(null)}>
           <div className="transmission interlinear tv" role="dialog" aria-modal="true" aria-label="Every verse with this word" onClick={(e) => e.stopPropagation()}>
-            <button className="modal-x" aria-label="Close" onClick={() => setOccStrong(null)}>×</button>
+            <button className="modal-x" aria-label="Close" onClick={() => setOccStrong(null)}><Letter>×</Letter></button>
             <div className="signal-line">Every verse with this word</div>
             <h3>{strongs[occStrong]?.lemma ? <><span dir="auto">{strongs[occStrong].lemma}</span>{strongs[occStrong].translit ? ` (${strongs[occStrong].translit})` : ""} · </> : null}{(occurrences[occStrong] ?? []).length} verses</h3>
             <p className="plain-note">Word no. {occStrong}. {WORD_NUMBER_NOTE}</p>

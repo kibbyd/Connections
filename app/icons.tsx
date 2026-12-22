@@ -1,6 +1,9 @@
-// Every mark in the app, drawn here as a shape. None is a character from a
-// font, so a device with no symbol or emoji font shows the same marks as any
-// other. Each takes the colour and the size of the text around it.
+import { useLayoutEffect, useRef, useState } from "react";
+
+// The marks in the app, drawn here as shapes. None is a character from a font,
+// so a device with no symbol or emoji font shows the same marks as any other.
+// Each takes the colour of the text around it. All are one size: every
+// drawing is cropped to its own edges and shown --icon wide or tall (globals.css).
 const line = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const HEART = "M12.6 13.2C6 14.6 2.6 11.4 3.2 7.6 3.7 4.4 7.8 3.2 10 6.4 11.4 2.6 16 1.8 18.4 4.6 21.4 8.2 18 12 12.6 13.2Z";
 const STAR = "M12 1.5 14.7 9.3 22.5 12 14.7 14.7 12 22.5 9.3 14.7 1.5 12 9.3 9.3Z";
@@ -32,6 +35,61 @@ const SHAPES: Record<string, React.ReactNode> = {
   to: <path d="M3 12H20.5M14 5.5 20.5 12 14 18.5" {...line} />,
 };
 
+// The smallest square around each drawing, its line width included.
+const EDGES: Record<string, string> = {
+  Family: "1.99 2.93 18.67 18.67",
+  "Parables of Jesus": "2.93 3.34 18.67 18.67",
+  Definitions: "1.82 1.82 20.36 20.36",
+  Parallels: "2 2 20 20",
+  Places: "1 1 22 22",
+  Kings: "2.5 3.1 19 19",
+  Peoples: "2.75 2.5 18.5 18.5",
+  DailyLife: "2.6 3.3 18.8 18.8",
+  Prophets: "1.5 1.5 21 21",
+  "Miracles of Jesus": "0.65 0.65 22.7 22.7",
+  Measures: "1.15 0.9 21.7 21.7",
+  Mountains: "2 2 20 20",
+  Waters: "2 2.25 20 20",
+  Festivals: "2 2 20 20",
+  "Names of God": "1.65 1.65 20.7 20.7",
+  Covenants: "0.4 0.4 23.2 23.2",
+  Prayers: "2.35 2.6 19.3 19.3",
+  history: "2 2 20 20",
+  link: "1.47 1.47 21.06 21.06",
+  quote: "3 2.9 18.5 18.5",
+  prev: "3.25 3.5 17 17",
+  next: "3.75 3.5 17 17",
+  to: "2 2.25 19.5 19.5",
+};
+
 export default function Icon({ name }: { name: string }) {
-  return <svg className="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{SHAPES[name]}</svg>;
+  return <svg className="ic" viewBox={EDGES[name]} aria-hidden="true" focusable="false">{SHAPES[name]}</svg>;
+}
+
+// A letter used as a mark: the Hebrew א, the Greek Ω and the close ×. It keeps
+// the shape the reader's own font gives it, measured there, so it comes out the
+// same size as the drawn marks whatever the font.
+const measured = new Map<string, string>();
+function edgesOf(letter: string, el: Element) {
+  const { fontStyle, fontWeight, fontFamily } = getComputedStyle(el);
+  const font = `${fontStyle} ${fontWeight} 100px ${fontFamily}`;
+  const known = measured.get(font + letter);
+  if (known) return known;
+  const pen = document.createElement("canvas").getContext("2d");
+  if (!pen) return null;
+  pen.font = font; pen.textAlign = "left"; pen.direction = "ltr";
+  const m = pen.measureText(letter);
+  const w = m.actualBoundingBoxRight + m.actualBoundingBoxLeft, h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+  const side = Math.max(w, h);
+  if (!(side > 0)) return null;
+  const box = [(w - side) / 2 - m.actualBoundingBoxLeft, (h - side) / 2 - m.actualBoundingBoxAscent, side, side].map((n) => n.toFixed(2)).join(" ");
+  measured.set(font + letter, box);
+  return box;
+}
+
+export function Letter({ children }: { children: string }) {
+  const svg = useRef<SVGSVGElement>(null);
+  const [box, setBox] = useState("0 -61 62 62");
+  useLayoutEffect(() => { const b = svg.current && edgesOf(children, svg.current); if (b) setBox(b); }, [children]);
+  return <svg ref={svg} className="ic" viewBox={box} aria-hidden="true" focusable="false"><text x="0" y="0" fontSize="100" direction="ltr" fill="currentColor">{children}</text></svg>;
 }
