@@ -9,6 +9,9 @@ export interface HistoryEntry {
   // What the Bible text itself says or leaves unsaid at this point.
   bible?: string;
   records: { text: string; ref: string }[];
+  // A find goes in only with all four: where it is now, who found it, when,
+  // and where that is published.
+  find?: { held: string; by: string; when: string; published: string };
 }
 interface VerseRef { book: string; chapter: number; verse: number; }
 
@@ -34,6 +37,14 @@ export default function HistoryList({ entries, here, refLabel, onGo }: { entries
                 <p className="hist-ref">{r.ref}</p>
               </div>
             ))}
+            {e.find && (
+              <dl className="hist-find">
+                <dt>Where it is now</dt><dd>{e.find.held}</dd>
+                <dt>Who found it</dt><dd>{e.find.by}</dd>
+                <dt>When</dt><dd>{e.find.when}</dd>
+                <dt>Published in</dt><dd>{e.find.published}</dd>
+              </dl>
+            )}
             {others.length > 0 && (
               <div className="hist-also">
                 <span>Also beside</span>
