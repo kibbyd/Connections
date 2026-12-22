@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { catalogues } from "../lib/data";
+import { kindLabel, originalLanguage, wordSort, cleanEnglish, cleanOriginal, WORD_NUMBER_NOTE } from "../lib/labels";
 import Web3D from "./web3d";
 
 // The Connections Web is a Zettelkasten note view (Daniel's decision,
@@ -51,23 +52,22 @@ function InterlinearStrip({ words, isHit, defs }: { words: InterWord[]; isHit?: 
   const selDef = selWord ? defOf(selWord) : undefined;
   return (
     <>
-      <div className="inter-strip" aria-label="Interlinear">
+      <div className="inter-strip" aria-label="Word by word">
         {words.map((w, i) => (
           <button type="button" key={i} aria-pressed={sel === i}
             className={`inter-tok${isHit?.(w, i) ? " inter-hit" : ""}${sel === i ? " inter-sel" : ""}`}
             onClick={() => setSel(sel === i ? null : i)}>
-            <span className="it-english">{w.english}</span>
-            <span className="it-original" dir="auto">{w.inflected}</span>
-            {(w.transliteration || w.strongs) && (
-              <span className="it-meta">{[w.transliteration, w.strongs].filter(Boolean).join(" · ")}</span>
-            )}
+            <span className="it-english">{cleanEnglish(w.english)}</span>
+            <span className="it-original" dir="auto">{cleanOriginal(w.inflected)}</span>
+            {w.transliteration && <span className="it-meta">{w.transliteration}</span>}
           </button>
         ))}
       </div>
       {selWord && selDef && (
         <div className="inter-def">
-          <span className="id-strong">{selWord.strongs}</span> {selDef.definition}
-          {selDef.kjv && <div className="inter-kjv">KJV: {selDef.kjv}</div>}
+          {selDef.definition}
+          {selDef.kjv && <div className="inter-kjv">In the King James Bible: {selDef.kjv}</div>}
+          <div className="inter-kjv">Word no. {selWord.strongs}</div>
         </div>
       )}
     </>
@@ -78,6 +78,16 @@ interface VerseRef { book: string; chapter: number; verse: number; }
 interface WebGroup { id: string; label: string; badge: string; colour: string; nodes: VerseRef[]; }
 
 const refKey = (r: VerseRef) => `${r.book}.${r.chapter}.${r.verse}`;
+
+// Two verses of a "same event" set belong to the same telling when they sit
+// in one run of chapters of one book. The web lists the OTHER tellings; the
+// neighbouring verses of this telling are the chapter the reader came from.
+const sameTelling = (set: [string, number, number][], a: VerseRef, b: VerseRef) => {
+  if (a.book !== b.book) return false;
+  const chapters = new Set(set.filter(([book]) => book === a.book).map(([, c]) => c));
+  for (let c = Math.min(a.chapter, b.chapter); c <= Math.max(a.chapter, b.chapter); c++) if (!chapters.has(c)) return false;
+  return true;
+};
 
 export default function Home() {
   const [links, setLinks] = useState<ChapterLink[]>([]);
@@ -113,7 +123,7 @@ export default function Home() {
   };
   const [interlinear, setInterlinear] = useState<Record<string, Record<string, InterWord[]>>>({});
   const [interVerse, setInterVerse] = useState<number | null>(null);
-  const [strongs, setStrongs] = useState<Record<string, { definition: string; kjv: string }>>({});
+  const [strongs, setStrongs] = useState<Record<string, { lemma?: string; translit?: string; definition: string; kjv: string }>>({});
   const [occurrences, setOccurrences] = useState<Record<string, [string, number, number][]>>({});
   const [occStrong, setOccStrong] = useState<string | null>(null);
   const [cataloguesIndex, setCataloguesIndex] = useState<{ slug: string; title: string; rule: string; entries: { name: string; detail: string; refs: [string, number, number][] }[] }[]>([]);
@@ -343,13 +353,13 @@ export default function Home() {
       }
       for (const type of ["QUOTE", "FULFILMENT", "REFERENCE", "ALLUSION"]) {
         const m = linkByType.get(type);
-        if (m && m.size > 0) groups.push({ id: `q-${type}`, label: type, badge: type, colour: TYPE_COLOURS[type] ?? "#e9dfc8", nodes: [...m.values()] });
+        if (m && m.size > 0) groups.push({ id: `q-${type}`, label: "Quotes", badge: "❝ Quotes", colour: TYPE_COLOURS[type] ?? "#e9dfc8", nodes: [...m.values()] });
         const b = backByType.get(type);
-        if (b && b.size > 0) backGroups.push({ id: `b-${type}`, label: type, badge: type, colour: TYPE_COLOURS[type] ?? "#e9dfc8", nodes: [...b.values()] });
+        if (b && b.size > 0) backGroups.push({ id: `b-${type}`, label: "Quoted in", badge: "❝ Quoted in", colour: TYPE_COLOURS[type] ?? "#e9dfc8", nodes: [...b.values()] });
       }
       // Catalogue entries pinned at this verse: Parallels first, then the
       // rest. A group's verses are the other verses carrying the same entry.
-      const here = ((bookTags?.[String(chapter)] ?? []) as { verse: number; icon: string; kind: string; name: string; key: string }[]).filter((t) => t.verse === verse);
+      const here = ((bookTags?.[String(chapter)] ?? []) as { verse: number; icon: string; kind: string; name: string; detail: string; key: string }[]).filter((t) => t.verse === verse);
       const ordered = [...here.filter((t) => t.kind === "Parallels"), ...here.filter((t) => t.kind !== "Parallels")];
       const seenKeys = new Set<string>();
       for (const t of ordered) {
@@ -358,9 +368,11 @@ export default function Home() {
         const siblings = [...new Map(((refs?.[t.key] ?? []) as [string, number, number][])
           .map(([b, c, v]) => ({ book: b, chapter: c, verse: v } as VerseRef))
           .filter((r) => refKey(r) !== refKey(webCentre))
-          .map((r) => [refKey(r), r] as [string, VerseRef])).values()];
+          .map((r) => [refKey(r), r] as [string, VerseRef])).values()]
+          .filter((r) => t.kind !== "Parallels" || !sameTelling(refs?.[t.key] ?? [], r, webCentre));
         if (siblings.length === 0) continue;
-        groups.push({ id: `t-${t.key}`, label: `${t.kind}: ${t.name}`, badge: `${t.icon} ${t.kind}`, colour: t.kind === "Parallels" ? "#c9dde8" : "#e9dfc8", nodes: siblings });
+        const what = kindLabel(t.kind, t.detail);
+        groups.push({ id: `t-${t.key}`, label: `${what}: ${t.name}`, badge: `${t.icon} ${what}`, colour: t.kind === "Parallels" ? "#c9dde8" : "#e9dfc8", nodes: siblings });
       }
       setWebGroups(groups);
       setWebBackGroups(backGroups);
@@ -427,8 +439,8 @@ export default function Home() {
   const renderWebGroup = (g: WebGroup) => (
     <div key={g.id} className="web-note-group">
       <div className="web-group-head">
-        <span className="web-group-title">{g.badge} · {g.label}</span>
-        <span className="web-group-count">{g.nodes.length}</span>
+        <span className="web-group-title">{g.id.startsWith("t-") ? `${g.badge.split(" ")[0]} ${g.label}` : g.badge}</span>
+        <span className="web-group-count">{g.nodes.length} {g.nodes.length === 1 ? "verse" : "verses"}</span>
       </div>
       {g.nodes.map((n) => (
         <button key={refKey(n)} type="button" className="web-card" style={{ background: g.colour }} onClick={() => travelWeb(n)}>
@@ -480,13 +492,13 @@ export default function Home() {
                       onClick={() => openWeb({ book: bookCode, chapter, verse: verse.v })}>🔗</button>
                   )}
                   {(tags[String(chapter)] ?? []).filter((t) => t.verse === verse.v && !(t.match && verse.text.includes(t.match))).map((t, i) => (
-                    <button key={i} className="verse-link tag-icon" title={`${t.kind}: ${t.name}`}
-                      aria-label={`${t.kind}: ${t.name}`} onClick={() => { setTagGroup(null); openTagCard(t, verse.v); }}>{t.icon}</button>
+                    <button key={i} className="verse-link tag-icon" title={`${kindLabel(t.kind, t.detail)}: ${t.name}`}
+                      aria-label={`${kindLabel(t.kind, t.detail)}: ${t.name}`} onClick={() => { setTagGroup(null); openTagCard(t, verse.v); }}>{t.icon}</button>
                   ))}
                   {interlinear[String(chapter)]?.[String(verse.v)] && (
-                    <button className="verse-link aleph" title={`Interlinear: ${bookName} ${chapter}:${verse.v}`}
-                      aria-label={`Interlinear for verse ${verse.v}`}
-                      onClick={() => setInterVerse(verse.v)}>א</button>
+                    <button className="verse-link aleph" title={`Word by word: ${bookName} ${chapter}:${verse.v}`}
+                      aria-label={`${originalLanguage(bookIdx, bookCode, chapter, verse.v)}, word by word, verse ${verse.v}`}
+                      onClick={() => setInterVerse(verse.v)}>{originalLanguage(bookIdx, bookCode, chapter, verse.v)}</button>
                   )}
                   <sup>{verse.v}</sup>{(() => {
                     const pinned = (tags[String(chapter)] ?? []).filter((t) => t.verse === verse.v && t.match && verse.text.includes(t.match));
@@ -517,7 +529,7 @@ export default function Home() {
                     let last = 0;
                     groups.forEach((g, i) => {
                       parts.push(verse.text.slice(last, g.at));
-                      const label = g.ts.map((t) => `${t.kind}: ${t.name}`).join(" · ");
+                      const label = g.ts.map((t) => `${kindLabel(t.kind, t.detail)}: ${t.name}`).join(" · ");
                       parts.push(<button key={i} className="marked-word" title={label}
                         aria-label={label} onClick={() => { if (g.ts.length > 1) openTagGroup(g.ts, verse.v); else { setTagGroup(null); openTagCard(g.ts[0], verse.v); } }}><span className="mw-icons" aria-hidden="true">{[...new Set(g.ts.map((t) => t.icon))].map((icon, j) => <span key={j} className="mw-glyph">{icon}</span>)}</span><span className="mw-text">{verse.text.slice(g.at, g.end)}</span></button>);
                       last = g.end;
@@ -544,9 +556,9 @@ export default function Home() {
 
       {webCentre && (
         <div className="map-backdrop" onClick={closeWeb}>
-          <div className="map-modal web-modal" role="dialog" aria-modal="true" aria-label="Connections web" onClick={(e) => e.stopPropagation()}>
+          <div className="map-modal web-modal" role="dialog" aria-modal="true" aria-label={`Connections for ${refLabel(webCentre)}`} onClick={(e) => e.stopPropagation()}>
             <div className="map-head">
-              <span>{refLabel(webCentre)} · connections</span>
+              <span>Connections for {refLabel(webCentre)}</span>
               <button className="map-close" onClick={closeWeb}>Close</button>
             </div>
             <div className="web-trail" aria-label="Trail">
@@ -567,7 +579,6 @@ export default function Home() {
               {webGroups.map(renderWebGroup)}
               {webBackGroups.length > 0 && (
                 <div className="web-backlinks">
-                  <div className="web-section-head">Linked from</div>
                   {webBackGroups.map(renderWebGroup)}
                 </div>
               )}
@@ -576,7 +587,7 @@ export default function Home() {
               <button className="web-btn" disabled={webTrailIdx === 0} onClick={webBack}>◀ Back</button>
               <button className="web-btn" disabled={webTrailIdx >= webTrail.length - 1} onClick={webFwd}>Forward ▶</button>
               <button className="web-btn" disabled={webTrailIdx === 0} onClick={webToOrigin}>Back to {webOrigin ? refLabel(webOrigin) : "origin"}</button>
-              <button className="web-btn" onClick={() => { goVerse(webCentre.book, webCentre.chapter, webCentre.verse); closeWeb(); }}>Chapter</button>
+              <button className="web-btn" onClick={() => { goVerse(webCentre.book, webCentre.chapter, webCentre.verse); closeWeb(); }}>Read this chapter</button>
               <button className="web-btn" onClick={() => openWeb3d(webCentre)}>Open in 3D</button>
             </div>
           </div>
@@ -585,32 +596,34 @@ export default function Home() {
 
       {interVerse !== null && interlinear[String(chapter)]?.[String(interVerse)] && (
         <div className="transmission-backdrop" onClick={() => setInterVerse(null)}>
-          <div className="transmission interlinear" role="dialog" aria-modal="true" aria-label={`Interlinear ${bookName} ${chapter}:${interVerse}`} onClick={(e) => e.stopPropagation()}>
-            <button className="modal-x" aria-label="Close interlinear" onClick={() => setInterVerse(null)}>×</button>
-            <div className="signal-line">▸ Interlinear</div>
+          <div className="transmission interlinear" role="dialog" aria-modal="true" aria-label={`Word by word, ${bookName} ${chapter}:${interVerse}`} onClick={(e) => e.stopPropagation()}>
+            <button className="modal-x" aria-label="Close" onClick={() => setInterVerse(null)}>×</button>
+            <div className="signal-line">Word by word · {originalLanguage(bookIdx, bookCode, chapter, interVerse)}</div>
             <h3>{bookName} {chapter}:{interVerse}</h3>
             <div className="occ-nav">
               <button className="occ-btn" disabled={interIdx <= 0} onClick={() => { if (interIdx > 0) setInterVerse(interList[interIdx - 1]); }}>◀ Previous</button>
               <button className="occ-btn" disabled={interIdx < 0 || interIdx >= interList.length - 1} onClick={() => { if (interIdx >= 0 && interIdx < interList.length - 1) setInterVerse(interList[interIdx + 1]); }}>Next ▶</button>
             </div>
-            <p className="t-text">{interlinear[String(chapter)][String(interVerse)].map((w) => w.english).join(" ")}</p>
+            <p className="plain-note">Word by word, in older English wording. The words can differ from the verse you were reading.</p>
+            <p className="t-text">{interlinear[String(chapter)][String(interVerse)].map((w) => cleanEnglish(w.english)).join(" ")}</p>
+            <p className="plain-note">{WORD_NUMBER_NOTE}</p>
             <div className="inter-stack">
               {interlinear[String(chapter)][String(interVerse)].map((w, i) => (
                 <div key={i} className="inter-card">
                   <div className="inter-card-top">
-                    <span className="inter-english">{w.english}</span>
-                    <span className="inter-original" dir="auto">{w.inflected}</span>
+                    <span className="inter-english">{cleanEnglish(w.english)}</span>
+                    <span className="inter-original" dir="auto">{cleanOriginal(w.inflected)}</span>
                   </div>
                   <div className="inter-card-lines">
                     {w.transliteration && <span><em>{w.transliteration}</em></span>}
-                    {w.root && <span dir="auto">{w.root}{w.rootTransliteration ? ` · ${w.rootTransliteration}` : ""}</span>}
-                    {(w.strongs || w.pos) && <span>{[w.strongs, w.pos].filter(Boolean).join(" · ")}</span>}
-                    {w.morphology && <span className="inter-meta">{w.morphology}</span>}
+                    {w.root && <span>Dictionary form: <span dir="auto">{w.root}</span>{w.rootTransliteration ? ` (${w.rootTransliteration})` : ""}</span>}
+                    {wordSort(w.pos, w.morphology) && <span>{wordSort(w.pos, w.morphology)}</span>}
                   </div>
                   {w.strongs && strongs[w.strongs] && (
                     <div className="inter-definition">
-                      <button className="strong-link" onClick={() => { setOccStrong(w.strongs); setOccOrigin(`${bookName} ${chapter}:${interVerse}`); const list = occurrences[w.strongs] ?? []; const at = list.findIndex(([c, ch, v]) => c === bookCode && ch === chapter && v === interVerse); setOccIndex(at >= 0 ? at : 0); }}>{w.strongs} · {(occurrences[w.strongs] ?? []).length} verses</button> {strongs[w.strongs].definition}
-                      {strongs[w.strongs].kjv && <div className="inter-kjv">KJV: {strongs[w.strongs].kjv}</div>}
+                      {strongs[w.strongs].definition}
+                      {strongs[w.strongs].kjv && <div className="inter-kjv">In the King James Bible: {strongs[w.strongs].kjv}</div>}
+                      <div className="inter-kjv">Word no. {w.strongs} · <button className="strong-link" onClick={() => { setOccStrong(w.strongs); setOccOrigin(`${bookName} ${chapter}:${interVerse}`); const list = occurrences[w.strongs] ?? []; const at = list.findIndex(([c, ch, v]) => c === bookCode && ch === chapter && v === interVerse); setOccIndex(at >= 0 ? at : 0); }}>Every verse with this word ({(occurrences[w.strongs] ?? []).length})</button></div>
                     </div>
                   )}
                 </div>
@@ -624,11 +637,21 @@ export default function Home() {
         <div className="transmission-backdrop" onClick={() => closeTag()}>
           <div className="transmission" role="dialog" aria-modal="true" aria-label={openTag.name} onClick={(e) => e.stopPropagation()}>
             <button className="modal-x" aria-label="Close" onClick={() => closeTag()}>×</button>
-            <div className="signal-line">{openTag.icon} {openTag.kind.toUpperCase()}</div>
-            <p className="t-text"><strong>{openTag.name}</strong>{openTag.detail ? ` — ${openTag.detail}` : ""}</p>
+            <div className="signal-line">{openTag.icon} {kindLabel(openTag.kind, openTag.detail).toUpperCase()}</div>
+            {tagGroup && tagGroup.length > 1 && <p className="plain-note">This word has {tagGroup.length} cards. Card {tagGroupIndex + 1}.</p>}
+            <p className="t-text"><strong>{openTag.name}</strong>{openTag.detail && <span className="card-note">{openTag.detail}</span>}</p>
+            {(() => {
+              // A name written in thousands of verses has one card and a way to
+              // every verse, so one verse never looks like the only one.
+              const s = openTag.kind === "Names of God" && openTag.detail.includes("Every verse with this word") ? normStrong(entryStrongs[`${openTag.kind}:${openTag.name}`] ?? "") : "";
+              const list = s ? occurrences[s] ?? [] : [];
+              if (list.length === 0) return null;
+              const ref = openTag.refs[tagIndex];
+              return <button className="occ-btn" onClick={() => { const at = ref ? list.findIndex(([c, ch, v]) => c === ref[0] && ch === ref[1] && v === ref[2]) : -1; setOccOrigin(tagOrigin); setOccIndex(at >= 0 ? at : 0); setOccStrong(s); }}>Every verse with this word ({list.length})</button>;
+            })()}
             {(() => { const ref = openTag.refs[tagIndex]; return ref ? (
               <div>
-                <div className="occ-ref-line">{books.find((b) => b.code === ref[0])?.name ?? ref[0]} {ref[1]}:{ref[2]} · {tagIndex + 1} of {openTag.refs.length}{tagGroup && tagGroup.length > 1 ? ` · entry ${tagGroupIndex + 1} of ${tagGroup.length} on this word` : ""}</div>
+                <div className="occ-ref-line">{books.find((b) => b.code === ref[0])?.name ?? ref[0]} {ref[1]}:{ref[2]}{openTag.refs.length > 1 ? ` · verse ${tagIndex + 1} of ${openTag.refs.length}` : ""}</div>
                 <p className="t-text occ-verse">{tagText}</p>
                 {tagInter && (openTag.kind === "Definitions" || openTag.kind === "Names of God") && (
                   <InterlinearStrip defs={strongs} words={tagInter} isHit={(w, i) => {
@@ -645,7 +668,7 @@ export default function Home() {
                 <div className="occ-nav">
                   <button className="occ-btn" disabled={tagGroup && tagGroup.length > 1 ? tagGroupIndex === 0 : tagIndex === 0} onClick={() => { if (tagGroup && tagGroup.length > 1) stepTagGroup(-1); else setTagIndex(tagIndex - 1); }}>◀ Previous</button>
                   <button className="occ-btn" onClick={() => closeTag()}>Back to {tagOrigin}</button>
-                  <button className="occ-btn" onClick={() => { goVerse(ref[0], ref[1], ref[2]); closeTag(); }}>Chapter</button>
+                  <button className="occ-btn" onClick={() => { goVerse(ref[0], ref[1], ref[2]); closeTag(); }}>Read this chapter</button>
                   <button className="occ-btn" disabled={tagGroup && tagGroup.length > 1 ? tagGroupIndex >= tagGroup.length - 1 : tagIndex >= openTag.refs.length - 1} onClick={() => { if (tagGroup && tagGroup.length > 1) stepTagGroup(1); else setTagIndex(tagIndex + 1); }}>Next ▶</button>
                 </div>
                 {!tagGroup && openTag.refs.length > 1 && (
@@ -674,14 +697,15 @@ export default function Home() {
 
       {occStrong && (
         <div className="transmission-backdrop" onClick={() => setOccStrong(null)}>
-          <div className="transmission interlinear tv" role="dialog" aria-modal="true" aria-label={`Verses with ${occStrong}`} onClick={(e) => e.stopPropagation()}>
-            <button className="modal-x" aria-label="Close occurrences" onClick={() => setOccStrong(null)}>×</button>
-            <div className="signal-line">▸ CHANNEL · {occStrong}</div>
-            <h3>{(occurrences[occStrong] ?? []).length} verses</h3>
+          <div className="transmission interlinear tv" role="dialog" aria-modal="true" aria-label="Every verse with this word" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-x" aria-label="Close" onClick={() => setOccStrong(null)}>×</button>
+            <div className="signal-line">Every verse with this word</div>
+            <h3>{strongs[occStrong]?.lemma ? <><span dir="auto">{strongs[occStrong].lemma}</span>{strongs[occStrong].translit ? ` (${strongs[occStrong].translit})` : ""} · </> : null}{(occurrences[occStrong] ?? []).length} verses</h3>
+            <p className="plain-note">Word no. {occStrong}. {WORD_NUMBER_NOTE}</p>
             {strongs[occStrong] && <p className="t-text">{strongs[occStrong].definition}</p>}
             {(() => { const list = occurrences[occStrong] ?? []; const ref = list[occIndex]; return ref ? (
               <div className="occ-channel">
-                <div className="occ-ref-line">{books.find((b) => b.code === ref[0])?.name ?? ref[0]} {ref[1]}:{ref[2]} · {occIndex + 1} of {list.length}</div>
+                <div className="occ-ref-line">{books.find((b) => b.code === ref[0])?.name ?? ref[0]} {ref[1]}:{ref[2]} · verse {occIndex + 1} of {list.length}</div>
                 <p className="t-text occ-verse">{occText}</p>
                 {occInter && (
                   <InterlinearStrip defs={strongs} words={occInter} isHit={(w) => !!w.strongs && normStrong(w.strongs) === normStrong(occStrong)} />
@@ -689,7 +713,7 @@ export default function Home() {
                 <div className="occ-nav">
                   <button className="occ-btn" disabled={occIndex === 0} onClick={() => setOccIndex(occIndex - 1)}>◀ Previous</button>
                   <button className="occ-btn" onClick={() => setOccStrong(null)}>Back to {occOrigin}</button>
-                  <button className="occ-btn" onClick={() => { goVerse(ref[0], ref[1], ref[2]); setOccStrong(null); setInterVerse(null); }}>Chapter</button>
+                  <button className="occ-btn" onClick={() => { goVerse(ref[0], ref[1], ref[2]); setOccStrong(null); setInterVerse(null); }}>Read this chapter</button>
                   <button className="occ-btn" disabled={occIndex >= list.length - 1} onClick={() => setOccIndex(occIndex + 1)}>Next ▶</button>
                 </div>
                 <div className="occ-guide">
