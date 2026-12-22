@@ -181,7 +181,7 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
    own space before the word, like a footnote mark, so it never covers a word. */
 .marked-word { cursor: pointer; }
 .marked-word:hover, .marked-word:focus-visible { text-decoration: underline; text-decoration-color: #f2d492; text-underline-offset: 0.2em; }
-.mw-icons { font-size: 0.66em; line-height: 0; vertical-align: 0.4em; margin-right: 0.1em; color: #f2d492; user-select: none; -webkit-user-select: none; }
+.mw-icons { font-size: 0.76em; line-height: 0; vertical-align: 0.3em; margin-right: 0.1em; color: #f2d492; user-select: none; -webkit-user-select: none; }
 .mw-icons, .tag-icon { font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "Noto Sans Symbols", "Apple Symbols", Georgia, serif; }
 
 /* Interlinear strip inside transmission / tag / channel cards */
