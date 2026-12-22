@@ -587,10 +587,15 @@ function updateKey() {
   const on = box.querySelector('.on'); if (on) box.scrollTop = Math.max(0, on.offsetTop - box.clientHeight / 2);
   layout();
 }
-$('keyTop').addEventListener('click', () => { const s = document.body.classList.toggle('nokey'); $('keyTop').setAttribute('aria-expanded', !s); layout(); });
+$('keyTop').addEventListener('click', () => { folded = false; const s = document.body.classList.toggle('nokey'); $('keyTop').setAttribute('aria-expanded', !s); layout(); });
 if (Math.min(innerWidth, innerHeight) < 600) { document.body.classList.add('nokey'); $('keyTop').setAttribute('aria-expanded', false); }
 
-const small = () => innerWidth <= 560;
+// with cards open on an upright screen the key folds away, so the verse and its card both fit; it comes back when the cards are closed
+let folded = false;
+function foldKey(on) {
+  const b = document.body.classList; if (on) { if (innerHeight <= innerWidth || b.contains('nokey')) return; folded = true; } else { if (!folded) return; folded = false; }
+  b.toggle('nokey', on); $('keyTop').setAttribute('aria-expanded', !on);
+}
 // every verse of the chosen thread, by book; tapping one travels there
 function openList() {
   const g = groupNow(); if (!g) return; const body = $('listBody'); body.textContent = '';
@@ -632,7 +637,7 @@ async function openVerse(i) {
   panel.prepend(card); panel.scrollLeft = 0; panel.scrollTop = 0;
   open.set(i, { card, k });
   document.body.classList.add('cards');
-  if (small()) document.body.classList.add('nokey');              // on a phone the key folds away so the verse and its card both fit
+  foldKey(true);
   const at = where(i); if (at) emit(at.add(new THREE.Vector3(0, 0.5, 0)), 90, 2.5);          // a spark on the verse's own plate
   puff(card.getBoundingClientRect(), RGB[k], true);
   setHighlights(); updateHere(); layout();
@@ -644,7 +649,7 @@ function closeVerse(i) {
   card.classList.remove('on'); card.classList.add('poof');
   puff(r, RGB[o.k], false);
   setTimeout(() => card.remove(), 200);
-  if (!open.size) document.body.classList.remove('cards');
+  if (!open.size) { document.body.classList.remove('cards'); foldKey(false); }
   setHighlights(); updateHere(); layout();
 }
 // one burst of light over a card's area: in = the card appears inside it, out = the card breaks up into it
