@@ -9,6 +9,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Store } from './links.js';
 import { buildLayout, curveOf, roadAt, SP } from './layout.js';
+import { clipCentre, clipOffsets, fitRegion, plateFit, plateBox } from './plate-fit.js';
 
 // ---------------------------------------------------------------- data
 const $ = id => document.getElementById(id);
@@ -234,16 +235,14 @@ const braidMat = u => new THREE.ShaderMaterial({
       vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; vB=aPar.w*fogF(mv)*homeF(p)*smoothstep(15.,22.,-mv.z); }`,
   fragmentShader: `uniform vec3 uTeal; uniform float uFade; varying float vB; void main(){ gl_FragColor=vec4(uTeal*vB*uFade,1.); }`
 });
-// No plate is ever cut by the edge of the screen. One that would be is drawn smaller, so that all of it shows; if less than half its size would fit,
-// it waits off the screen like the verses beyond it, and its line runs off the edge to it. Switched off while you travel, when plates rush past.
-const EDGE_U = { on: { value: 0 }, pad: { value: new THREE.Vector2() } }, EDGE_PX = 6;
+// Fit both near and far plates against the screen and actual controls, even while travelling.
+const EDGE_PX = 6;
 const fitOf = s => s < 0.5 ? 0 : Math.min(1, s);
 const farMat = u => new THREE.ShaderMaterial({       // plates far off: one flat hexagon each, so thousands can stand at once
-  uniforms: { uFade: u.uFade, uH: u.uH, uEdge: EDGE_U.on, uPad: EDGE_U.pad }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-  vertexShader: `attribute vec4 aP; attribute vec3 aCol; attribute vec2 aAct; uniform float uH,uFade,uEdge; uniform vec2 uPad; varying vec2 vQ; varying vec3 vC; varying float vF,vA; ${FOG_V}
+  uniforms: { uFade: u.uFade, uH: u.uH }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  vertexShader: `attribute vec4 aP; attribute vec3 aCol; attribute vec2 aAct; attribute float aFit; uniform float uH,uFade; varying vec2 vQ; varying vec3 vC; varying float vF,vA; ${FOG_V}
     void main(){ vQ=position.xz; vC=aCol; vA=mix(aAct.x,aAct.y,uH); float a=aP.w*.38, b=abs(aP.w)*.26; vec3 q=position; q=vec3(q.x*cos(a)-q.y*sin(a),q.x*sin(a)+q.y*cos(a),q.z); q=vec3(q.x,q.y*cos(b)-q.z*sin(b),q.y*sin(b)+q.z*cos(b));   // lean towards the path
-      vec4 cc=projectionMatrix*viewMatrix*vec4(aP.xyz,1.); float s=0.; if(cc.w>1.){ vec2 n=abs(cc.xy/cc.w), rr=vec2(projectionMatrix[0][0],projectionMatrix[1][1]*.8)*2.9/cc.w, e=(vec2(1.)-uPad-n)/rr; s=clamp(min(e.x,e.y),0.,1.); s*=step(.5,s); }   // fitOf, below
-      vec3 p=q*mix(.2,1.,uFade)*mix(1.,s,uEdge)+aP.xyz; vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; vF=fogF(mv); }`,
+      vec3 p=q*mix(.2,1.,uFade)*aFit+aP.xyz; vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; vF=fogF(mv); }`,
   fragmentShader: `uniform float uFade; varying vec2 vQ; varying vec3 vC; varying float vF,vA;
     void main(){ vec2 q=abs(vQ); float d=max(q.x,q.x*.5+q.y*.866)/.866, w=fwidth(d)*1.2;
       float body=1.-smoothstep(2.2-w,2.2+w,d); float rim=smoothstep(1.98-w,2.04,d)*(1.-smoothstep(2.3,2.36+w,d)); float halo=exp(-max(0.,d-2.3)*2.6)*(1.-smoothstep(3.,3.6,d))*(1.-body);
@@ -298,7 +297,7 @@ function makeWorld(key, off) {
   {
     const n = W.far.length, Pp = new Float32Array(n * 4), K = new Float32Array(n * 3), S = new Float32Array(n * 2);
     W.far.forEach((e, i) => { Pp.set([e.x, e.y + 0.35, e.z, e.lean || 0], i * 4); const c = C[e.kind]; K.set([c.r, c.g, c.b], i * 3); });
-    const g = new THREE.InstancedBufferGeometry(); g.setIndex(farBase.index); g.setAttribute('position', farBase.attributes.position); g.setAttribute('aP', ia(Pp, 4)); g.setAttribute('aCol', ia(K, 3)); g.setAttribute('aAct', ia(S, 2)); g.instanceCount = n;
+    const g = new THREE.InstancedBufferGeometry(); g.setIndex(farBase.index); g.setAttribute('position', farBase.attributes.position); g.setAttribute('aP', ia(Pp, 4)); g.setAttribute('aCol', ia(K, 3)); g.setAttribute('aAct', ia(S, 2)); g.setAttribute('aFit', ia(new Float32Array(n), 1)); g.instanceCount = n;
     W.farMesh = new THREE.Mesh(g, farMat(u)); W.farMesh.frustumCulled = false; W.farMesh.visible = n > 0; W.farMesh.renderOrder = -1; W.group.add(W.farMesh);
   }
   // tie the plates into the background web
@@ -757,9 +756,10 @@ function mapThreads() {
   const c = camera.matrixWorld.elements, key = [c[12], c[13], c[14], c[8], c[9], offY / 10, innerWidth, innerHeight].map(n => n.toFixed(2)).join() + current; if (key === tmap.key) return;
   tmap.key = key; tmap.at = now; tmap.w = Math.ceil(innerWidth / CELL); tmap.h = Math.ceil(innerHeight / CELL); const n = tmap.w * tmap.h;
   if (tmap.on.length < n) { tmap.on = new Uint8Array(n); tmap.far = new Uint8Array(n); } else { tmap.on.fill(0); tmap.far.fill(0); }
-  for (const e of W.far) {                                                                      // the squares covered by plates far off
+  for (const [i, e] of W.far.entries()) {                                                       // the squares covered by plates far off
+    const fit = W.farMesh.geometry.attributes.aFit.array[i]; if (!fit) continue;
     tmpQ.set(e.x, e.y + 0.35, e.z).applyMatrix4(camera.matrixWorldInverse); const d = -tmpQ.z; if (d < 1) continue; tmpQ.applyMatrix4(camera.projectionMatrix); if (Math.abs(tmpQ.x) > 1 || Math.abs(tmpQ.y) > 1) continue;
-    const x = (tmpQ.x + 1) / 2 * innerWidth, y = (1 - tmpQ.y) / 2 * innerHeight, r = 2.5 * innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360) / d, u = r * 0.6;
+    const x = (tmpQ.x + 1) / 2 * innerWidth, y = (1 - tmpQ.y) / 2 * innerHeight, r = fit * 2.5 * innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360) / d, u = r * 0.6;
     for (let Y = Math.max(0, Math.floor((y - u) / CELL)); Y <= Math.min(tmap.h - 1, Math.floor((y + u) / CELL)); Y++) for (let X = Math.max(0, Math.floor((x - r) / CELL)); X <= Math.min(tmap.w - 1, Math.floor((x + r) / CELL)); X++) tmap.far[Y * tmap.w + X] = 1;
   }
   const near = W.nearKeys ||= new Set(W.near.map(e => e.key));
@@ -783,27 +783,52 @@ function threadsUnder(r, map = tmap.on) {
 // Where every near plate is on the screen: its true outline, corner by corner, after the edge rule above.
 const HEXV = []; for (let k = 0; k < 6; k++) { const t = k * Math.PI / 3 + Math.PI / 6; for (const y of [0.4, -0.1]) HEXV.push(new THREE.Vector3(Math.cos(t) * 2.34, y, Math.sin(t) * 2.34)); }
 const FACE = HEXV.filter(v => v.y > 0).map(v => new THREE.Vector3(v.x * 0.8, 0.4, v.z * 0.8)), pv = new THREE.Matrix4();
+// Near outlines include the bevel/rim height; far outlines match the shader's lean and hexagon.
+const NEAR_OUTLINES = LEAN.map(q => HEXV.map(v => v.clone().applyQuaternion(q)));
+const FAR_OUTLINES = [-1, 0, 1].map(lean => Array.from({ length: 6 }, (_, k) => {
+  const t = k * Math.PI / 3 + Math.PI / 6, x = Math.cos(t) * 2.4, z = Math.sin(t) * 2.4;
+  const a = lean * 0.38, b = Math.abs(lean) * 0.26, y = x * Math.sin(a);
+  return new THREE.Vector3(x * Math.cos(a), y * Math.cos(b) - z * Math.sin(b), y * Math.sin(b) + z * Math.cos(b));
+}));
+function plateBlockers() {
+  const out = ['key', 'top', 'pad', 'more'].map($).filter(e => e && !e.hidden && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none').map(e => e.getBoundingClientRect());
+  const visible = panel.getBoundingClientRect();
+  for (const card of panel.querySelectorAll('.card.on')) {
+    const r = card.getBoundingClientRect();
+    // The scroll panel clips cards, so only the part actually covering the web counts.
+    out.push({ left: Math.max(r.left, visible.left), top: Math.max(r.top, visible.top), right: Math.min(r.right, visible.right), bottom: Math.min(r.bottom, visible.bottom) });
+  }
+  for (const card of document.querySelectorAll('.card.poof')) out.push(card.getBoundingClientRect());
+  return out;
+}
+function measureFar(world, m, offsets, region) {
+  if (!world) return;
+  const attr = world.farMesh.geometry.attributes.aFit, array = attr.array; let changed = false;
+  world.far.forEach((e, i) => {
+    const fit = fitOf(plateFit(clipCentre(m, e.x, e.y + 0.35, e.z), offsets[(e.lean || 0) + 1], 1, region));
+    // More distant plates already wait offscreen if less than half will fit.
+    if (Math.abs(fit - array[i]) > 0.0001) { array[i] = fit; changed = true; }
+  });
+  if (changed) attr.needsUpdate = true;
+  return changed;
+}
 function measurePlates(dt) {
-  const W1 = innerWidth, H1 = innerHeight, want = anim ? 0 : 1, e0 = EDGE_U.on.value; let changed = plateDirty;
-  if (e0 !== want) { EDGE_U.on.value = Math.abs(want - e0) < 0.02 ? want : e0 + (want - e0) * Math.min(1, dt * 9); changed = true; }
-  EDGE_U.pad.value.set(EDGE_PX * 2 / W1, EDGE_PX * 2 / H1);
+  const W1 = innerWidth, H1 = innerHeight, blocks = plateBlockers(); let changed = plateDirty;
   camera.updateMatrixWorld(); pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-  const key = W1 + 'x' + H1, last = measurePlates.m ??= []; if (key !== measurePlates.key || pv.elements.some((n, i) => !(Math.abs(n - last[i]) < 1e-4))) { measurePlates.key = key; pv.elements.forEach((n, i) => { last[i] = n; }); changed = true; }   // a hair's drift while you stand still is not a move
+  const key = W1 + 'x' + H1 + blocks.map(r => [r.left, r.top, r.right, r.bottom].join(',')).join(';'), last = measurePlates.m ??= [];
+  if (key !== measurePlates.key || pv.elements.some((n, i) => !(Math.abs(n - last[i]) < 1e-7))) { if (key !== measurePlates.key) tmap.key = ''; measurePlates.key = key; pv.elements.forEach((n, i) => { last[i] = n; }); changed = true; }
   if (!changed) return false;
-  const edge = EDGE_U.on.value, m = pv.elements, scr = v => { const w = m[3] * v.x + m[7] * v.y + m[11] * v.z + m[15]; return w < 0.3 ? null : [((m[0] * v.x + m[4] * v.y + m[8] * v.z + m[12]) / w + 1) / 2 * W1, (1 - (m[1] * v.x + m[5] * v.y + m[9] * v.z + m[13]) / w) / 2 * H1]; };
+  const m = pv.elements, region = fitRegion(W1, H1, blocks, EDGE_PX), near = NEAR_OUTLINES.map(v => clipOffsets(m, v)), far = FAR_OUTLINES.map(v => clipOffsets(m, v));
+  if (measureFar(W, m, far, region)) tmap.key = '';
+  measureFar(oldW, m, far, region);
   for (const s of slots) {
-    const size = s.S * slotGrow(s) * (s.clear ?? 1), p = slotPos(s, tmpP), lean = LEAN[(s.e.lean || 0) + 1], c = scr(p), was = s.fit ?? 1; s.box = null; let fit = 1 - edge;
-    if (c && c[0] > 0 && c[0] < W1 && c[1] > 0 && c[1] < H1) {
-      let l = 0, r = 0, t = 0, b = 0, ok = true;
-      for (const h of HEXV) { const q = scr(tmpS.copy(h).multiplyScalar(size).applyQuaternion(lean).add(p)); if (!q) { ok = false; break; } l = Math.max(l, c[0] - q[0]); r = Math.max(r, q[0] - c[0]); t = Math.max(t, c[1] - q[1]); b = Math.max(b, q[1] - c[1]); }
-      if (ok) {
-        const room = Math.min((c[0] - EDGE_PX) / (l || 1), (W1 - EDGE_PX - c[0]) / (r || 1), (c[1] - EDGE_PX) / (t || 1), (H1 - EDGE_PX - c[1]) / (b || 1)) * 0.98;
-        const goal = s.key === current ? Math.max(0.5, Math.min(1, room)) : fitOf(room); fit = 1 + (goal - 1) * edge;
-        if (edge === 1) { fit = goal ? Math.min(goal, was + dt * 5) : Math.max(0, was - dt * 6); if (fit !== goal) measurePlates.key = ''; }      // grows or steps away over a moment, never larger than the room there is
-        if (size * fit > 0.05) s.box = { left: c[0] - l * fit, right: c[0] + r * fit, top: c[1] - t * fit, bottom: c[1] + b * fit, cx: c[0], cy: c[1], size: size * fit };
-      }
-    }
-    if (Math.abs(fit - (s.fit ?? 1)) > 0.001) { s.fit = fit; plateDirty = true; }
+    const size = s.S * slotGrow(s) * (s.clear ?? 1), p = slotPos(s, tmpP), c = clipCentre(m, p.x, p.y, p.z), corners = near[(s.e.lean || 0) + 1];
+    const room = plateFit(c, corners, size, region), goal = s.key === current ? room : fitOf(room);
+    // Shrink immediately to stay wholly in view; ease only growth, never unsafe shrinkage.
+    const was = s.fit ?? 1, fit = Math.min(goal, was + dt * 5);
+    if (Math.abs(fit - goal) > 0.0001) measurePlates.key = '';
+    s.box = size * fit > 0.05 ? plateBox(c, corners, size * fit, W1, H1) : null;
+    if (Math.abs(fit - was) > 0.0001) { s.fit = fit; plateDirty = true; }
   }
   return true;
 }
@@ -963,8 +988,11 @@ window.__st = {
   drawn: () => {                 // every plate as drawn: near ones from the matrices sent to the screen, far ones from the shader's rule
     const out = [], M = new THREE.Matrix4(), v = new THREE.Vector3(), put = (k, near, pts) => out.push({ key: k, name: label(k), near, joined: W.L.connected.has(k), pts });
     slots.forEach((s, i) => { rims.getMatrixAt(i, M); const pts = HEXV.map(h => { v.copy(h).applyMatrix4(M).applyMatrix4(camera.matrixWorldInverse); if (v.z > -0.3) return null; v.applyMatrix4(camera.projectionMatrix); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }); if (!pts.includes(null)) put(s.key, true, pts); });
-    for (const e of W.far) { const f = 1 / Math.tan(camera.fov * Math.PI / 360); v.set(e.x, e.y + 0.35, e.z).applyMatrix4(camera.matrixWorldInverse); const d = -v.z; if (d < 1) continue; v.applyMatrix4(camera.projectionMatrix); const k = fitOf(Math.min((1 - EDGE_U.pad.value.x - Math.abs(v.x)) / (f / camera.aspect * 2.9 / d), (1 - EDGE_U.pad.value.y - Math.abs(v.y)) / (f * 0.8 * 2.9 / d)));
-      const c = [], w = new THREE.Vector3(); for (let q = 0; q < 6; q++) { const t = q * Math.PI / 3 + Math.PI / 6; w.set(Math.cos(t) * 2.34 * k, 0, Math.sin(t) * 2.34 * k); const A = (e.lean || 0) * 0.38, B = Math.abs(e.lean || 0) * 0.26; w.set(w.x * Math.cos(A) - w.y * Math.sin(A), w.x * Math.sin(A) + w.y * Math.cos(A), w.z); w.set(w.x, w.y * Math.cos(B) - w.z * Math.sin(B), w.y * Math.sin(B) + w.z * Math.cos(B)); w.x += e.x; w.y += e.y + 0.35; w.z += e.z; w.project(camera); c.push([(w.x + 1) / 2 * innerWidth, (1 - w.y) / 2 * innerHeight]); } put(e.key, false, c); }
+    for (const [i, e] of W.far.entries()) {
+      const fit = W.farMesh.geometry.attributes.aFit.array[i], k = fit * (0.2 + 0.8 * W.u.uFade.value);
+      if (!fit) continue;
+      const c = FAR_OUTLINES[(e.lean || 0) + 1].map(h => { v.copy(h).multiplyScalar(k).add(new THREE.Vector3(e.x, e.y + 0.35, e.z)).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }); put(e.key, false, c);
+    }
     return out; },
   move: d => pad[d].click(), here: () => hereEl.click(), go: k => travelTo(k), pick: id => { thread = id; lightWorld(W); setHighlights(); updatePad(); updateKey(); }
 };
