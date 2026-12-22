@@ -10,11 +10,12 @@ export const KIND_LABELS: Record<string, string> = {
 };
 
 // A set of passages is labelled by what its own note says: the same event
-// told more than once, almost the same words, or similar words.
+// told more than once, almost the same words, similar words, or family lists.
 export const kindLabel = (kind: string, detail = ""): string => {
   if (kind !== "Parallels") return KIND_LABELS[kind] ?? kind;
   if (detail.startsWith("Almost the same words")) return "Same words";
   if (detail.startsWith("Similar words")) return "Similar words";
+  if (detail.startsWith("Family lists")) return "Family lists";
   return "Same event";
 };
 
