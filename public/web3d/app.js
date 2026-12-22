@@ -432,7 +432,7 @@ function stepTrail(dt) {
 // travel only by the path controls and the list of a thread's verses; open and close only by each verse's own buttons;
 // cards stay open while travelling
 const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-let current = startKey, thread = null, mode = 'intro', anim = null, speed = 0, busy = false, W = null, oldW = null, morphDur = 1;
+let current = startKey, thread = null, mode = 'intro', anim = null, speed = 0, busy = false, W = null, oldW = null, morphDur = 1, morphT0 = 0;
 const been = [];                 // verses passed through, for Go back
 const fovBase = 56;
 const open = new Map();          // verse -> { card, k }
@@ -479,13 +479,14 @@ async function travelTo(j, opts = {}) {
   const joined = W.L.connected.has(j) || (B === BOOK && Math.abs(k - W.L.kc) === 1), seq = B === BOOK && Math.abs(k - W.L.kc) === 1;
   BOOK = B; current = j;
   const N = makeWorld(j, off); pickThread(N.L);
+  if (oldW) dropWorld(oldW);
   oldW = W; W = N; scene.add(W.group); setSlots(W, false); lightWorld(W, true);
   const b = V(W.L.nodes.get(j)); let cu;
   if (joined) cu = new THREE.QuadraticBezierCurve3(...curveOf({ key: from, x: a.x, y: a.y, z: a.z }, W.L.nodes.get(j), seq).map(V));
   else { const s = a.clone().setY(a.y + 0.3), t = b.clone().setY(b.y + 0.3), m = s.clone().add(t).multiplyScalar(0.5); m.y += Math.min(24, s.distanceTo(t) * 0.12); cu = new THREE.QuadraticBezierCurve3(s, m, t); }
   const len = cu.getLength();
   anim = { cu, len, t: 0, t0: performance.now(), dur: THREE.MathUtils.clamp(0.75 + len / 60, 0.9, 1.5), fromCam: camera.position.clone(), fromTgt: controls.target.clone(), end: idlePose() };
-  morphDur = anim.dur;
+  morphDur = anim.dur; morphT0 = anim.t0;
   goldTrail.geometry.dispose(); goldTrail.geometry = new THREE.TubeGeometry(cu, 40, 0.1, 5, false); goldTrail.material.uniforms.uG.value = 0; goldTrail.visible = true;
   mode = 'travel'; controls.enabled = false;
   setHighlights(); updatePad(); updateKey();
@@ -515,9 +516,9 @@ async function readAhead() {
   const at = current, full = new Set(Object.values(pad).map(el => el.dataset.to?.slice(0, 3)).filter(Boolean)), text = new Set(W.tagOrder.map(e => e.key.slice(0, 3)));
   try { for (const b of full) { await store.book(b); if (current !== at) return; } for (const b of text) { await store.text(b); if (current !== at) return; } } catch (e) { /* tried again when it is needed */ }
 }
-function stepMorph(dt) {
+function stepMorph() {
   if (morph >= 1) return;
-  morph = Math.min(1, morph + dt / morphDur); plateDirty = true;
+  morph = Math.min(1, (performance.now() - morphT0) / 1000 / morphDur); plateDirty = true;
   const f = sstep(0.05, 0.65, morph); W.u.uFade.value = f;
   if (oldW) { oldW.u.uFade.value = 1 - f; if (f >= 1) { dropWorld(oldW); oldW = null; } }
   if (morph >= 1) { slots = slots.filter(s => s.g1 > 0); slotAt = new Map(slots.map(s => [s.key, s])); for (const s of slots) { s.p0 = s.p1; s.g0 = 1; } }
@@ -780,7 +781,7 @@ function frame() {
   const nowMs = performance.now(), wdt = Math.min(0.1, (nowMs - (frame.last || nowMs)) / 1000); frame.last = nowMs;
   if (anim) stepAnim();
   wrapU.value.set(camera.position.x, camera.position.z); skyG.position.set(camera.position.x, 0, camera.position.z);
-  stepMorph(wdt);
+  stepMorph();
   if (W.h < 1) { W.h = Math.min(1, W.h + dt * 3); W.u.uH.value = W.h; } else W.u.uH.value = 1;
   const pulse = 0.85 + 0.15 * Math.sin(t * 2.4), hot = new THREE.Color();
   slots.forEach((s, i) => {
