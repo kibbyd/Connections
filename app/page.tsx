@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { catalogues } from "../lib/data";
 import { kindLabel, originalLanguage, wordSort, cleanEnglish, cleanOriginal, WORD_NUMBER_NOTE } from "../lib/labels";
 import Web3D from "./web3d";
+import HistoryList, { type HistoryEntry } from "./history";
 
 // The Connections Web is a Zettelkasten note view (Daniel's decision,
 // 2026-12-19): every verse is a note. The view shows the note (reference
@@ -142,6 +143,17 @@ export default function Home() {
   const tagHome = useRef<[string, number, number]>(["GEN", 1, 1]);
   const openTagGroup = (ts: TagLike[], verse: number) => { tagHome.current = [bookCode, chapter, verse]; setTagGroup(ts); setTagGroupIndex(0); openTagCard(ts[0], verse); };
   const stepTagGroup = (dir: number) => { if (!tagGroup) return; const next = tagGroupIndex + dir; if (next < 0 || next >= tagGroup.length) return; setTagGroupIndex(next); openTagCard(tagGroup[next], tagHome.current[2], tagHome.current); };
+  // History: what sources outside the Bible record beside a verse. It has its
+  // own file and never mixes with the verse-to-verse connections.
+  const [history, setHistory] = useState<Record<string, HistoryEntry[]>>({});
+  const [histVerse, setHistVerse] = useState<VerseRef | null>(null);
+  useEffect(() => {
+    fetch("/data/history.json").then((r) => r.json()).then((d: { entries: HistoryEntry[] }) => {
+      const at: Record<string, HistoryEntry[]> = {};
+      for (const e of d.entries) for (const [b, c, v] of e.verses) (at[`${b}.${c}.${v}`] ??= []).push(e);
+      setHistory(at);
+    }).catch(() => {});
+  }, []);
   const closeTag = () => { setOpenTag(null); setTagGroup(null); setTagGroupIndex(0); };
   const [occIndex, setOccIndex] = useState(0);
   const [occOrigin, setOccOrigin] = useState<string>("");
@@ -295,7 +307,7 @@ export default function Home() {
   // first overlay pushes one history entry, the back gesture closes the
   // topmost overlay instead of leaving the app, and closing the last
   // overlay through the UI pops that entry again.
-  const anyOverlay = !!(web3d || webCentre || interVerse !== null || openTag || occStrong);
+  const anyOverlay = !!(web3d || webCentre || interVerse !== null || openTag || occStrong || histVerse);
   const overlayPushed = useRef(false);
   const popClose = useRef(false);
   const closeTop = useCallback(() => {
@@ -303,8 +315,9 @@ export default function Home() {
     if (occStrong) { setOccStrong(null); return; }
     if (openTag) { closeTag(); return; }
     if (interVerse !== null) { setInterVerse(null); return; }
+    if (histVerse) { setHistVerse(null); return; }
     if (webCentre) closeWeb();
-  }, [occStrong, openTag, interVerse, webCentre, web3d, closeWeb3d]);
+  }, [occStrong, openTag, interVerse, histVerse, webCentre, web3d, closeWeb3d]);
   useEffect(() => {
     if (anyOverlay && !overlayPushed.current) { overlayPushed.current = true; window.history.pushState({ stOverlay: true }, ""); }
     else if (!anyOverlay && overlayPushed.current) { overlayPushed.current = false; if (!popClose.current) window.history.back(); popClose.current = false; }
@@ -500,6 +513,11 @@ export default function Home() {
                       aria-label={`${originalLanguage(bookIdx, bookCode, chapter, verse.v)}, word by word, verse ${verse.v}`}
                       onClick={() => setInterVerse(verse.v)}>{originalLanguage(bookIdx, bookCode, chapter, verse.v)}</button>
                   )}
+                  {history[`${bookCode}.${chapter}.${verse.v}`] && (
+                    <button className="verse-link aleph hist-mark" title={`History: ${bookName} ${chapter}:${verse.v}`}
+                      aria-label={`History for verse ${verse.v}`}
+                      onClick={() => setHistVerse({ book: bookCode, chapter, verse: verse.v })}>History</button>
+                  )}
                   <sup>{verse.v}</sup>{(() => {
                     const pinned = (tags[String(chapter)] ?? []).filter((t) => t.verse === verse.v && t.match && verse.text.includes(t.match));
                     if (pinned.length === 0) return verse.text;
@@ -575,7 +593,15 @@ export default function Home() {
                 <div className="web-centre-ref">{refLabel(webCentre)}</div>
                 <p>{webCentreText}</p>
               </div>
-              {webGroups.length === 0 && webBackGroups.length === 0 && <p className="web-note-empty">No connections are recorded for this verse.</p>}
+              {webGroups.length === 0 && webBackGroups.length === 0 && !history[refKey(webCentre)] && <p className="web-note-empty">No connections are recorded for this verse.</p>}
+              {history[refKey(webCentre)] && (
+                <div className="web-note-group">
+                  <div className="web-group-head"><span className="web-group-title">History</span></div>
+                  <div className="web-history">
+                    <HistoryList entries={history[refKey(webCentre)]} here={refKey(webCentre)} refLabel={refLabel} onGo={travelWeb} />
+                  </div>
+                </div>
+              )}
               {webGroups.map(renderWebGroup)}
               {webBackGroups.length > 0 && (
                 <div className="web-backlinks">
@@ -628,6 +654,22 @@ export default function Home() {
                   )}
                 </div>
               ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {histVerse && history[refKey(histVerse)] && (
+        <div className="transmission-backdrop" onClick={() => setHistVerse(null)}>
+          <div className="transmission" role="dialog" aria-modal="true" aria-label={`History for ${refLabel(histVerse)}`} onClick={(e) => e.stopPropagation()}>
+            <button className="modal-x" aria-label="Close" onClick={() => setHistVerse(null)}>×</button>
+            <div className="signal-line">HISTORY</div>
+            <div className="occ-ref-line">{refLabel(histVerse)}</div>
+            <p className="t-text occ-verse">{verses.find((x) => x.v === histVerse.verse)?.text ?? ""}</p>
+            <HistoryList entries={history[refKey(histVerse)]} here={refKey(histVerse)} refLabel={refLabel}
+              onGo={(r) => { setHistVerse(null); goVerse(r.book, r.chapter, r.verse); }} />
+            <div className="occ-nav">
+              <button className="occ-btn" onClick={() => setHistVerse(null)}>Back to {refLabel(histVerse)}</button>
             </div>
           </div>
         </div>

@@ -258,3 +258,13 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
 /* Short plain notes: what a panel shows, and what a word number is. */
 .plain-note { font-size: 1rem; line-height: 1.5; opacity: .8; margin: .6rem 0; }
 .card-note { display: block; margin-top: .5rem; font-size: 1.1rem; line-height: 1.6; }
+
+/* History: sources outside the Bible, one sentence each with its reference. */
+.hist-entry { border: 1px solid rgba(0, 0, 0, .2); border-radius: 12px; padding: 1rem 1.1rem; margin: 1rem 0; }
+.hist-kind { font-size: 1rem; opacity: .8; }
+.hist-title { margin: .2rem 0 .5rem; font-size: 1.2rem; line-height: 1.4; }
+.hist-entry p { margin: .5rem 0; font-size: 1.1rem; line-height: 1.6; }
+.hist-entry p.hist-ref { font-size: 1rem; line-height: 1.5; opacity: .8; margin-top: .2rem; }
+.hist-record + .hist-record { border-top: 1px solid rgba(0, 0, 0, .12); padding-top: .4rem; }
+.hist-also { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: .8rem; font-size: 1rem; }
+.web-history { background: #f5eddc; color: #1a1712; border-radius: 10px; padding: .2rem 1rem; }
