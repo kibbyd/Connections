@@ -24,15 +24,22 @@
   #pad { position:fixed; left:12px; bottom:12px; z-index:20; display:grid; grid-template-columns:repeat(3, auto); gap:6px; align-items:center; justify-items:center; }
   #pad button { font-family:inherit; cursor:pointer; color:#f6ecd2; background:rgba(6,14,20,.86); border:1.5px solid rgba(255,206,110,.6);
     border-radius:14px; min-width:96px; min-height:52px; padding:4px 10px; font-size:14px; line-height:1.15; }
-  #pad button b { display:block; font-size:20px; font-weight:normal; color:#ffd77a; }
+  /* the arrows are drawn shapes, not letters, so no font can push one onto the words under it */
+  #pad button b { display:block; width:0; height:0; margin:1px auto 7px; color:#ffd77a; border:0 solid transparent; }
+  #pad #bUp b { border-width:0 9px 13px; border-bottom-color:currentColor; } #pad #bDn b { border-width:13px 9px 0; border-top-color:currentColor; }
+  #pad #bL b { border-width:8px 14px 8px 0; border-right-color:currentColor; } #pad #bR b { border-width:8px 0 8px 14px; border-left-color:currentColor; }
   #pad button:disabled { opacity:.28; cursor:default; }
-  #pad .mid { min-width:104px; max-width:124px; background:linear-gradient(rgba(var(--c),.16), rgba(var(--c),.16)), rgba(4,10,16,.94); border-color:rgba(var(--c),.85); color:rgb(var(--t)); }
-  #pad .mid small { display:block; font-size:11px; color:#bcd; }
-  #pad .mid.close { background:linear-gradient(rgba(var(--c),.32), rgba(var(--c),.32)), rgba(4,10,16,.94); }
+  #pad .mid { min-width:104px; background:rgba(4,9,14,.96); border:2px solid rgb(var(--c)); color:#fff; }
+  #pad .mid small { display:block; font-size:14px; line-height:1.2; color:#fff; margin-bottom:3px; text-wrap:balance; } #pad .mid span { font-size:17px; color:#ffe9b0; }
   #pad #bUp { grid-column:2; grid-row:1; } #pad #bL { grid-column:1; grid-row:2; } #pad .mid { grid-column:2; grid-row:2; }
   #pad #bR { grid-column:3; grid-row:2; } #pad #bDn { grid-column:2; grid-row:3; }
   #pad #bL:not(:disabled), #pad #bR:not(:disabled) { border-color:rgba(var(--c),.75); } #pad #bL:not(:disabled) b, #pad #bR:not(:disabled) b { color:rgb(var(--c)); }
-  #pad button { max-width:110px; } #pad .mid { max-width:124px; } #pad button span { overflow-wrap:break-word; }
+  #pad button { max-width:110px; } #pad .mid { max-width:144px; } #pad button span { overflow-wrap:break-word; }
+  @media (min-width:1400px) and (min-height:700px) { #pad button { font-size:17px; min-width:112px; max-width:130px; min-height:60px; } #pad .mid { max-width:176px; } #pad .mid small { font-size:17px; } #pad .mid span { font-size:19px; } }
+  @media (max-width:560px), (max-height:480px) { #pad { gap:5px; } #pad button { min-height:42px; padding:3px 8px; } #pad .mid { padding:3px 6px; } #pad .mid small { margin-bottom:1px; }
+    #pad #bUp, #pad #bDn { min-width:128px; max-width:none; display:flex; align-items:center; justify-content:center; gap:9px; } #pad #bUp b, #pad #bDn b { margin:0; flex:none; } #pad #bL b, #pad #bR b { margin-bottom:4px; }
+    .card .rule { margin:5px 0 6px; } .card button { min-height:32px; } }
+  @media (max-width:380px) { #pad { left:8px; } #pad button { min-width:80px; max-width:92px; font-size:13px; } #pad .mid { min-width:104px; max-width:112px; } #pad #bUp, #pad #bDn { min-width:112px; } }
   #top { position:fixed; right:12px; top:12px; z-index:20; display:flex; gap:8px; align-items:flex-start; }
   #top button, #list .x { font-family:inherit; cursor:pointer; color:#f6ecd2; font-size:14px; white-space:nowrap;
     background:rgba(6,14,20,.86); border:1px solid rgba(255,206,110,.5); border-radius:999px; padding:9px 16px; min-height:40px; }
@@ -56,32 +63,35 @@
   #listTitle { font-size:21px; color:rgb(var(--c)); } #listSub { font-size:15px; margin-top:4px; color:#dfe7e6; }
   #listBody { flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:4px 0 20px; } #listBody h3 { font-weight:normal; font-size:18px; margin:18px 0 8px; color:#ffe0a0; }
   .refs { display:flex; flex-wrap:wrap; gap:8px; } .refs button { font-family:inherit; font-size:16px; cursor:pointer; min-width:62px; min-height:44px; padding:0 12px; color:#f3efe2; background:rgba(var(--c),.10); border:1px solid rgba(var(--c),.6); border-radius:10px; }
-  @media (max-width:560px) { #top { left:8px; right:8px; top:8px; gap:6px; justify-content:space-between; } #top button { font-size:13px; padding:8px 12px; } #key { left:8px; top:56px; max-height:calc(100vh - 290px); } body.cards #key { max-height:calc(60vh - 252px); } }
+  @media (max-width:380px) { #top button { font-size:12px !important; padding:8px 9px !important; } }
+  @media (max-width:560px) { #top { left:8px; right:8px; top:8px; gap:6px; justify-content:space-between; } #top button { font-size:13px; padding:8px 12px; } #key { left:8px; top:56px; max-height:calc(100vh - 290px); } body.cards #key { max-height:calc(100vh - var(--ph, 40vh) - 252px); } }
   @media (orientation: portrait) and (min-width:561px) { #key { max-height:34vh; } }
+  @media (orientation: portrait) and (min-width:561px) and (max-width:690px) { body:not(.nokey) #key { width:244px; } }
   #wait { position:fixed; inset:0; z-index:30; display:grid; place-items:center; font-size:18px; color:#e6ece9; pointer-events:none; } body.ready #wait { display:none; }
   body:not(.ready) #pad, body:not(.ready) #key { visibility:hidden; }
 
   /* open verses: cards of light, side by side, the web visible through them; they stay open while you travel */
-  #panel { position:fixed; z-index:15; display:flex; gap:10px; align-items:flex-end; overflow-x:auto; overflow-y:hidden;
-    -webkit-overflow-scrolling:touch; pointer-events:none; box-sizing:border-box; padding:4px; container-type:inline-size; }
-  @media (orientation: landscape) { #panel { left:372px; right:8px; bottom:8px; height:min(46vh, 380px); } }
-  @media (orientation: portrait)  { #panel { left:0; right:0; bottom:6px; height:40vh; padding:4px 8px; }
-    body.cards #pad { bottom:calc(40vh + 14px); } body.cards #key { max-height:calc(60vh - 212px); } }
-  .card { pointer-events:auto; flex:0 0 clamp(220px, calc((100cqw - 32px) / 3), 340px); min-width:0; max-height:100%; overflow-y:auto; box-sizing:border-box;
-    border-radius:16px; padding:12px 15px 14px; --c:63,240,216; --t:178,255,246;
+  #panel { position:fixed; z-index:15; display:grid; gap:10px; align-items:end; justify-content:start; overflow-x:hidden; overflow-y:auto;
+    -webkit-overflow-scrolling:touch; pointer-events:none; box-sizing:border-box; padding:4px; }
+  @media (orientation: landscape) { #panel { left:372px; right:8px; bottom:8px; } }
+  @media (orientation: landscape) and (min-width:1400px) and (min-height:700px) { #panel { left:456px; } }
+  @media (orientation: portrait)  { #panel { left:0; right:0; bottom:6px; padding:4px 8px; justify-content:center; }
+    body.cards #pad { bottom:calc(var(--ph, 40vh) + 14px); } body.cards #key { max-height:calc(100vh - var(--ph, 40vh) - 212px); } }
+  #more { position:fixed; z-index:17; padding:5px 12px; border-radius:999px; font-size:14px; color:#fff; background:rgba(4,9,14,.94); border:1px solid rgba(255,206,110,.7); pointer-events:none; } #more[hidden] { display:none; }
+  .card { pointer-events:auto; min-width:0; box-sizing:border-box; --fs:19px;
+    border-radius:16px; padding:calc(var(--fs) * .6) calc(var(--fs) * .78) calc(var(--fs) * .7); --c:63,240,216; --t:178,255,246;
     background:radial-gradient(ellipse at 50% -10%, rgba(var(--c),.24), rgba(var(--c),.07) 55%, rgba(var(--c),0) 85%), rgba(3,8,15,.40);
     -webkit-backdrop-filter:blur(7px) brightness(.72); backdrop-filter:blur(7px) brightness(.72);
     border:1.5px solid rgba(var(--c),.85); box-shadow:0 0 26px rgba(var(--c),.35), inset 0 0 34px rgba(var(--c),.12); }
-  @media (orientation: portrait) { .card { flex-basis:min(340px, 82vw); } }
   .card:not(.on) { display:none; }
   .card.on { animation:poofin .22s ease-out both; }
-  .card.poof { display:block; pointer-events:none; animation:poofout .2s ease-in forwards; }
+  .card.poof { display:block; position:fixed; z-index:15; margin:0; pointer-events:none; animation:poofout .2s ease-in forwards; }
   .card .top { display:flex; align-items:center; gap:10px; }
-  .card .ref { flex:1; font-size:21px; color:rgb(var(--t)); text-shadow:0 1px 2px rgba(0,0,0,.9), 0 0 12px rgba(var(--c),.5); }
+  .card .ref { flex:1; min-width:0; font-size:calc(var(--fs) + 2px); line-height:1.15; color:rgb(var(--t)); text-shadow:0 1px 2px rgba(0,0,0,.9), 0 0 12px rgba(var(--c),.5); }
   .card button { font-family:inherit; font-size:14px; cursor:pointer; color:#f6ecd2; background:rgba(0,0,0,.25);
-    border:1.5px solid rgba(var(--c),.85); border-radius:999px; padding:6px 14px; min-height:38px; }
-  .card .rule { height:2px; margin:9px 0 10px; background:linear-gradient(90deg, rgba(var(--c),.95), rgba(var(--c),0)); }
-  .card .txt { font-size:19px; line-height:1.45; color:rgb(var(--t));
+    border:1.5px solid rgba(var(--c),.85); border-radius:999px; padding:4px 12px; min-height:36px; flex:none; }
+  .card .rule { height:2px; margin:calc(var(--fs) * .4) 0 calc(var(--fs) * .45); background:linear-gradient(90deg, rgba(var(--c),.95), rgba(var(--c),0)); }
+  .card .txt { font-size:var(--fs); line-height:1.4; color:rgb(var(--t));
     text-shadow:0 0 1px #000, 0 1px 2px rgba(0,0,0,.95), 0 0 10px rgba(var(--c),.3); animation:settle .2s .06s ease-out both; }
   @keyframes poofin  { 0% { opacity:0; transform:scale(.9); filter:brightness(2.4); } 60% { opacity:1; filter:brightness(1.4); } 100% { opacity:1; transform:none; filter:none; } }
   @keyframes poofout { 0% { opacity:1; transform:none; filter:none; } 100% { opacity:0; transform:scale(1.08); filter:brightness(2.4) blur(4px); } }
@@ -106,13 +116,14 @@
   <button id="exit" type="button">Back to reading</button>
 </div>
 <div id="pad">
-  <button id="bUp" type="button"><b>&#9650;</b><span></span></button>
-  <button id="bL" type="button"><b>&#9664;</b><span></span></button>
+  <button id="bUp" type="button"><b></b><span></span></button>
+  <button id="bL" type="button"><b></b><span></span></button>
   <button class="mid" id="here" type="button"><small></small><span></span></button>
-  <button id="bR" type="button"><b>&#9654;</b><span></span></button>
-  <button id="bDn" type="button"><b>&#9660;</b><span></span></button>
+  <button id="bR" type="button"><b></b><span></span></button>
+  <button id="bDn" type="button"><b></b><span></span></button>
 </div>
 <div id="panel"></div>
+<div id="more" hidden></div>
 <canvas id="fly"></canvas>
 <div id="list" role="dialog" aria-modal="true" aria-labelledby="listTitle" hidden>
   <div class="h"><div><div id="listTitle"></div><div id="listSub"></div></div><button class="x" id="listX" type="button">Close</button></div>

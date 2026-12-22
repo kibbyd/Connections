@@ -199,6 +199,8 @@ const ribbonFrag = `uniform vec3 uTeal; uniform float uTime,uFade; varying float
     float pulse=pow(fract(vT*3.-uTime*.8),5.);
     c=mix(c,vC*(0.5+1.1*pulse),vA);
     gl_FragColor=vec4(c*vFog*uFade*mix(vG,1.,vA),1.); }`;
+// many lines meet at the verse you stand on; each one starts dim there and brightens as it leaves, so they never add up to a standing beam
+const HOME = 'uniform vec3 uHome; float homeF(vec3 p){ return mix(.07,1.,smoothstep(3.,34.,distance(p,uHome))); }';
 const RIB = `attribute vec3 aA,aM,aB,aCol; attribute vec4 aPar; attribute vec2 aAct; uniform float uH;
   varying float vT,vA,vH,vFog,vG; varying vec3 vC; ${FOG_V}
   vec3 bz(float t){ float u=1.-t; return u*u*aA+2.*u*t*aM+t*t*aB; }
@@ -212,21 +214,21 @@ const tubeBase = (() => {      // t along, angle around
 const flatBase = (() => { const S = 10, p = [], ix = []; for (let i = 0; i <= S; i++) p.push(i / S, -1, 0, i / S, 1, 0); for (let i = 0; i < S; i++) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } return { p: new THREE.Float32BufferAttribute(p, 3), ix }; })();
 const braidBase = (() => { const S = 22, p = []; for (let i = 0; i < S; i++) p.push(i / S, 0, 0, (i + 1) / S, 0, 0); return new THREE.Float32BufferAttribute(p, 3); })();
 const ribbonMat = (flat, u) => new THREE.ShaderMaterial({
-  uniforms: { uTime: U.uTime, uTeal: { value: C.teal }, uFade: u.uFade, uH: u.uH }, side: THREE.DoubleSide,
-  vertexShader: `${RIB}
+  uniforms: { uTime: U.uTime, uTeal: { value: C.teal }, uFade: u.uFade, uH: u.uH, uHome: u.uHome }, side: THREE.DoubleSide,
+  vertexShader: `${RIB} ${HOME}
     void main(){ float t=position.x; vT=t; vH=aPar.z; vG=aPar.y; vC=aCol; vA=mix(aAct.x,aAct.y,uH);
       vec3 p=bz(t),T=bt(t); float r=aPar.x*(1.+vA*.7);
       ${flat ? `vec3 s=normalize(cross(T,cameraPosition-p)); r=max(r,distance(cameraPosition,p)*.00075); p+=s*position.y*r;`
       : `vec3 n=normalize(cross(T,vec3(.01,1.,.02))),b=cross(n,T); p+=(n*position.y+b*position.z)*r;`}
-      vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; vFog=fogF(mv)${flat ? "*mix(smoothstep(4.,16.,-mv.z),1.,vA)" : ""}; }`,
+      vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; vFog=fogF(mv)*homeF(p)${flat ? "*mix(smoothstep(4.,16.,-mv.z),1.,vA)" : "*mix(.2,1.,smoothstep(8.,24.,-mv.z))"}; }`,
   fragmentShader: ribbonFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
 });
 const braidMat = u => new THREE.ShaderMaterial({
-  uniforms: { uTeal: { value: C.teal }, uFade: u.uFade }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  vertexShader: `attribute vec3 aA,aM,aB; attribute vec4 aPar; varying float vB; ${FOG_V}
+  uniforms: { uTeal: { value: C.teal }, uFade: u.uFade, uHome: u.uHome }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `attribute vec3 aA,aM,aB; attribute vec4 aPar; varying float vB; ${FOG_V} ${HOME}
     void main(){ float t=position.x,u=1.-t; vec3 p=u*u*aA+2.*u*t*aM+t*t*aB; vec3 T=normalize(aB-aA),n=normalize(cross(T,vec3(.01,1.,.02))),b=cross(n,T);
       float len=distance(aA,aB),a=aPar.y+t*len*aPar.z,e=sin(t*3.14159)*aPar.x; p+=n*cos(a)*e+b*sin(a)*e;
-      vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; vB=aPar.w*fogF(mv); }`,
+      vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; vB=aPar.w*fogF(mv)*homeF(p); }`,
   fragmentShader: `uniform vec3 uTeal; uniform float uFade; varying float vB; void main(){ gl_FragColor=vec4(uTeal*vB*uFade,1.); }`
 });
 const farMat = u => new THREE.ShaderMaterial({       // plates far off: one flat hexagon each, so thousands can stand at once
@@ -256,9 +258,9 @@ function ribbonMesh(list, flat, u) {
 }
 const NEAR_MAX = 230;
 function makeWorld(key, off) {
-  const L = buildLayout(store, BOOK, key, off), at = k => L.nodes.get(k), u = { uFade: { value: 0 }, uH: { value: 1 } }, W = { L, u, tubes: [], flats: [], group: new THREE.Group(), h: 1 };
+  const L = buildLayout(store, BOOK, key, off), at = k => L.nodes.get(k), u = { uFade: { value: 0 }, uH: { value: 1 }, uHome: { value: V(L.nodes.get(key)) } }, W = { L, u, tubes: [], flats: [], group: new THREE.Group(), h: 1 };
   const me = at(key), link = (a, b, o) => ({ a, b, curve: curveOf(at(a), at(b), o.seq), ...o });
-  for (let i = 0; i < L.road.length - 1; i++) W.tubes.push(link(L.road[i], L.road[i + 1], { seq: true, colour: 'path', rad: 0.16 }));
+  for (let i = 0; i < L.road.length - 1; i++) W.tubes.push(link(L.road[i], L.road[i + 1], { seq: true, colour: 'path', rad: 0.1 }));
   // from the verse you stand on: a line to each verse of the same event or quotation
   const seen = new Set();
   for (const g of L.groups) if (g.direct) for (const r of g.refs) { const own = at(r).road; W.tubes.push(link(key, r, { colour: own ? 'path' : g.colour, rad: own ? 0.07 : 0.055, group: g.id, dim: Math.min(1, 26 / g.refs.length) })); }
@@ -372,15 +374,11 @@ const goldTrail = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMat
 }));
 goldTrail.frustumCulled = false; goldTrail.visible = false; scene.add(goldTrail);
 
-// ripple under the current plate
-const ripple = new THREE.Mesh(new THREE.CircleGeometry(6, 64), new THREE.ShaderMaterial({
-  uniforms: { uTime: U.uTime, uCol: { value: C.path.clone() }, uAmt: { value: 1 } },
+// a low, still glow under the plate you stand on
+const ripple = new THREE.Mesh(new THREE.CircleGeometry(6, 48), new THREE.ShaderMaterial({
+  uniforms: { uCol: { value: C.path.clone() } },
   vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-  fragmentShader: `uniform float uTime,uAmt; uniform vec3 uCol; varying vec2 vUv;
-    void main(){ float r=length(vUv-.5)*2.; float w=0.;
-      for(int k=0;k<3;k++){ float f=fract(uTime*.35+float(k)/3.); float rr=.26+f*.74; w+=exp(-pow((r-rr)*38.,2.))*(1.-f); }
-      float core=exp(-pow((r-.27)*30.,2.))*.6;
-      gl_FragColor=vec4(uCol*(w+core)*uAmt*.45*(1.-smoothstep(.85,1.,r)),1.); }`,
+  fragmentShader: `uniform vec3 uCol; varying vec2 vUv; void main(){ float r=length(vUv-.5)*2.; float g=1.-smoothstep(.3,1.,r); gl_FragColor=vec4(uCol*g*g*.32,1.); }`,
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
 }));
 ripple.rotation.x = -Math.PI / 2; scene.add(ripple);
@@ -487,7 +485,7 @@ async function travelTo(j, opts = {}) {
   const len = cu.getLength();
   anim = { cu, len, t: 0, t0: performance.now(), dur: THREE.MathUtils.clamp(0.75 + len / 60, 0.9, 1.5), fromCam: camera.position.clone(), fromTgt: controls.target.clone(), end: idlePose() };
   morphDur = anim.dur; morphT0 = anim.t0;
-  goldTrail.geometry.dispose(); goldTrail.geometry = new THREE.TubeGeometry(cu, 40, 0.1, 5, false); goldTrail.material.uniforms.uG.value = 0; goldTrail.visible = true;
+  goldTrail.geometry.dispose(); goldTrail.geometry = new THREE.TubeGeometry(cu, 40, 0.1, 5, false); goldTrail.material.uniforms.uG.value = 0; goldTrail.material.uniforms.uFade.value = 1; goldTrail.visible = true;
   mode = 'travel'; controls.enabled = false;
   setHighlights(); updatePad(); updateKey();
 }
@@ -620,6 +618,28 @@ const flyCv = document.getElementById('fly'), flyCx = flyCv.getContext('2d');
 let puffs = [], flyDirty = false;
 const PUFF_T = 0.42;             // seconds a burst lasts
 const pending = new Set();
+// every open card shows its whole verse, and they share the room there is: side by side, or stacked where that is better.
+// words start large and get smaller only as far as 15px; if that is still not enough, the group slides and says so. No card is ever cut or scrolls by itself.
+const moreEl = $('more');
+function fitCards() {
+  const cards = [...panel.querySelectorAll('.card.on')], n = cards.length, W = innerWidth, H = innerHeight, wide = W > H, st = document.documentElement.style;
+  moreEl.hidden = true; if (!n) { st.removeProperty('--ph'); return; }
+  const phone = W <= 560, gap = n > 1 && Math.min(W, H) < 700 ? 7 : 10, side = wide ? 4 : 8, room = panel.clientWidth - side * 2;
+  const most = Math.max(H * 0.3, wide ? H - 64 - Math.min(150, H * 0.27) : H - pad.up.parentNode.offsetHeight - 34 - (phone ? 104 : 62) - (phone ? 70 : 110)), pref = Math.min(most, wide ? Math.min(H * 0.46, 380) : H * 0.4);
+  panel.style.gap = gap + 'px'; panel.style.maxHeight = 'none';
+  const lay = (fs, c) => {
+    const w = Math.min((room - gap * (c - 1)) / c, wide ? 340 : c === 1 ? 560 : 400);
+    panel.style.gridTemplateColumns = `repeat(${c}, ${Math.floor(w)}px)`; for (const k of cards) k.style.setProperty('--fs', fs + 'px');
+    return panel.offsetHeight;
+  };
+  const best = fs => { let r = null; for (let c = 1; c <= n; c++) { if (c > 1 && (room - gap * (c - 1)) / c < fs * 10.8) break; const h = lay(fs, c); if (!r || h < r.h - 1) r = { fs, c, h }; } return r; };
+  let pick = null;
+  for (const [fs, cap] of [[19, pref], [18, pref], [17, pref], [16, pref], [phone ? 16 : 18, most], [phone ? 16 : 17, most], [16, most], [15, most]]) { pick = best(fs); if (pick.h <= cap) break; }
+  lay(pick.fs, pick.c);
+  const over = pick.h > most + 1, h = Math.floor(Math.min(pick.h, most)); panel.style.maxHeight = h + 'px'; st.setProperty('--ph', h + (over && !wide ? 30 : 0) + 'px');
+  if (over) { moreEl.hidden = false; moreEl.textContent = n + ' verses open. Slide the cards to see them all.'; const r = panel.getBoundingClientRect(); moreEl.style.left = Math.max(8, Math.min(r.left + 6, W - moreEl.offsetWidth - 8)) + 'px'; moreEl.style.top = (r.top - moreEl.offsetHeight) + 'px'; }
+}
+panel.addEventListener('scroll', () => layout());
 async function openVerse(i) {
   if (open.has(i) || pending.has(i)) return;
   pending.add(i); let words = 'This verse could not be loaded. Close it and try again.';
@@ -634,10 +654,10 @@ async function openVerse(i) {
   const rule = document.createElement('div'); rule.className = 'rule';
   const txt = document.createElement('div'); txt.className = 'txt'; txt.textContent = words;   // full verse text, as in the app
   card.append(top, rule, txt);
-  panel.prepend(card); panel.scrollLeft = 0; panel.scrollTop = 0;
+  panel.prepend(card); panel.scrollTop = 0;
   open.set(i, { card, k });
   document.body.classList.add('cards');
-  foldKey(true);
+  foldKey(true); fitCards(); setTimeout(layout, 260);
   const at = where(i); if (at) emit(at.add(new THREE.Vector3(0, 0.5, 0)), 90, 2.5);          // a spark on the verse's own plate
   puff(card.getBoundingClientRect(), RGB[k], true);
   setHighlights(); updateHere(); layout();
@@ -646,11 +666,12 @@ function closeVerse(i) {
   const o = open.get(i); if (!o) return;
   const card = o.card, r = card.getBoundingClientRect();
   open.delete(i);
-  card.classList.remove('on'); card.classList.add('poof');
+  card.classList.remove('on'); card.classList.add('poof'); document.body.append(card);      // it bursts where it was, while the others close up
+  Object.assign(card.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
   puff(r, RGB[o.k], false);
   setTimeout(() => card.remove(), 200);
   if (!open.size) { document.body.classList.remove('cards'); foldKey(false); }
-  setHighlights(); updateHere(); layout();
+  fitCards(); setHighlights(); updateHere(); layout();
 }
 // one burst of light over a card's area: in = the card appears inside it, out = the card breaks up into it
 function puff(r, rgb, isIn) {
@@ -692,7 +713,7 @@ function setHighlights() {
   const g = groupNow(), on = new Set(g ? g.refs : []);
   for (const s of slots) {
     const i = s.key, road = s.e.road, base = C[s.e.kind]; let c = base.clone(), a = 0.16, gs = 5, sc = 1, gc = base;
-    if (i === current) { c.copy(C.path).multiplyScalar(1.5); a = 0.4; gs = 9; sc = 1.35; gc = C.path; }
+    if (i === current) { c.copy(C.path).multiplyScalar(1.2); a = 0.26; gs = 8; sc = 1.35; gc = C.path; }
     else if (open.has(i)) { c.multiplyScalar(1.3); a = 0.32; gs = 8; sc = 1.2; }
     else if (on.has(i)) { gc = road ? C.path : C[g.colour]; c.copy(gc).multiplyScalar(0.95); a = 0.24; gs = 6; }
     else if (W.L.connected.has(i)) { c.multiplyScalar(0.6); a = 0.18; }
@@ -755,7 +776,8 @@ function stepOffset(dt) {
     const freeBottom = W > H ? cardsTop : Math.min(cardsTop, document.getElementById('pad').getBoundingClientRect().top);
     camera.updateMatrixWorld(); tmpV.copy(where(current)); tmpV.project(camera);
     const y0 = (1 - tmpV.y) / 2 * H + offY;               // where the verse would sit with no shift
-    want = Math.max(0, y0 - freeBottom * 0.55);
+    const freeTop = W <= 560 ? 104 : 0;                    // on a phone the buttons and the folded key fill the top
+    want = Math.max(0, y0 - (freeTop ? (freeTop + freeBottom) / 2 : freeBottom * 0.55));
   }
   offY += (want - offY) * Math.min(1, dt * 5);
   if (offY > 0.5) camera.setViewOffset(W, H, 0, offY, W, H); else camera.clearViewOffset();
@@ -798,6 +820,7 @@ function frame() {
   if (plateDirty) placePlates();
   ripple.position.copy(where(current)).add(new THREE.Vector3(0, -0.12, 0));
   ripple.scale.setScalar(slotAt.get(current)?.S ?? 1);
+  if (!anim && goldTrail.visible) { const f = goldTrail.material.uniforms.uFade; f.value -= wdt * 2.5; if (f.value <= 0) goldTrail.visible = false; }
   streakMat.opacity += (Math.min(0.6, speed * 0.8) - streakMat.opacity) * Math.min(1, dt * 6);
   streaks.visible = streakMat.opacity > 0.01;
   if (streaks.visible) {
@@ -828,7 +851,7 @@ function resize() {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight); composer.setPixelRatio(PR); composer.setSize(innerWidth, innerHeight);
   U.uScale.value = innerHeight * PR * 0.9;
-  layout();
+  fitCards(); layout();
 }
 window.addEventListener('resize', resize);
 resize();
