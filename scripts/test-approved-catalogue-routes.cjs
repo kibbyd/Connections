@@ -38,7 +38,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await group(label).waitFor();
     return await group(label).locator(".web-node-ref").allTextContents();
   };
-  const closeWeb = async () => { await page.locator(".map-close").click(); await page.locator(".web-modal").waitFor({state:"hidden"}); };
+  const closeWeb = async () => { await page.locator(".web-modal").getByRole("button", {name:"Close", exact:true}).click(); await page.locator(".web-modal").waitFor({state:"hidden"}); };
   const card = () => page.locator(".transmission[role='dialog']").last();
   const closeCard = async () => { await card().getByRole("button", {name:"Close", exact:true}).click(); await page.locator(".transmission[role='dialog']").waitFor({state:"hidden"}); };
   const checkCardRef = async (book, verse) => {
