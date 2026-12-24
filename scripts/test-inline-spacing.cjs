@@ -38,7 +38,7 @@ const widths = [[320,568],[390,844],[768,1024],[1024,768],[1366,768]];
           const tagCount=p.querySelectorAll('.marked-word').length;
           const textNodes=[];let walker=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);
           for(let n;n=walker.nextNode();){
-            if(n.parentElement?.closest('svg, sup, .verse-link'))continue;
+            if(n.parentElement?.closest('svg, sup, .verse-study-toggle, .verse-study-actions'))continue;
             for(let i=0;i<n.length;i++) textNodes.push({n,i,c:n.data[i]});
           }
           const selected=textNodes.map(x=>x.c).join('');

@@ -71,8 +71,10 @@ async function measureVerse(page) {
       await p.getByRole('heading',{name:'Matthew 27',exact:true}).waitFor();
       await p.locator('#v-2').filter({hasText:'They bound Him'}).waitFor();
       // Let the per-book interlinear and history markers settle before measuring.
+      await p.locator('#v-2').getByRole('button',{name:'Study verse 2',exact:true}).click();
       await p.locator('#v-2').getByRole('button',{name:'Greek, word by word, verse 2',exact:true}).waitFor();
       await p.locator('#v-2').getByRole('button',{name:'History for verse 2',exact:true}).waitFor();
+      await p.locator('#v-2').getByRole('button',{name:'Study verse 2',exact:true}).click();
       const before=await measureVerse(p);
       await p.getByRole('combobox',{name:'Verse',exact:true}).selectOption('2');
       await p.locator('#v-2.verse-hl').waitFor();

@@ -232,7 +232,7 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
 .marked-word { cursor: pointer; }
 .marked-word:hover, .marked-word:focus-visible { text-decoration: underline; text-decoration-color: #f2d492; text-underline-offset: 0.2em; }
 .mw-head { white-space: nowrap; }
-.mw-icons { font-size: 0.68em; line-height: 0; vertical-align: 0.38em; margin-right: 0.18em; color: #f2d492; user-select: none; -webkit-user-select: none; }
+.mw-icons { font-size: 0.68em; line-height: 0; vertical-align: 0.38em; margin-right: 0.42em; color: #f2d492; user-select: none; -webkit-user-select: none; }
 .mw-icons .ic + .ic { margin-left: 0.18em; }
 /* The marks are shapes (icons.tsx), coloured by the text they sit in, all one
    size, and level with the middle of its capital letters. */
@@ -350,104 +350,105 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
 .hist-find dt { opacity: .8; }
 @media (max-width: 480px) { .hist-find { grid-template-columns: 1fr; gap: 0; } .hist-find dd { margin-bottom: .5rem; } }
 
-/* Open study cards are an independent, non-modal workspace. The reader
-   and its verse controls remain available, and each mounted card owns its
-   close button, collapse state and scroll position. The legacy 3D overlay
-   keeps its own separate layout and behavior. */
+/* Reader controls: one plain action per verse; details stay in the
+   document flow. Source scripture text and annotation anchors are unchanged. */
+.reader-hint { color: var(--muted); font-size: 1rem; margin: 0 0 1rem; }
+.reading-cards-link, .verse-study-toggle, .study-option {
+  color: var(--signal); background: transparent; border: 1px solid var(--line);
+  border-radius: 8px; cursor: pointer; font: inherit;
+}
+.reading-cards-link { padding: 0.55rem 0.8rem; margin-bottom: 1rem; }
+.verse-study-toggle { font-family: ui-monospace, Menlo, monospace; font-size: .7rem;
+  line-height: 1.4; padding: .25rem .4rem; margin: 0 .35rem 0 0; vertical-align: middle; }
+.verse-study-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .45rem 0; }
+.verse-study-actions[hidden] { display: none; }
+.study-option { font-size: 1rem; padding: .45rem .65rem; line-height: 1.3; }
+@media (max-width: 659px) {
+  .picker { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .picker > *, .picker > :nth-child(-n + 2) { grid-column: span 1; padding-inline: .5rem; }
+}
+
+/* The study area never overlays scripture. Wide screens have a single
+   scrollable study list beside the reader; smaller screens use ordinary
+   document flow below the chapter. Each open card remains mounted. */
 .reader-with-study {
-  grid-template-columns: minmax(0, 46rem) minmax(0, 39rem);
-  align-items: start;
-  gap: 0.85rem;
-  padding-inline: 0.85rem;
+  grid-template-columns: minmax(0,46rem) minmax(0,39rem);
+  align-items: start; gap: .85rem; padding-inline: .85rem;
 }
 .study-deck {
-  position: sticky; top: 0.75rem; align-self: start;
+  position: sticky; top: .75rem; align-self: start;
   display: flex; flex-direction: column; min-width: 0; width: 100%;
   max-height: calc(100vh - 1.5rem); max-height: calc(100dvh - 1.5rem);
-  margin-top: 0.75rem; border: 1px solid var(--line); border-radius: 10px;
-  background: var(--panel); color: var(--paper); z-index: 20;
+  margin-top: .75rem; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--panel); color: var(--paper); z-index: 1;
 }
 .study-deck-head {
-  flex: none; display: flex; align-items: center; justify-content: space-between;
-  flex-wrap: wrap; gap: 0.35rem; padding: 0.4rem 0.65rem;
-  font-family: ui-monospace, Menlo, monospace; font-size: 0.88rem;
-  color: var(--muted); border-bottom: 1px solid var(--line);
+  flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: .5rem;
+  padding: .5rem .65rem; color: var(--muted); border-bottom: 1px solid var(--line);
 }
-.study-deck-toggle {
-  color: var(--signal); background: transparent; border: 1px solid var(--line);
-  border-radius: 999px; padding: 0.35rem 0.7rem; cursor: pointer; font: inherit;
+.study-card-picker {
+  flex: 1 1 12rem; min-width: 0; max-width: 100%; font: inherit;
+  color: var(--paper); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 8px; padding: .4rem;
 }
 .study-deck-list {
   min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex;
-  flex-direction: column; gap: 0.6rem; padding: 0.6rem;
-  scrollbar-color: #2a6b7a #0a0f14;
+  flex-direction: column; gap: .75rem; padding: 0 .6rem .6rem;
+  scrollbar-color: #2a6b7a #0a0f14; overscroll-behavior: contain;
 }
-.study-card.transmission,
-.study-card.map-modal {
+.study-card.transmission, .study-card.map-modal {
   flex: none; display: flex; flex-direction: column; position: relative;
-  min-width: 0; width: 100%; height: auto; max-width: 100%;
-  max-height: min(37rem, calc(100vh - 6rem));
-  max-height: min(37rem, calc(100dvh - 6rem));
-  padding: 0; overflow: hidden; margin: 0; animation: none; transform: none;
-  box-shadow: none; border-radius: 10px;
+  min-width: 0; width: 100%; height: auto; max-width: 100%; max-height: none;
+  padding: 0; overflow: visible; margin: 0; animation: none; transform: none;
+  box-shadow: none; border-radius: 10px; scroll-margin-top: .5rem;
 }
 .study-card-head {
-  display: flex; align-items: flex-start; justify-content: space-between;
-  gap: 0.5rem; padding: 0.55rem 0.75rem; flex: none;
-  background: inherit; border-bottom: 1px solid currentColor;
-  font-family: ui-monospace, Menlo, monospace; font-size: 0.9rem;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  position: sticky; top: 0; z-index: 2; gap: .5rem; padding: .55rem .75rem; flex: none;
+  background: inherit; border-bottom: 1px solid currentColor; border-radius: 8px 8px 0 0;
+  font-size: .95rem;
 }
-.study-card-title { min-width: 0; flex: 1; align-self: center; overflow-wrap: anywhere; }
-.study-card-actions { display: flex; align-items: center; flex: none; gap: 0.35rem; }
-.study-close, .study-collapse {
-  flex: none; width: 2.25rem; height: 2.25rem; display: grid; place-items: center;
+.study-card-title { min-width: 0; flex: 1 1 8rem; overflow-wrap: anywhere; }
+.study-card-actions { display: flex; align-items: center; flex: none; gap: .35rem; }
+.study-close, .study-reading {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: .3rem;
+  min-height: 2.25rem; padding: .3rem .55rem;
   border: 1px solid currentColor; border-radius: 8px; background: transparent;
-  color: inherit; font-size: 1.2rem; cursor: pointer; line-height: 1;
+  color: inherit; font: inherit; cursor: pointer;
 }
-.study-card-content { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; overflow: hidden; }
-.study-card-scroll {
-  flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
-  padding: 0.9rem 1rem; overflow-wrap: anywhere; overscroll-behavior: auto;
-  -webkit-overflow-scrolling: touch;
-}
-.study-card .signal-line { margin-bottom: 0.9rem; }
+.study-card-content, .study-card-scroll { min-width: 0; overflow: visible; overflow-wrap: anywhere; }
+.study-card-scroll { padding: .9rem 1rem; }
+.study-card .signal-line { margin-bottom: .9rem; }
 .study-card.web-modal .study-card-scroll { padding: 0; }
-.study-card.web-modal .web-trail { padding: 0.65rem 0.7rem; }
-.study-card.web-modal .web-note {
-  flex: none; min-height: 0; overflow: visible; padding: 0.85rem 0.7rem;
-}
-/* The navigation is the natural last item in the same bounded scroll area.
-   It never overlays or clips a verse in the Connections list. */
-.study-card-footer .web-nav { gap: 0.5rem; padding: 0.7rem; justify-content: flex-start; }
-.study-card-footer .web-btn { padding: 0.6rem 0.8rem; overflow-wrap: anywhere; }
-.study-card .inter-card { padding: 0.8rem; min-width: 0; }
-.study-card .inter-card-top { flex-wrap: wrap; gap: 0.35rem; }
+.study-card.web-modal .web-trail { padding: .65rem .7rem; }
+.study-card.web-modal .web-note { flex: none; min-height: 0; overflow: visible; padding: .85rem .7rem; }
+.study-card-footer .web-nav { gap: .5rem; padding: .7rem; justify-content: flex-start; }
+.study-card-footer .web-btn { padding: .6rem .8rem; overflow-wrap: anywhere; }
+.study-card .inter-card { padding: .8rem; min-width: 0; }
+.study-card .inter-card-top { flex-wrap: wrap; gap: .5rem; }
+.study-card .inter-card-top > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.study-card .inter-card-top .inter-original { line-height: 1.6; padding-inline: .3em; text-align: end; }
 .study-card .inter-tok { max-width: 100%; }
-.study-card .occ-nav { gap: 0.5rem; }
-.study-card .occ-btn { padding: 0.55rem 0.8rem; }
-.study-card-content[hidden], .study-deck-list[hidden] { display: none; }
+.study-card .occ-nav { gap: .5rem; }
+.study-card .occ-btn { padding: .55rem .8rem; }
 @media (max-width: 979px) {
   .reader-with-study { display: block; padding-inline: 0; }
-  /* The bottom dock leaves most of the reader, including verse buttons,
-     reachable at phone widths; even a short viewport can collapse the
-     whole dock to a single bar and restore every still-open card. */
-  .with-study-cards .reader { padding-bottom: calc(48vh + 3rem); padding-bottom: calc(48dvh + 3rem); }
-  .study-deck {
-    position: fixed; left: 0.35rem; right: 0.35rem; bottom: 0.35rem; top: auto;
-    max-height: 48vh; max-height: 48dvh; width: auto; margin: 0;
-    box-shadow: 0 -4px 16px rgba(0,0,0,.45);
+  .study-deck { position: static; width: auto; max-width: 42rem; max-height: none; margin: 0 auto 1rem; }
+  .study-deck-list { overflow: visible; padding: 0 .5rem .5rem; }
+  .study-deck[data-multiple="true"] .study-deck-head {
+    position: sticky; top: 0; z-index: 3; height: 3rem;
+    background: var(--panel); border-radius: 10px 10px 0 0;
+    flex-wrap: nowrap; font-size: .9rem;
   }
-  .study-deck-list { gap: 0.35rem; padding: 0.35rem; }
-  .study-card.transmission, .study-card.map-modal {
-    max-height: max(7rem, calc(48vh - 3.65rem));
-    max-height: max(7rem, calc(48dvh - 3.65rem));
-  }
-  .study-card-head { padding: 0.3rem 0.5rem; }
-  .study-card-scroll { padding: 0.7rem 0.65rem; }
-  .study-card .web-group-head { gap: 0.5rem; }
+  .study-deck[data-multiple="true"] .study-deck-head > span { flex: none; white-space: nowrap; }
+  .study-deck[data-multiple="true"] .study-card-picker { flex: 1 1 0; }
+  .study-deck[data-multiple="true"] .study-card { scroll-margin-top: 3rem; }
+  .study-deck[data-multiple="true"] .study-card-head { top: 3rem; }
+
+  .study-card-head { padding: .4rem .5rem; }
+  .study-card-scroll { padding: .7rem .65rem; }
+  .study-card .web-group-head { gap: .5rem; }
   .study-card .web-group-title { min-width: 0; }
   .study-card .occ-verse { min-height: 0; }
 }
-@media (max-width: 979px) {
-  .with-study-cards:has(.study-deck[data-collapsed="true"]) .reader { padding-bottom: 6rem; }
-}
+@media (max-width: 480px) { .study-deck { margin-inline: .5rem; } }

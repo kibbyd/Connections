@@ -27,6 +27,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     return verse;
   };
   const openWeb = async (v) => {
+    await page.getByRole("button", {name:`Study verse ${v}`, exact:true}).click();
     await page.getByRole("button", {name:`Connections for verse ${v}`, exact:true}).click();
     await page.getByRole("dialog", {name:/^Connections for /}).waitFor();
     await page.locator(".web-note-empty").filter({hasText:"Loading connections"}).waitFor({state:"hidden"});
@@ -51,7 +52,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
   // A nontransitive example: GEN 30:20 can connect to both NUM 26:27 and
   // GEN 46:14 under Zebulun; NUM 26:27 ↔ GEN 46:14 was excluded.
   const za = await choose("GEN",30,20);
-  await za.getByRole("button",{name:"Connections for verse 20",exact:true}).waitFor();
+  await za.getByRole("button",{name:"Connections for verse 20",exact:true,includeHidden:true}).waitFor({state:"attached"});
   await openWeb(20);
   const start = await refs("Person: Zebulun");
   assert(start.includes("Numbers 26:27") && start.includes("Genesis 46:14"));
@@ -86,6 +87,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
   const event = await refs("Same event: Anointing at Bethany");
   assert(event.includes("Mark 14:3") && !event.includes("Matthew 26:7"));
   await closeWeb();
+  if (!(await m.getByRole("button",{name:"Same event: Anointing at Bethany",exact:true}).count())) await m.getByRole("button",{name:"Study verse 6",exact:true}).click();
   await m.getByRole("button",{name:"Same event: Anointing at Bethany",exact:true}).click();
   await page.getByRole("dialog",{name:"Anointing at Bethany",exact:true}).waitFor();
   await card().locator(".occ-book-name").filter({hasText:/^Mark$/}).waitFor();
@@ -109,8 +111,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
   // Removed routes no longer give a connection mark, but source card note
   // and source verse remain when the carrier itself was not removed.
   const lone = await choose("1CH",3,3);
+  await lone.getByRole("button",{name:"Study verse 3",exact:true}).click();
   await lone.getByRole("button",{name:/David's Sons Born in Hebron/}).waitFor();
-  assert.equal(await lone.getByRole("button",{name:"Connections for verse 3",exact:true}).count(),0);
+  assert.equal(await lone.getByRole("button",{name:"Connections for verse 3",exact:true,includeHidden:true}).count(),0);
   await lone.getByRole("button",{name:/David's Sons Born in Hebron/}).click();
   await page.getByRole("dialog",{name:"David's Sons Born in Hebron",exact:true}).waitFor();
   await card().locator(".occ-ref-line").filter({hasText:"1 Chronicles 3:3"}).waitFor();
@@ -125,6 +128,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
   await page.locator(".web-card").filter({hasText:"Deuteronomy 8:3"}).first().waitFor();
   await closeWeb();
   const g = await choose("GEN",1,1);
+  await g.getByRole("button",{name:"Study verse 1",exact:true}).click();
   await g.getByRole("button",{name:/word by word, verse 1$/}).click();
   await page.getByRole("dialog",{name:/Word by word, Genesis 1:1/}).waitFor();
   await card().getByRole("button",{name:/Every verse with this word/}).first().waitFor();
@@ -141,7 +145,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
   await page.waitForFunction(()=>document.querySelector('select[aria-label="Book"]').options.length===66);
   const fail = await choose("GEN",30,20);
   await fail.getByRole("button",{name:"Person: Zebulun",exact:true}).waitFor();
-  assert.equal(await fail.getByRole("button",{name:"Connections for verse 20",exact:true}).count(),0);
+  assert.equal(await fail.getByRole("button",{name:"Connections for verse 20",exact:true,includeHidden:true}).count(),0);
   await fail.getByRole("button",{name:"Person: Zebulun",exact:true}).click();
   await card().locator(".occ-ref-line").waitFor();
   assert.equal(await card().locator(".occ-refs button").count(),0);

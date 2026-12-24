@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { kindLabel, originalLanguage } from "../lib/labels";
 import Web3D from "./web3d";
 import { type HistoryEntry } from "./history";
-import Icon, { Letter } from "./icons";
+import Icon from "./icons";
 import StudyCardDeck, { type CardSpec, type CardInstance, type InterWord, type VerseRef, type TagLike } from "./study-cards";
 import { catalogueNeighbors, lineageNeighbors, type CatalogueRouteBook, type CatalogueRef } from "../lib/catalogue-routes";
 
@@ -16,7 +16,6 @@ import { catalogueNeighbors, lineageNeighbors, type CatalogueRouteBook, type Cat
 // so it stays light and steady on a small tablet.
 
 interface ChapterLink { book: string; chapter: number; fromVerse: number; toVerse: number; kind?: string; type?: string; pairs?: [number, number][]; }
-const languageLetter = (language: string) => language === "Greek" ? "Ω" : "א";
 const refKey = (r: VerseRef) => `${r.book}.${r.chapter}.${r.verse}`;
 
 const NO_VERSES: { v: number; text: string }[] = [];
@@ -57,22 +56,18 @@ export default function Home() {
   // another chapter is held in pendingVerse until that chapter's verses load.
   const [hlVerse, setHlVerse] = useState<number | null>(null);
   const pendingVerse = useRef<number | null>(null);
+  const readingRef = useRef<VerseRef | null>(null);
+  const [studyMenu, setStudyMenu] = useState<string | null>(null);
   const jumpToVerse = (v: number) => {
     const el = document.getElementById(`v-${v}`);
     if (!el) return;
-    const dock = document.querySelector<HTMLElement>(".study-deck");
-    if (dock && window.getComputedStyle(dock).position === "fixed") {
-      // A phone's open dock occupies the lower viewport. Position the verse
-      // within the unobstructed reader rather than beneath the cards.
-      const visible = Math.max(0, dock.getBoundingClientRect().top);
-      const rect = el.getBoundingClientRect();
-      const offset = Math.max(8, (visible - rect.height) / 2);
-      window.scrollTo({ top: window.scrollY + rect.top - offset });
-    } else el.scrollIntoView({ block: "center" });
+    el.scrollIntoView({ block: "center" });
+    readingRef.current = { book: bookCode, chapter, verse: v };
     setHlVerse(v);
     window.setTimeout(() => setHlVerse((h) => (h === v ? null : h)), 2400);
   };
   const goVerse = (code: string, ch: number, v: number) => {
+    setStudyMenu(null);
     if (code === bookCode && ch === chapter) { jumpToVerse(v); return; }
     pendingVerse.current = v;
     setBookCode(code);
@@ -91,13 +86,22 @@ export default function Home() {
   const closeCard = (id: number) => setCards(previous => previous.filter(c => c.id !== id));
   // Capture the full source reference and the catalogue membership at open
   // time. Later reader navigation never changes an existing card's origin.
+  const openFromReader = (spec: CardSpec, verse: number) => {
+    readingRef.current = { book: bookCode, chapter, verse };
+    setStudyMenu(null);
+    openCard(spec);
+  };
+  const returnToReading = () => {
+    const last = readingRef.current;
+    jumpToVerse(last && last.book === bookCode && last.chapter === chapter ? last.verse : verses[0]?.v ?? 1);
+  };
   const openTagCard = (t: TagLike, verse: number) => openTagGroup([t], verse);
   const openTagGroup = (ts: TagLike[], verse: number) => {
     const origin = {book: bookCode, chapter, verse};
     const refs = Object.fromEntries(ts.map(t => [t.key, tagRefs[t.key] ?? [[bookCode, chapter, verse] as CatalogueRef]]));
-    openCard({type:"tag", origin, tags:ts, refs});
+    openFromReader({type:"tag", origin, tags:ts, refs}, verse);
   };
-  const openWeb = (ref: VerseRef) => openCard({type:"web", ref});
+  const openWeb = (ref: VerseRef) => openFromReader({type:"web", ref}, ref.verse);
   // History has its own data, independent of the verse links.
   const [history, setHistory] = useState<Record<string, HistoryEntry[]>>({});
   useEffect(() => {
@@ -148,7 +152,7 @@ export default function Home() {
   const bookIdx = books.findIndex((b) => b.code === bookCode);
   const prevChap = chapter > 1 ? { code: bookCode, ch: chapter - 1 } : bookIdx > 0 ? { code: books[bookIdx - 1].code, ch: books[bookIdx - 1].chapters } : null;
   const nextChap = chapter < chapterCount ? { code: bookCode, ch: chapter + 1 } : bookIdx >= 0 && bookIdx < books.length - 1 ? { code: books[bookIdx + 1].code, ch: 1 } : null;
-  const goChapter = (t: { code: string; ch: number } | null) => { if (!t) return; setBookCode(t.code); setChapter(t.ch); window.scrollTo({ top: 0 }); };
+  const goChapter = (t: { code: string; ch: number } | null) => { if (!t) return; setStudyMenu(null); setBookCode(t.code); setChapter(t.ch); window.scrollTo({ top: 0 }); };
   // The link mark shows only where a real verse-to-verse connection exists
   // (Daniel's rule, 2026-12-19) — the same test the web applies when it
   // builds its groups: a quotation pair touching the verse and landing on
@@ -185,48 +189,45 @@ export default function Home() {
         <section className="reader">
           <div className="picker">
             <select aria-label="Book" value={bookCode}
-              onChange={(e) => { setBookCode(e.target.value); setChapter(1); }}>
+              onChange={(e) => { setBookCode(e.target.value); setChapter(1); setStudyMenu(null); }}>
               {books.length === 0 && <option value="GEN">Genesis</option>}
               {books.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
             </select>
             <select aria-label="Chapter" value={chapter}
-              onChange={(e) => setChapter(Number(e.target.value))}>
+              onChange={(e) => { setChapter(Number(e.target.value)); setStudyMenu(null); }}>
               {Array.from({ length: chapterCount }, (_, i) => i + 1).map((n) => (
                 <option key={n} value={n}>Chapter {n}</option>
               ))}
             </select>
             <select aria-label="Verse" value="" onChange={(e) => { const v = Number(e.target.value); if (v) jumpToVerse(v); }}>
-              <option value="">Verse</option>
+              <option value="">Go to verse</option>
               {verses.map((v) => <option key={v.v} value={v.v}>Verse {v.v}</option>)}
             </select>
-            <button type="button" className="nav-btn" disabled={!prevChap} onClick={() => goChapter(prevChap)}><Icon name="prev" /> Prev</button>
-            <button type="button" className="nav-btn" disabled={!nextChap} onClick={() => goChapter(nextChap)}>Next <Icon name="next" /></button>
+
           </div>
           <div className="ref">{`${bookName} ${chapter} · Berean Standard Bible`}</div>
           <h2>{`${bookName} ${chapter}`}</h2>
+          {cards.length > 0 && <button type="button" className="reading-cards-link" onClick={() => document.getElementById("study-cards")?.scrollIntoView({block:"start"})}>Study cards ({cards.length})</button>}
+          <p className="reader-hint">Tap Study to explore a verse, or tap a marked word.</p>
           <div className="verses">
             {verses.map((verse) => {
+              const menuId = `study-${bookCode}-${chapter}-${verse.v}`;
+              const menuOpen = studyMenu === menuId;
+              const unanchored = (tags[String(chapter)] ?? []).filter(t => t.verse === verse.v && !(t.match && verse.text.includes(t.match)));
+              const hasWords = !!interlinear[String(chapter)]?.[String(verse.v)];
+              const hasHistory = !!history[`${bookCode}.${chapter}.${verse.v}`];
+              const canStudy = connectedVerses.has(verse.v) || unanchored.length > 0 || hasWords || hasHistory;
               return (
                 <p key={verse.v} id={`v-${verse.v}`} className={hlVerse === verse.v ? "verse-hl" : undefined}>
-                  {connectedVerses.has(verse.v) && (
-                    <button className="verse-link" title={`Connections: ${bookName} ${chapter}:${verse.v}`}
-                      aria-label={`Connections for verse ${verse.v}`}
-                      onClick={() => openWeb({ book: bookCode, chapter, verse: verse.v })}><Icon name="link" /></button>
-                  )}
-                  {(tags[String(chapter)] ?? []).filter((t) => t.verse === verse.v && !(t.match && verse.text.includes(t.match))).map((t, i) => (
-                    <button key={i} className="verse-link tag-icon" title={`${kindLabel(t.kind, t.detail)}: ${t.name}`}
-                      aria-label={`${kindLabel(t.kind, t.detail)}: ${t.name}`} onClick={() => openTagCard(t, verse.v)}><Icon name={t.kind} /></button>
-                  ))}
-                  {interlinear[String(chapter)]?.[String(verse.v)] && (
-                    <button className="verse-link aleph" title={`Word by word: ${bookName} ${chapter}:${verse.v}`}
-                      aria-label={`${originalLanguage(bookIdx, bookCode, chapter, verse.v)}, word by word, verse ${verse.v}`}
-                      onClick={() => openCard({type:"interlinear", ref:{book:bookCode, chapter, verse:verse.v}})}><Letter>{languageLetter(originalLanguage(bookIdx, bookCode, chapter, verse.v))}</Letter></button>
-                  )}
-                  {history[`${bookCode}.${chapter}.${verse.v}`] && (
-                    <button className="verse-link aleph hist-mark" title={`History: ${bookName} ${chapter}:${verse.v}`}
-                      aria-label={`History for verse ${verse.v}`}
-                      onClick={() => openCard({type:"history", ref:{book:bookCode, chapter, verse:verse.v}})}><Icon name="history" /></button>
-                  )}
+                  {canStudy && <>
+                    <button type="button" className="verse-study-toggle" aria-label={`Study verse ${verse.v}`} aria-controls={menuId} aria-expanded={menuOpen} onClick={() => setStudyMenu(menuOpen ? null : menuId)}>Study</button>
+                    <span className="verse-study-actions" id={menuId} role="group" aria-label={`Study options for verse ${verse.v}`} hidden={!menuOpen}>
+                      {connectedVerses.has(verse.v) && <button type="button" className="study-option" aria-label={`Connections for verse ${verse.v}`} onClick={() => openWeb({book:bookCode,chapter,verse:verse.v})}>Connections</button>}
+                      {hasWords && <button type="button" className="study-option" aria-label={`${originalLanguage(bookIdx,bookCode,chapter,verse.v)}, word by word, verse ${verse.v}`} onClick={() => openFromReader({type:"interlinear",ref:{book:bookCode,chapter,verse:verse.v}},verse.v)}>Original words</button>}
+                      {hasHistory && <button type="button" className="study-option" aria-label={`History for verse ${verse.v}`} onClick={() => openFromReader({type:"history",ref:{book:bookCode,chapter,verse:verse.v}},verse.v)}>History</button>}
+                      {unanchored.map((t,i) => <button key={i} type="button" className="study-option" aria-label={`${kindLabel(t.kind,t.detail)}: ${t.name}`} onClick={() => openTagCard(t,verse.v)}>{t.name}</button>)}
+                    </span>
+                  </>}
                   <sup>{verse.v}</sup><span className="verse-copy">{(() => {
                     const pinned = (tags[String(chapter)] ?? []).filter((t) => t.verse === verse.v && t.match && verse.text.includes(t.match));
                     if (pinned.length === 0) return verse.text;
@@ -287,7 +288,7 @@ export default function Home() {
 
         <StudyCardDeck cards={cards} books={books} history={history}
           goVerse={(r) => goVerse(r.book, r.chapter, r.verse)} openCard={openCard}
-          closeCard={closeCard} open3D={openWeb3d} />
+          closeCard={closeCard} open3D={openWeb3d} returnToReading={returnToReading} />
       </main>
 
       {web3d && <Web3D verse={refKey(web3d)} onClose={closeWeb3d} />}
