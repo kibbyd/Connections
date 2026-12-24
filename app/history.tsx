@@ -12,6 +12,7 @@ export interface HistoryEntry {
   // A find goes in only with all four: where it is now, who found it, when,
   // and where that is published.
   find?: { held: string; by: string; when: string; published: string };
+  sources?: string[];
 }
 interface VerseRef { book: string; chapter: number; verse: number; }
 
@@ -43,6 +44,16 @@ export default function HistoryList({ entries, here, refLabel, onGo }: { entries
                 <dt>Who found it</dt><dd>{e.find.by}</dd>
                 <dt>When</dt><dd>{e.find.when}</dd>
                 <dt>Published in</dt><dd>{e.find.published}</dd>
+                {!!e.sources?.length && (
+                  <>
+                    <dt>Sources</dt>
+                    <dd>
+                      {e.sources.map((url, i) => (
+                        <div key={url}><a href={url} target="_blank" rel="noopener noreferrer">Source {i + 1}: {new URL(url).hostname.replace(/^www\./, "")}</a></div>
+                      ))}
+                    </dd>
+                  </>
+                )}
               </dl>
             )}
             {others.length > 0 && (

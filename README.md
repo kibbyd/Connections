@@ -29,3 +29,15 @@ enters without its evidence and its lens stated.
 Prototype: one passage (John 1:1-5, World English Bible, public domain),
 its connection neighbourhood, access-menu catalogues stubbed with their
 inclusion rules stated.
+
+## Original-language dictionary
+
+The sourced meaning fields in `public/data/strongs.json` are restored from
+James Strong's 1890 dictionaries by number, with explicit dictionary
+cross-references labeled as such. A missing definition is not a missing word;
+word numbers, spellings, transliteration, King James renderings, and
+occurrences are retained. Per-entry citations apply to lexical wording, not
+to the senses of a word in a particular verse.
+
+Digital-transcription attribution, modification details and license terms:
+[public/data/strongs-LICENSE.txt](public/data/strongs-LICENSE.txt).

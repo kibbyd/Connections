@@ -187,6 +187,22 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
   .interlinear { max-width: 100%; }
 }
 
+/* Original-language and word-occurrence cards have just one scroll owner.
+   Size the card to the fixed backdrop's padded content box, not to a viewport
+   unit that may be unavailable or bigger than the visible area. Flex shrink
+   also keeps the card inside that box after a resize or the clean-fold reset.
+   Leave the other transmission and map cards on their existing layout. */
+.word-backdrop {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; overflow: hidden; overscroll-behavior: contain;
+}
+.word-backdrop > .transmission {
+  flex: 0 1 auto; min-height: 0; max-height: 100%;
+}
+@media (max-width: 700px) {
+  .word-backdrop { justify-content: flex-start; }
+}
+
 /* The list of verses is part of the card: the card scrolls, the list doesn't. */
 .occ-guide { margin: 1.25rem 0; }
 .occ-book { margin-bottom: 14px; }

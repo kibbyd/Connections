@@ -1,0 +1,38 @@
+Original-language meaning fields — source attribution and license notice
+=========================================================================
+
+The printed dictionaries by James Strong (1890) are public domain:
+- A Concise Dictionary of the Words in the Hebrew Bible; with their
+  Renderings in the Authorized English Version.
+- A Concise Dictionary of the Words in the Greek Testament; with their
+  Renderings in the Authorized English Version.
+
+Hebrew digital source:
+Open Scriptures Hebrew Bible Project, HebrewStrong.xml, at revision
+21c9add13bc727d3a951361778e97e3ff7afd1ce
+https://github.com/openscriptures/HebrewLexicon/blob/21c9add13bc727d3a951361778e97e3ff7afd1ce/HebrewStrong.xml
+Project credits and license: Creative Commons Attribution 4.0 International
+(CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+https://github.com/openscriptures/HebrewLexicon/blob/21c9add13bc727d3a951361778e97e3ff7afd1ce/readme.md
+
+Greek digital sources:
+Open Scriptures, strongs-greek-dictionary.js (copyright 2009 Open Scriptures),
+at revision 0acd2f251c2d35ff8db2dece4e0593979d3ac223
+https://github.com/openscriptures/strongs/blob/0acd2f251c2d35ff8db2dece4e0593979d3ac223/greek/strongs-greek-dictionary.js
+The digital transcription is Creative Commons Attribution-ShareAlike
+(CC BY-SA), as stated in the linked source; these derived Greek meaning
+fields are shared under those same terms. The JS transcription derives
+from Ulrik Petersen's 2006 XML e-text (declared public domain in its
+prologue):
+https://github.com/openscriptures/strongs/blob/0acd2f251c2d35ff8db2dece4e0593979d3ac223/greek/StrongsGreekDictionaryXML_1.4/strongsgreek.xml
+
+Changes: the 23 December 2026 approved lexical review extracted sourced
+meaning text, normalized whitespace, removed embedded editorial note
+content, and identified explicit same-meaning cross-references with both
+numbers cited. Where supported, equivalent formatting-only wording was
+retained. Twenty-three unsupported meanings alone were omitted. Existing
+app word numbers, lemma spellings, transliterations, KJV renderings, and
+interlinear occurrence data have not been modified by this meaning review.
+All cited definitions are individually attributable to the pinned source
+identified with the Strong number. The citations do not imply source
+endorsement or settle a word's sense in a particular verse.

@@ -7,6 +7,7 @@ import Web3D from "./web3d";
 import HistoryList, { type HistoryEntry } from "./history";
 import Icon, { Letter } from "./icons";
 import { useCleanFold } from "./fold";
+import { catalogueNeighbors, catalogueCardRefs, catalogueRefKey, catalogueRoutesReady, lineageNeighbors, type CatalogueRouteBook, type CatalogueRef } from "../lib/catalogue-routes";
 
 // The Connections Web is a Zettelkasten note view (Daniel's decision,
 // 2026-12-19): every verse is a note. The view shows the note (reference
@@ -17,6 +18,25 @@ import { useCleanFold } from "./fold";
 
 const TYPE_COLOURS: Record<string, string> = { QUOTE: "#f2d492", FULFILMENT: "#b7d7c5", REFERENCE: "#c9cbe8", PERSON: "#e8c9c9", PLACE: "#c9dde8", ALLUSION: "#e8dcc9" };
 interface InterWord { english: string; inflected: string; transliteration: string; strongs: string; root: string; rootTransliteration: string; morphology: string; pos: string; }
+interface StrongEntry { lemma?: string; translit?: string; definition?: string; definitionCitation?: string; definitionSourceUrl?: string; kjv: string; }
+
+// Only display sourced meanings. Keep the word and its KJV renderings even
+// when the approved review found no supported standalone meaning.
+function StrongMeaning({ entry }: { entry?: StrongEntry }) {
+  if (!entry?.definition || !entry.definitionCitation) return null;
+  return (
+    <>
+      <span>{entry.definition}</span>
+      <span className="inter-kjv" style={{ display: "block" }}>
+        {entry.definitionSourceUrl ? (
+          <a href={entry.definitionSourceUrl} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>{entry.definitionCitation}</a>
+        ) : entry.definitionCitation}
+        {" · "}<a href="/data/strongs-LICENSE.txt" target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>Source terms</a>
+      </span>
+    </>
+  );
+}
+
 interface ChapterLink { book: string; chapter: number; fromVerse: number; toVerse: number; kind?: string; type?: string; pairs?: [number, number][]; }
 
 const normStrong = (s: string) => s.replace(/^([HG])0+(?=\d)/, "$1");
@@ -35,7 +55,7 @@ const normStrong = (s: string) => s.replace(/^([HG])0+(?=\d)/, "$1");
 // Tapping a token swaps the panel to that word; tapping the selected word
 // closes it. A token whose Strong's number has no definition entry shows
 // nothing.
-function InterlinearStrip({ words, isHit, defs }: { words: InterWord[]; isHit?: (w: InterWord, i: number) => boolean; defs?: Record<string, { definition: string; kjv: string }> }) {
+function InterlinearStrip({ words, isHit, defs }: { words: InterWord[]; isHit?: (w: InterWord, i: number) => boolean; defs?: Record<string, StrongEntry> }) {
   const [sel, setSel] = useState<number | null>(null);
   const hitRef = useRef(isHit);
   hitRef.current = isHit;
@@ -68,7 +88,7 @@ function InterlinearStrip({ words, isHit, defs }: { words: InterWord[]; isHit?: 
       </div>
       {selWord && selDef && (
         <div className="inter-def">
-          {selDef.definition}
+          <StrongMeaning entry={selDef} />
           {selDef.kjv && <div className="inter-kjv">In the King James Bible: {selDef.kjv}</div>}
           <div className="inter-kjv">Word no. {selWord.strongs}</div>
         </div>
@@ -88,16 +108,6 @@ const LOADING = "Loading…";
 const NOT_LOADED = "This verse could not be loaded. Check your connection and try again.";
 
 const refKey = (r: VerseRef) => `${r.book}.${r.chapter}.${r.verse}`;
-
-// Two verses of a "same event" set belong to the same telling when they sit
-// in one run of chapters of one book. The web lists the OTHER tellings; the
-// neighbouring verses of this telling are the chapter the reader came from.
-const sameTelling = (set: [string, number, number][], a: VerseRef, b: VerseRef) => {
-  if (a.book !== b.book) return false;
-  const chapters = new Set(set.filter(([book]) => book === a.book).map(([, c]) => c));
-  for (let c = Math.min(a.chapter, b.chapter); c <= Math.max(a.chapter, b.chapter); c++) if (!chapters.has(c)) return false;
-  return true;
-};
 
 const NO_VERSES: { v: number; text: string }[] = [];
 
@@ -154,18 +164,32 @@ export default function Home() {
   };
   const interlinear = useBookFile<Record<string, Record<string, InterWord[]>>>("interlinear", bookCode);
   const [interVerse, setInterVerse] = useState<number | null>(null);
-  const [strongs, setStrongs] = useState<Record<string, { lemma?: string; translit?: string; definition: string; kjv: string }>>({});
+  const [strongs, setStrongs] = useState<Record<string, StrongEntry>>({});
   const [occurrences, setOccurrences] = useState<Record<string, [string, number, number][]>>({});
   const [occStrong, setOccStrong] = useState<string | null>(null);
   const [cataloguesIndex, setCataloguesIndex] = useState<{ slug: string; title: string; rule: string; entries: { name: string; detail: string; refs: [string, number, number][] }[] }[]>([]);
   const tags = useBookFile<Record<string, { verse: number; icon: string; kind: string; name: string; match?: string; detail: string; key: string }[]>>("tags", bookCode);
-  const tagRefs = useBookFile<Record<string, [string, number, number][]>>("tag-refs", bookCode);
-  const [openTag, setOpenTag] = useState<{ icon: string; kind: string; name: string; match?: string; detail: string; refs: [string, number, number][] } | null>(null);
-  const [tagIndex, setTagIndex] = useState(0);
+  const tagRefs = useBookFile<Record<string, CatalogueRef[]>>("tag-refs", bookCode);
+  const routeBook = useBookFile<CatalogueRouteBook>("catalogue-routes", bookCode);
+  const [openTag, setOpenTag] = useState<{ icon: string; kind: string; name: string; match?: string; detail: string; key: string; refs: CatalogueRef[] } | null>(null);
+  const [tagCurrent, setTagCurrent] = useState<CatalogueRef | null>(null);
+  const currentCardRouteBook = useBookFile<CatalogueRouteBook>("catalogue-routes", tagCurrent?.[0] ?? bookCode);
+  const cardRouteBook = tagCurrent?.[0] === bookCode ? routeBook : currentCardRouteBook;
   const [tagOrigin, setTagOrigin] = useState("");
   const [tagText, setTagText] = useState("");
   type TagLike = { icon: string; kind: string; name: string; match?: string; detail: string; key: string };
-  const openTagCard = (t: TagLike, verse: number, home?: [string, number, number]) => { const refs = tagRefs[t.key] ?? [[bookCode, chapter, verse] as [string, number, number]]; setOpenTag({ ...t, refs }); setTagOrigin(`${bookName} ${chapter}:${verse}`); const [hc, hch, hv] = home ?? [bookCode, chapter, verse] as [string, number, number]; const at = refs.findIndex(([c, ch, v]) => c === hc && ch === hch && v === hv); setTagIndex(at >= 0 ? at : 0); };
+  const currentTagRefs = openTag && tagCurrent
+    ? catalogueCardRefs(cardRouteBook, openTag.key, tagCurrent, tagRefs[openTag.key] ?? openTag.refs)
+    : [];
+  const tagIndex = tagCurrent ? currentTagRefs.findIndex((r) => catalogueRefKey(r) === catalogueRefKey(tagCurrent)) : -1;
+  const setTagIndex = (i: number) => { if (currentTagRefs[i]) setTagCurrent(currentTagRefs[i]); };
+  const openTagCard = (t: TagLike, verse: number, home?: CatalogueRef) => {
+    const from: CatalogueRef = home ?? [bookCode, chapter, verse];
+    const refs = tagRefs[t.key] ?? [from];
+    setOpenTag({ ...t, refs });
+    setTagOrigin(`${bookName} ${chapter}:${verse}`);
+    setTagCurrent(from);
+  };
   // A word carrying several entries: the card steps the ENTRIES pinned to
   // that word (each shown at the tapped verse), not the entry's own refs.
   const [tagGroup, setTagGroup] = useState<TagLike[] | null>(null);
@@ -184,7 +208,7 @@ export default function Home() {
       setHistory(at);
     }).catch(() => {});
   }, []);
-  const closeTag = () => { setOpenTag(null); setTagGroup(null); setTagGroupIndex(0); };
+  const closeTag = () => { setOpenTag(null); setTagCurrent(null); setTagGroup(null); setTagGroupIndex(0); };
   const [occIndex, setOccIndex] = useState(0);
   const [occOrigin, setOccOrigin] = useState<string>("");
   const [occText, setOccText] = useState<string>("");
@@ -225,7 +249,7 @@ export default function Home() {
   }, [verses]);
   useEffect(() => {
     if (!openTag) return;
-    const ref = openTag.refs[tagIndex];
+    const ref = tagCurrent;
     if (!ref) return;
     const [code, ch, v] = ref;
     const show = (d: any) => setTagText((d.chapters[String(ch)] ?? []).find((x: { v: number }) => x.v === v)?.text ?? "");
@@ -236,7 +260,7 @@ export default function Home() {
       fetch(`/data/bsb/${code}.json`).then((r) => r.json()).then((d) => { bookCache.current[code] = d; if (live) show(d); }).catch(() => { if (live) setTagText(NOT_LOADED); });
       return () => { live = false; };
     }
-  }, [openTag, tagIndex]);
+  }, [openTag, tagCurrent]);
   useEffect(() => {
     if (!occStrong) return;
     const ref = (occurrences[occStrong] ?? [])[occIndex];
@@ -264,12 +288,12 @@ export default function Home() {
     }).catch(() => {});
   }, []);
   useEffect(() => {
-    const ref = openTag?.refs[tagIndex];
+    const ref = tagCurrent;
     if (!openTag || !ref) { setTagInter(null); return; }
     let live = true;
     loadInter(ref[0]).then((d) => { if (live) setTagInter(d?.[String(ref[1])]?.[String(ref[2])] ?? null); }).catch(() => {});
     return () => { live = false; };
-  }, [openTag, tagIndex]);
+  }, [openTag, tagCurrent]);
   useEffect(() => {
     const ref = occStrong ? (occurrences[occStrong] ?? [])[occIndex] : undefined;
     if (!occStrong || !ref) { setOccInter(null); return; }
@@ -284,7 +308,7 @@ export default function Home() {
   // under group headings, then — where the quotation data carries
   // direction — a "Linked from" section of backlinks. No animation, no physics. Only the per-book
   // data files the app already loads are used (quotations, tags,
-  // tag-refs, bsb); nothing is fetched for the whole Bible at once.
+  // tag-refs, catalogue-routes, bsb); nothing is fetched for the whole Bible at once.
   const [webCentre, setWebCentre] = useState<VerseRef | null>(null);
   const [webOrigin, setWebOrigin] = useState<VerseRef | null>(null);
   // The trail: every verse visited since the web opened, in visit order,
@@ -299,10 +323,12 @@ export default function Home() {
   const [webBackGroups, setWebBackGroups] = useState<WebGroup[]>([]);
   const [webCentreText, setWebCentreText] = useState("");
   const [webLoaded, setWebLoaded] = useState(false);
+  const [webRoutesAvailable, setWebRoutesAvailable] = useState(false);
   const [webTexts, setWebTexts] = useState<Record<string, string>>({});
   const quoteCache = useRef<Record<string, Promise<any>>>({});
   const webTagCache = useRef<Record<string, Promise<any>>>({});
   const webTagRefCache = useRef<Record<string, Promise<any>>>({});
+  const webRouteCache = useRef<Record<string, Promise<any>>>({});
   const loadBook = useCallback((code: string): Promise<any> => {
     if (bookCache.current[code]) return Promise.resolve(bookCache.current[code]);
     return fetch(`/data/bsb/${code}.json`).then((r) => r.json()).then((d) => { bookCache.current[code] = d; return d; }).catch(() => null);
@@ -368,12 +394,13 @@ export default function Home() {
     const words = (bsb: any) => (bsb?.chapters?.[String(chapter)] ?? []).find((x: { v: number }) => x.v === verse)?.text ?? NOT_LOADED;
     setWebCentreText(bookCache.current[book] ? words(bookCache.current[book]) : LOADING);
     loadBook(book).then((bsb) => { if (live) setWebCentreText(words(bsb)); });
-    setWebGroups([]); setWebBackGroups([]); setWebLoaded(false);
+    setWebGroups([]); setWebBackGroups([]); setWebLoaded(false); setWebRoutesAvailable(false);
     Promise.all([
       loadCached(quoteCache, `/data/quotations/${book}.json`),
       loadCached(webTagCache, `/data/tags/${book}.json`),
       loadCached(webTagRefCache, `/data/tag-refs/${book}.json`),
-    ]).then(([quotes, bookTags, refs]) => {
+      loadCached(webRouteCache, `/data/catalogue-routes/${book}.json`),
+    ]).then(([quotes, bookTags, refs, approvedRoutes]) => {
       if (!live) return;
       const groups: WebGroup[] = [];
       const backGroups: WebGroup[] = [];
@@ -399,10 +426,14 @@ export default function Home() {
         }
       }
       for (const type of ["QUOTE", "FULFILMENT", "REFERENCE", "ALLUSION"]) {
+        const reference = type === "REFERENCE";
+        const onwardLabel = reference ? "Reference" : "Quotes";
+        const backwardLabel = reference ? "Referenced in" : "Quoted in";
+        const icon = reference ? "link" : "quote";
         const m = linkByType.get(type);
-        if (m && m.size > 0) groups.push({ id: `q-${type}`, label: "Quotes", icon: "quote", badge: "Quotes", colour: TYPE_COLOURS[type] ?? "#e9dfc8", nodes: [...m.values()] });
+        if (m && m.size > 0) groups.push({ id: `q-${type}`, label: onwardLabel, icon, badge: onwardLabel, colour: TYPE_COLOURS[type] ?? "#e9dfc8", nodes: [...m.values()] });
         const b = backByType.get(type);
-        if (b && b.size > 0) backGroups.push({ id: `b-${type}`, label: "Quoted in", icon: "quote", badge: "Quoted in", colour: TYPE_COLOURS[type] ?? "#e9dfc8", nodes: [...b.values()] });
+        if (b && b.size > 0) backGroups.push({ id: `b-${type}`, label: backwardLabel, icon, badge: backwardLabel, colour: TYPE_COLOURS[type] ?? "#e9dfc8", nodes: [...b.values()] });
       }
       // Catalogue entries pinned at this verse: Parallels first, then the
       // rest. A group's verses are the other verses carrying the same entry.
@@ -412,17 +443,23 @@ export default function Home() {
       for (const t of ordered) {
         if (seenKeys.has(t.key)) continue;
         seenKeys.add(t.key);
-        const siblings = [...new Map(((refs?.[t.key] ?? []) as [string, number, number][])
-          .map(([b, c, v]) => ({ book: b, chapter: c, verse: v } as VerseRef))
-          .filter((r) => refKey(r) !== refKey(webCentre))
-          .map((r) => [refKey(r), r] as [string, VerseRef])).values()]
-          .filter((r) => t.kind !== "Parallels" || !sameTelling(refs?.[t.key] ?? [], r, webCentre));
+        const siblings = catalogueNeighbors(approvedRoutes, t.key, [book, chapter, verse], refs?.[t.key] ?? [])
+          .map(([b, c, v]) => ({ book: b, chapter: c, verse: v }));
         if (siblings.length === 0) continue;
         const what = kindLabel(t.kind, t.detail);
         groups.push({ id: `t-${t.key}`, label: `${what}: ${t.name}`, icon: t.kind, badge: what, colour: t.kind === "Parallels" ? "#c9dde8" : "#e9dfc8", nodes: siblings });
       }
+      // Only the reviewed exact textual genealogy edges, never the removed
+      // family-list aggregate. Keep the reviewed shared names visible.
+      const byLineage = new Map<string, VerseRef[]>();
+      for (const [b, c, v, evidence] of lineageNeighbors(approvedRoutes, [book, chapter, verse])) {
+        if (!byLineage.has(evidence)) byLineage.set(evidence, []);
+        byLineage.get(evidence)!.push({ book: b, chapter: c, verse: v });
+      }
+      for (const [evidence, nodes] of byLineage) groups.push({ id: `lineage-${evidence}`, label: `Lineage: ${evidence}`, icon: "Family", badge: "Lineage", colour: "#e8c9c9", nodes });
       setWebGroups(groups);
       setWebBackGroups(backGroups);
+      setWebRoutesAvailable(catalogueRoutesReady(approvedRoutes));
       setWebLoaded(true);
     }).catch(() => {});
     return () => { live = false; };
@@ -480,7 +517,10 @@ export default function Home() {
   for (const t of tags[String(chapter)] ?? []) {
     const refs = tagRefs[t.key];
     if (!refs) continue;
-    if (refs.some(([b, c, v]) => !(b === bookCode && c === chapter && v === t.verse))) connectedVerses.add(t.verse);
+    if (catalogueNeighbors(routeBook, t.key, [bookCode, chapter, t.verse], refs).length > 0) connectedVerses.add(t.verse);
+  }
+  for (const verse of verses) {
+    if (lineageNeighbors(routeBook, [bookCode, chapter, verse.v]).length > 0) connectedVerses.add(verse.v);
   }
 
   // One group of the note's links, presented openly as a Zettelkasten
@@ -638,7 +678,8 @@ export default function Home() {
                 <p>{webCentreText}</p>
               </div>
               {!webLoaded && <p className="web-note-empty">Loading connections…</p>}
-              {webLoaded && webGroups.length === 0 && webBackGroups.length === 0 && !history[refKey(webCentre)] && <p className="web-note-empty">No connections are recorded for this verse.</p>}
+              {webLoaded && !webRoutesAvailable && <p className="web-note-empty">Catalogue connections could not be loaded. Reopen the connections after checking your connection.</p>}
+              {webLoaded && webRoutesAvailable && webGroups.length === 0 && webBackGroups.length === 0 && !history[refKey(webCentre)] && <p className="web-note-empty">No connections are recorded for this verse.</p>}
               {history[refKey(webCentre)] && (
                 <div className="web-note-group">
                   <div className="web-group-head"><span className="web-group-title">History</span></div>
@@ -666,7 +707,7 @@ export default function Home() {
       )}
 
       {interVerse !== null && interlinear[String(chapter)]?.[String(interVerse)] && (
-        <div className="transmission-backdrop" onClick={() => setInterVerse(null)}>
+        <div className="transmission-backdrop word-backdrop" onClick={() => setInterVerse(null)}>
           <div ref={interCard} className="transmission interlinear" role="dialog" aria-modal="true" aria-label={`Word by word, ${bookName} ${chapter}:${interVerse}`} onClick={(e) => e.stopPropagation()}>
             <button className="modal-x" aria-label="Close" onClick={() => setInterVerse(null)}><Letter>×</Letter></button>
             <div className="signal-line">Word by word · {originalLanguage(bookIdx, bookCode, chapter, interVerse)}</div>
@@ -692,7 +733,7 @@ export default function Home() {
                   </div>
                   {w.strongs && strongs[w.strongs] && (
                     <div className="inter-definition">
-                      {strongs[w.strongs].definition}
+                      <StrongMeaning entry={strongs[w.strongs]} />
                       {strongs[w.strongs].kjv && <div className="inter-kjv">In the King James Bible: {strongs[w.strongs].kjv}</div>}
                       <div className="inter-kjv">Word no. {w.strongs} · <button className="strong-link" onClick={() => { setOccStrong(w.strongs); setOccOrigin(`${bookName} ${chapter}:${interVerse}`); const list = occurrences[w.strongs] ?? []; const at = list.findIndex(([c, ch, v]) => c === bookCode && ch === chapter && v === interVerse); setOccIndex(at >= 0 ? at : 0); }}>Every verse with this word ({(occurrences[w.strongs] ?? []).length})</button></div>
                     </div>
@@ -727,18 +768,19 @@ export default function Home() {
             <div className="signal-line"><Icon name={openTag.kind} /> {kindLabel(openTag.kind, openTag.detail).toUpperCase()}</div>
             {tagGroup && tagGroup.length > 1 && <p className="plain-note">This word has {tagGroup.length} cards. Card {tagGroupIndex + 1}.</p>}
             <p className="t-text"><strong>{openTag.name}</strong>{openTag.detail && <span className="card-note">{openTag.detail}</span>}</p>
+            {!catalogueRoutesReady(cardRouteBook) && <p className="plain-note">Related verses are unavailable until the connection data loads.</p>}
             {(() => {
               // A name written in thousands of verses has one card and a way to
               // every verse, so one verse never looks like the only one.
               const s = openTag.kind === "Names of God" && openTag.detail.includes("Every verse with this word") ? normStrong(entryStrongs[`${openTag.kind}:${openTag.name}`] ?? "") : "";
               const list = s ? occurrences[s] ?? [] : [];
               if (list.length === 0) return null;
-              const ref = openTag.refs[tagIndex];
+              const ref = tagCurrent;
               return <button className="occ-btn" onClick={() => { const at = ref ? list.findIndex(([c, ch, v]) => c === ref[0] && ch === ref[1] && v === ref[2]) : -1; setOccOrigin(tagOrigin); setOccIndex(at >= 0 ? at : 0); setOccStrong(s); }}>Every verse with this word ({list.length})</button>;
             })()}
-            {(() => { const ref = openTag.refs[tagIndex]; return ref ? (
+            {(() => { const ref = tagCurrent; return ref ? (
               <div>
-                <div className="occ-ref-line">{books.find((b) => b.code === ref[0])?.name ?? ref[0]} {ref[1]}:{ref[2]}{openTag.refs.length > 1 ? ` · verse ${tagIndex + 1} of ${openTag.refs.length}` : ""}</div>
+                <div className="occ-ref-line">{books.find((b) => b.code === ref[0])?.name ?? ref[0]} {ref[1]}:{ref[2]}{currentTagRefs.length > 1 ? ` · verse ${tagIndex + 1} of ${currentTagRefs.length}` : ""}</div>
                 <p className="t-text occ-verse">{tagText}</p>
                 {tagInter && (openTag.kind === "Definitions" || openTag.kind === "Names of God") && (
                   <InterlinearStrip defs={strongs} words={tagInter} isHit={(w, i) => {
@@ -756,11 +798,11 @@ export default function Home() {
                   <button className="occ-btn" disabled={tagGroup && tagGroup.length > 1 ? tagGroupIndex === 0 : tagIndex === 0} onClick={() => { if (tagGroup && tagGroup.length > 1) stepTagGroup(-1); else setTagIndex(tagIndex - 1); }}><Icon name="prev" /> Previous</button>
                   <button className="occ-btn" onClick={() => closeTag()}>Back to {tagOrigin}</button>
                   <button className="occ-btn" onClick={() => { goVerse(ref[0], ref[1], ref[2]); closeTag(); }}>Read this chapter</button>
-                  <button className="occ-btn" disabled={tagGroup && tagGroup.length > 1 ? tagGroupIndex >= tagGroup.length - 1 : tagIndex >= openTag.refs.length - 1} onClick={() => { if (tagGroup && tagGroup.length > 1) stepTagGroup(1); else setTagIndex(tagIndex + 1); }}>Next <Icon name="next" /></button>
+                  <button className="occ-btn" disabled={tagGroup && tagGroup.length > 1 ? tagGroupIndex >= tagGroup.length - 1 : tagIndex >= currentTagRefs.length - 1} onClick={() => { if (tagGroup && tagGroup.length > 1) stepTagGroup(1); else setTagIndex(tagIndex + 1); }}>Next <Icon name="next" /></button>
                 </div>
-                {!tagGroup && openTag.refs.length > 1 && (
+                {!tagGroup && currentTagRefs.length > 1 && (
                   <div className="occ-guide">
-                    {openTag.refs.reduce<{ code: string; refs: { ch: number; v: number; i: number }[] }[]>((groups, [code, ch, v], i) => {
+                    {currentTagRefs.reduce<{ code: string; refs: { ch: number; v: number; i: number }[] }[]>((groups, [code, ch, v], i) => {
                       const last = groups[groups.length - 1];
                       if (last && last.code === code) last.refs.push({ ch, v, i });
                       else groups.push({ code, refs: [{ ch, v, i }] });
@@ -783,13 +825,13 @@ export default function Home() {
       )}
 
       {occStrong && (
-        <div className="transmission-backdrop" onClick={() => setOccStrong(null)}>
+        <div className="transmission-backdrop word-backdrop" onClick={() => setOccStrong(null)}>
           <div className="transmission interlinear tv" role="dialog" aria-modal="true" aria-label="Every verse with this word" onClick={(e) => e.stopPropagation()}>
             <button className="modal-x" aria-label="Close" onClick={() => setOccStrong(null)}><Letter>×</Letter></button>
             <div className="signal-line">Every verse with this word</div>
             <h3>{strongs[occStrong]?.lemma ? <><span dir="auto">{strongs[occStrong].lemma}</span>{strongs[occStrong].translit ? ` (${strongs[occStrong].translit})` : ""} · </> : null}{(occurrences[occStrong] ?? []).length} verses</h3>
             <p className="plain-note">Word no. {occStrong}. {WORD_NUMBER_NOTE}</p>
-            {strongs[occStrong] && <p className="t-text">{strongs[occStrong].definition}</p>}
+            {strongs[occStrong]?.definition && <p className="t-text"><StrongMeaning entry={strongs[occStrong]} /></p>}
             {(() => { const list = occurrences[occStrong] ?? []; const ref = list[occIndex]; return ref ? (
               <div className="occ-channel">
                 <div className="occ-ref-line">{books.find((b) => b.code === ref[0])?.name ?? ref[0]} {ref[1]}:{ref[2]} · verse {occIndex + 1} of {list.length}</div>
