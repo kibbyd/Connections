@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { kindLabel, originalLanguage } from "../lib/labels";
 import Web3D from "./web3d";
 import { type HistoryEntry } from "./history";
@@ -79,9 +79,9 @@ export default function Home() {
   const routeBook = useBookFile<CatalogueRouteBook>("catalogue-routes", bookCode);
   const [cards, setCards] = useState<CardInstance[]>([]);
   const cardCounter = useRef(0);
-  const openCard = (spec: CardSpec) => {
+  const openCard = (spec: CardSpec, anchor?: VerseRef) => {
     const id = ++cardCounter.current;
-    setCards(previous => [...previous, {...spec, id}]);
+    setCards(previous => [...previous, {...spec, id, anchor: anchor ?? ("ref" in spec ? spec.ref : spec.origin)}]);
   };
   const closeCard = (id: number) => setCards(previous => previous.filter(c => c.id !== id));
   // Capture the full source reference and the catalogue membership at open
@@ -89,11 +89,16 @@ export default function Home() {
   const openFromReader = (spec: CardSpec, verse: number) => {
     readingRef.current = { book: bookCode, chapter, verse };
     setStudyMenu(null);
-    openCard(spec);
+    openCard(spec, readingRef.current);
   };
-  const returnToReading = () => {
-    const last = readingRef.current;
+  const returnToReading = (anchor?: VerseRef) => {
+    const last = anchor && anchor.book === bookCode && anchor.chapter === chapter ? anchor : readingRef.current;
     jumpToVerse(last && last.book === bookCode && last.chapter === chapter ? last.verse : verses[0]?.v ?? 1);
+  };
+  const continueReading = (anchor: VerseRef) => {
+    if (anchor.book !== bookCode || anchor.chapter !== chapter) return;
+    const next = verses.find(v => v.v > anchor.verse);
+    if (next) jumpToVerse(next.v); else document.querySelector(".chapter-foot")?.scrollIntoView({block:"start"});
   };
   const openTagCard = (t: TagLike, verse: number) => openTagGroup([t], verse);
   const openTagGroup = (ts: TagLike[], verse: number) => {
@@ -182,7 +187,7 @@ export default function Home() {
     <div className={`console${cards.length ? " with-study-cards" : ""}`}>
       <header className="bar">
         <h1>STRAIGHT TRUTH</h1>
-        <span className="tag">AN UNVEILED STUDY GUIDE · NO TELLING, JUST SHOWING</span>
+        <span className="tag"><span className="tag-part">AN UNVEILED STUDY GUIDE</span><span className="tag-divider"> · </span><span className="tag-part">NO TELLING, JUST SHOWING</span></span>
       </header>
 
       <main className={cards.length ? "reader-with-study" : undefined}>
@@ -218,7 +223,7 @@ export default function Home() {
               const hasHistory = !!history[`${bookCode}.${chapter}.${verse.v}`];
               const canStudy = connectedVerses.has(verse.v) || unanchored.length > 0 || hasWords || hasHistory;
               return (
-                <p key={verse.v} id={`v-${verse.v}`} className={hlVerse === verse.v ? "verse-hl" : undefined}>
+                <Fragment key={verse.v}><p id={`v-${verse.v}`} className={hlVerse === verse.v ? "verse-hl" : undefined}>
                   {canStudy && <>
                     <button type="button" className="verse-study-toggle" aria-label={`Study verse ${verse.v}`} aria-controls={menuId} aria-expanded={menuOpen} onClick={() => setStudyMenu(menuOpen ? null : menuId)}>Study</button>
                     <span className="verse-study-actions" id={menuId} role="group" aria-label={`Study options for verse ${verse.v}`} hidden={!menuOpen}>
@@ -265,13 +270,13 @@ export default function Home() {
                       // own space, tied to the word so a line never splits them.
                       const open = () => openTagGroup(g.ts, verse.v);
                       parts.push(<span key={i} className="marked-word" role="button" tabIndex={0} title={label} aria-label={label} onClick={open}
-                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }}><span className="mw-head"><span className="mw-icons" aria-hidden="true">{[...new Set(g.ts.map((t) => t.kind))].map((k) => <Icon key={k} name={k} />)}</span>{words[0]}</span>{words.slice(1).join("")}</span>);
+                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }}><span className="mw-head"><span className="mw-icons" aria-hidden="true">{[...new Set(g.ts.map((t) => t.kind))].map((k) => <Icon key={k} name={k} />)}</span><span className="mw-first">{words[0]}</span></span><span className="mw-rest">{words.slice(1).join("")}</span></span>);
                       last = g.end;
                     });
                     parts.push(verse.text.slice(last));
                     return parts;
                   })()}</span>
-                </p>
+                </p><div className="study-inline-slot" id={`study-inline-${bookCode}-${chapter}-${verse.v}`} /></Fragment>
               );
             })}
             {verses.length === 0 && (
@@ -288,7 +293,8 @@ export default function Home() {
 
         <StudyCardDeck cards={cards} books={books} history={history}
           goVerse={(r) => goVerse(r.book, r.chapter, r.verse)} openCard={openCard}
-          closeCard={closeCard} open3D={openWeb3d} returnToReading={returnToReading} />
+          closeCard={closeCard} open3D={openWeb3d} returnToReading={returnToReading}
+          continueReading={continueReading} readingBook={bookCode} readingChapter={chapter} chapterReady={verses.length > 0} />
       </main>
 
       {web3d && <Web3D verse={refKey(web3d)} onClose={closeWeb3d} />}

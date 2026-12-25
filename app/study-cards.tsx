@@ -1,9 +1,10 @@
 "use client";
 
-import { createContext, useContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { createContext, useContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { kindLabel, originalLanguage, wordSort, cleanEnglish, cleanOriginal, WORD_NUMBER_NOTE } from "../lib/labels";
 import HistoryList, { type HistoryEntry } from "./history";
-import Icon, { Letter } from "./icons";
+import Icon from "./icons";
 import { catalogueNeighbors, catalogueCardRefs, catalogueRefKey, catalogueRoutesReady, lineageNeighbors, type CatalogueRouteBook, type CatalogueRef } from "../lib/catalogue-routes";
 
 const TYPE_COLOURS: Record<string, string> = { QUOTE: "#f2d492", FULFILMENT: "#b7d7c5", REFERENCE: "#c9cbe8", PERSON: "#e8c9c9", PLACE: "#c9dde8", ALLUSION: "#e8dcc9" };
@@ -79,7 +80,7 @@ function InterlinearStrip({ words, isHit, defs }: { words: InterWord[]; isHit?: 
       {selWord && selDef && (
         <div className="inter-def">
           <StrongMeaning entry={selDef} />
-          {selDef.kjv && <div className="inter-kjv">In the King James Bible: {selDef.kjv}</div>}
+          {selDef.kjv && <div className="inter-kjv">{`In the King James Bible: ${selDef.kjv}`}</div>}
           <div className="inter-kjv">Word no. {selWord.strongs}</div>
         </div>
       )}
@@ -92,8 +93,8 @@ interface WebGroup { id: string; label: string; icon: string; badge: string; col
 
 function revealStudyCard(card: HTMLElement | null | undefined) {
   const list = card?.closest<HTMLElement>(".study-deck-list");
-  if (!card || !list) return;
-  if (getComputedStyle(list).overflowY === "auto") {
+  if (!card) return;
+  if (list && getComputedStyle(list).overflowY === "auto") {
     list.scrollTo({top: list.scrollTop + card.getBoundingClientRect().top - list.getBoundingClientRect().top});
   } else card.scrollIntoView({block:"start"});
 }
@@ -112,7 +113,7 @@ export type CardSpec =
   | { type: "web" | "interlinear" | "history"; ref: VerseRef }
   | { type: "tag"; origin: VerseRef; tags: TagLike[]; refs: Record<string, CatalogueRef[]> }
   | { type: "occurrence"; strong: string; origin: VerseRef; start: VerseRef };
-export type CardInstance = CardSpec & { id: number };
+export type CardInstance = CardSpec & { id: number; anchor: VerseRef };
 type CardContext = {
   books: BookInfo[];
   history: Record<string, HistoryEntry[]>;
@@ -163,11 +164,11 @@ function sameRef(a: VerseRef, b: VerseRef) {
   return refKey(a) === refKey(b);
 }
 
-const ReturnToReading = createContext<() => void>(() => {});
+const ReturnToReading = createContext<{back: () => void; next: () => void}>({back: () => {}, next: () => {}});
 function StudyFrame({title, className = "", children, tools, onClose, scrollKey}: {
   title: string; className?: string; children: ReactNode; tools?: ReactNode; onClose: () => void; scrollKey?: string;
 }) {
-  const returnToReading = useContext(ReturnToReading);
+  const reading = useContext(ReturnToReading);
   const card = useRef<HTMLElement>(null);
   const previousKey = useRef(scrollKey);
   useEffect(() => {
@@ -179,8 +180,9 @@ function StudyFrame({title, className = "", children, tools, onClose, scrollKey}
       <header className="study-card-head">
         <strong className="study-card-title">{title}</strong>
         <div className="study-card-actions">
-          <button type="button" className="study-reading" onClick={returnToReading}>Back to reading</button>
-          <button type="button" className="study-close" aria-label="Close" onClick={onClose}>Close <Letter>×</Letter></button>
+          <button type="button" className="study-reading" onClick={reading.back}>Back to reading</button>
+          <button type="button" className="study-continue" onClick={reading.next}>Continue reading</button>
+          <button type="button" className="study-close" aria-label="Close" onClick={onClose}>Close</button>
         </div>
       </header>
       <div className="study-card-content">
@@ -221,13 +223,13 @@ function WordCard({spec, ctx, onClose}: {spec: Extract<CardSpec,{type:"web"|"int
               </div>
               <div className="inter-card-lines">
                 {w.transliteration && <span><em>{w.transliteration}</em></span>}
-                {w.root && <span>Dictionary form: <span dir="auto">{w.root}</span>{w.rootTransliteration ? ` (${w.rootTransliteration})` : ""}</span>}
+                {w.root && <span className="inter-dictionary">{"Dictionary form: "}<bdi dir="auto">{w.root}</bdi>{w.rootTransliteration ? ` (${w.rootTransliteration})` : ""}</span>}
                 {wordSort(w.pos, w.morphology) && <span>{wordSort(w.pos, w.morphology)}</span>}
               </div>
               {w.strongs && ctx.strongs[w.strongs] && (
                 <div className="inter-definition">
                   <StrongMeaning entry={ctx.strongs[w.strongs]} />
-                  {ctx.strongs[w.strongs].kjv && <div className="inter-kjv">In the King James Bible: {ctx.strongs[w.strongs].kjv}</div>}
+                  {ctx.strongs[w.strongs].kjv && <div className="inter-kjv">{`In the King James Bible: ${ctx.strongs[w.strongs].kjv}`}</div>}
                   <div className="inter-kjv">Word no. {w.strongs} · <button className="strong-link" onClick={() => ctx.openCard({type:"occurrence", strong:w.strongs, origin:ref, start:ref})}>Every verse with this word ({(ctx.occurrences[w.strongs] ?? []).length})</button></div>
                 </div>
               )}
@@ -249,7 +251,7 @@ function HistoryCard({spec, ctx, onClose}: {spec: Extract<CardSpec,{type:"web"|"
       <p className="t-text occ-verse">{text}</p>
       <HistoryList entries={ctx.history[refKey(ref)] ?? []} here={refKey(ref)} refLabel={ctx.refLabel} onGo={ctx.goVerse} />
       <div className="occ-nav">
-        <button className="occ-btn" onClick={() => ctx.goVerse(ref)}>Back to {ctx.refLabel(ref)}</button>
+        <button className="occ-btn" onClick={() => ctx.goVerse(ref)}>{`Back to ${ctx.refLabel(ref)}`}</button>
       </div>
     </StudyFrame>
   );
@@ -322,7 +324,7 @@ function TagCard({spec, ctx, onClose}: {spec: Extract<CardSpec,{type:"tag"}>; ct
       )}
       <div className="occ-nav">
         <button className="occ-btn" disabled={group ? groupIdx === 0 : tagIndex <= 0} onClick={() => group ? stepGroup(-1) : setTagIndex(tagIndex - 1)}><Icon name="prev" /> Previous</button>
-        {!sameRef(ref, spec.origin) && <button className="occ-btn" onClick={() => ctx.goVerse(spec.origin)}>Back to {ctx.refLabel(spec.origin)}</button>}
+        {!sameRef(ref, spec.origin) && <button className="occ-btn" onClick={() => ctx.goVerse(spec.origin)}>{`Back to ${ctx.refLabel(spec.origin)}`}</button>}
         <button className="occ-btn" onClick={() => ctx.goVerse(ref)}>Read this chapter</button>
         <button className="occ-btn" disabled={group ? groupIdx >= spec.tags.length - 1 : tagIndex < 0 || tagIndex >= refs.length - 1} onClick={() => group ? stepGroup(1) : setTagIndex(tagIndex + 1)}>Next <Icon name="next" /></button>
       </div>
@@ -356,7 +358,7 @@ function OccurrenceCard({spec, ctx, onClose}: {spec: Extract<CardSpec,{type:"occ
           {occInter && <InterlinearStrip defs={ctx.strongs} words={occInter} isHit={w => !!w.strongs && normStrong(w.strongs) === normStrong(spec.strong)} />}
           <div className="occ-nav">
             <button className="occ-btn" disabled={index === 0} onClick={() => setOccIndex(index - 1)}><Icon name="prev" /> Previous</button>
-            {!sameRef(ref, spec.origin) && <button className="occ-btn" onClick={() => ctx.goVerse(spec.origin)}>Back to {ctx.refLabel(spec.origin)}</button>}
+            {!sameRef(ref, spec.origin) && <button className="occ-btn" onClick={() => ctx.goVerse(spec.origin)}>{`Back to ${ctx.refLabel(spec.origin)}`}</button>}
             <button className="occ-btn" onClick={() => ctx.goVerse(ref)}>Read this chapter</button>
             <button className="occ-btn" disabled={index >= list.length - 1} onClick={() => setOccIndex(index + 1)}>Next <Icon name="next" /></button>
           </div>
@@ -558,24 +560,70 @@ function WebCard({spec, ctx, onClose}: {spec: Extract<CardSpec,{type:"web"|"inte
   );
 }
 
-export default function StudyCardDeck({cards, books, history, goVerse, openCard, closeCard, open3D, returnToReading}: {
+export default function StudyCardDeck({cards, books, history, goVerse, openCard, closeCard, open3D, returnToReading, continueReading, readingBook, readingChapter, chapterReady}: {
   cards: CardInstance[]; books: BookInfo[]; history: Record<string, HistoryEntry[]>;
-  goVerse: (r: VerseRef) => void; openCard: (spec: CardSpec) => void;
-  closeCard: (id: number) => void; open3D: (r: VerseRef) => void; returnToReading: () => void;
+  goVerse: (r: VerseRef) => void; openCard: (spec: CardSpec, anchor?: VerseRef) => void;
+  closeCard: (id: number) => void; open3D: (r: VerseRef) => void; returnToReading: (anchor: VerseRef) => void;
+  continueReading: (anchor: VerseRef) => void; readingBook: string; readingChapter: number; chapterReady: boolean;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
+  // A stable portal host belongs to a card instance, not to a chapter or
+  // viewport. Move only its host between the verse's inline slot and the
+  // archive/desktop column; the React card and its local state never remount.
+  const hosts = useRef(new Map<number, HTMLDivElement>());
+  for (const spec of cards) {
+    if (!hosts.current.has(spec.id)) {
+      const host = document.createElement("div");
+      host.className = "study-card-host";
+      host.dataset.cardId = String(spec.id);
+      hosts.current.set(spec.id, host);
+    }
+  }
   const latest = cards[cards.length - 1]?.id;
   const lastAdded = useRef<number | undefined>(undefined);
-  const reveal = (index: number) => {
-    const list = listRef.current;
-    const card = list?.children[index] as HTMLElement | undefined;
-    revealStudyCard(card);
-  };
+  const reveal = (index: number) => revealStudyCard(hosts.current.get(cards[index]?.id)?.firstElementChild as HTMLElement | undefined);
+  useLayoutEffect(() => {
+    const media = window.matchMedia("(max-width: 979px)");
+    const relocate = () => {
+      const archive = listRef.current;
+      for (const [id, host] of hosts.current) {
+        if (!cards.some(c => c.id === id)) { host.remove(); hosts.current.delete(id); }
+      }
+      if (!archive) return;
+      for (const spec of cards) {
+        const host = hosts.current.get(spec.id);
+        if (!host) continue;
+        const ref = spec.anchor;
+        const inline = media.matches && ref.book === readingBook && ref.chapter === readingChapter
+          ? document.getElementById(`study-inline-${ref.book}-${ref.chapter}-${ref.verse}`) : null;
+        const target = inline ?? archive;
+        // A new card from the same verse belongs immediately under that verse,
+        // not after a possibly enormous earlier card. Old cards stay mounted
+        // below it. In the archive/desktop column keep the existing order.
+        if (host.parentElement !== target) {
+          if (inline) target.insertBefore(host, target.firstChild);
+          else target.appendChild(host);
+        }
+      }
+    };
+    relocate();
+    if (media.addEventListener) media.addEventListener("change", relocate);
+    else media.addListener(relocate);
+    return () => { if (media.removeEventListener) media.removeEventListener("change", relocate); else media.removeListener(relocate); };
+  }, [cards, readingBook, readingChapter, chapterReady]);
   useEffect(() => {
     if (latest === undefined || latest === lastAdded.current) return;
-    // Opening reveals that card, but navigating/closing never resets others.
     if (lastAdded.current === undefined || latest > lastAdded.current) {
-      requestAnimationFrame(() => reveal(cards.length - 1));
+      const frame = requestAnimationFrame(() => {
+        const card = hosts.current.get(latest)?.firstElementChild as HTMLElement | undefined;
+        if (card?.closest(".study-inline-slot")) {
+          // Opening at the source verse never jumps to a distant chapter end.
+          // Reveal only the adjacent header if it is below the screen.
+          card.querySelector(".study-card-head")?.scrollIntoView({block:"nearest"});
+        } else revealStudyCard(card);
+      });
+      lastAdded.current = latest;
+      return () => cancelAnimationFrame(frame);
     }
     lastAdded.current = latest;
   }, [latest, cards.length]);
@@ -591,8 +639,8 @@ export default function StudyCardDeck({cards, books, history, goVerse, openCard,
     return map;
   }, [defEntries, nameEntries]);
   const occurrences = useMemo(() => ({...(occH ?? {}), ...(occG ?? {})}), [occH, occG]);
-  // All open cards keep their component identity and state, including when
-  // the whole deck is collapsed. Hidden is visibility, never a close action.
+  // All open cards keep component identity and state as their hosts move.
+  // Only an explicit Close action removes an instance.
   if (cards.length === 0) return null;
   const ctx: CardContext = {
     books, history, strongs: strongs ?? {}, occurrences, entryStrongs,
@@ -604,27 +652,28 @@ export default function StudyCardDeck({cards, books, history, goVerse, openCard,
     : spec.type === "occurrence" ? `Every verse with ${ctx.strongs[spec.strong]?.translit ?? spec.strong}`
     : `${spec.type === "interlinear" ? "Original words" : spec.type === "web" ? "Connections" : "History"} – ${ctx.refLabel(spec.ref)}`;
   return (
-    <ReturnToReading.Provider value={returnToReading}>
+    <>
     <aside className="study-deck" id="study-cards" aria-label="Open study cards" data-multiple={cards.length > 1 ? "true" : "false"}>
       <div className="study-deck-head">
         <span>Study cards ({cards.length})</span>
-        {cards.length > 1 && <select aria-label="Go to open card" className="study-card-picker" value="" onChange={e => {if(e.target.value !== "") reveal(Number(e.target.value));}}>
+        <select aria-label="Go to open card" className="study-card-picker" value="" onChange={e => {if(e.target.value !== "") reveal(Number(e.target.value));}}>
           <option value="">Go to card</option>
           {cards.map((spec,i) => <option key={spec.id} value={i}>{label(spec)}</option>)}
-        </select>}
+        </select>
       </div>
-      <div className="study-deck-list" ref={listRef}>
-        {cards.map(spec => {
-          const onClose = () => closeCard(spec.id);
-          return spec.type === "web" ? <WebCard key={spec.id} spec={spec} ctx={ctx} onClose={onClose} />
-            : spec.type === "interlinear" ? <WordCard key={spec.id} spec={spec} ctx={ctx} onClose={onClose} />
-            : spec.type === "history" ? <HistoryCard key={spec.id} spec={spec} ctx={ctx} onClose={onClose} />
-            : spec.type === "tag" ? <TagCard key={spec.id} spec={spec} ctx={ctx} onClose={onClose} />
-            : spec.type === "occurrence" ? <OccurrenceCard key={spec.id} spec={spec} ctx={ctx} onClose={onClose} />
-            : null;
-        })}
-      </div>
+      <div className="study-deck-list" ref={listRef} />
     </aside>
-    </ReturnToReading.Provider>
+    {cards.map(spec => {
+      const onClose = () => closeCard(spec.id);
+      const cardCtx = {...ctx, openCard: (nested: CardSpec) => openCard(nested, spec.anchor)};
+      const child = spec.type === "web" ? <WebCard spec={spec} ctx={cardCtx} onClose={onClose} />
+        : spec.type === "interlinear" ? <WordCard spec={spec} ctx={cardCtx} onClose={onClose} />
+        : spec.type === "history" ? <HistoryCard spec={spec} ctx={cardCtx} onClose={onClose} />
+        : spec.type === "tag" ? <TagCard spec={spec} ctx={cardCtx} onClose={onClose} />
+        : spec.type === "occurrence" ? <OccurrenceCard spec={spec} ctx={cardCtx} onClose={onClose} />
+        : null;
+      return createPortal(<ReturnToReading.Provider value={{back: () => returnToReading(spec.anchor), next: () => continueReading(spec.anchor)}}>{child}</ReturnToReading.Provider>, hosts.current.get(spec.id)!, String(spec.id));
+    })}
+    </>
   );
 }
