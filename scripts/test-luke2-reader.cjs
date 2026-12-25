@@ -9,13 +9,13 @@ const fs=require('node:fs');const assert=require('node:assert/strict');const {ch
  const exact=JSON.parse(fs.readFileSync('public/data/bsb/LUK.json')).chapters['2'];
  const content=await p.locator('.verse-copy').allTextContents();assert.deepEqual(content,exact.map(x=>x.text));
  const annotations=await p.locator('#v-5 .marked-word, #v-25 .marked-word, #v-26 .marked-word, #v-27 .marked-word').evaluateAll(es=>es.map(e=>{
- const h=e.querySelector('.mw-head'), t=[...h.childNodes].find(n=>n.nodeType===3&&n.textContent.length)||h.querySelector('.mw-first');let r=document.createRange();r.selectNodeContents(t);const rr=r.getBoundingClientRect();
+ const h=e.querySelector('.mw-head'), t=[...h.childNodes].find(n=>n.nodeType===3&&n.textContent.length)||h.querySelector('.mw-text');let r=document.createRange();r.selectNodeContents(t);const rr=r.getBoundingClientRect();
  return {verse:e.closest('p').id,text:e.textContent,aria:e.getAttribute('aria-label'),wordWidth:rr.width,wordHeight:rr.height,display:getComputedStyle(e).display,visible:getComputedStyle(e).visibility};}));
  assert.ok(annotations.every(a=>a.wordWidth>0&&a.wordHeight>0&&a.visible==='visible'));
  assert.equal(annotations.filter(x=>x.text==='Holy').length,2);assert.equal(annotations.filter(x=>x.text==='Spirit').length,3);
  await p.getByLabel('Verse',{exact:true}).selectOption('25');await p.screenshot({path:out+'/'+label+'-540-holy-spirit.png'});
  await p.getByLabel('Verse',{exact:true}).selectOption('5');await p.screenshot({path:out+'/'+label+'-540-verse5.png'});
- const space=await p.locator('#v-5 .marked-word').filter({hasText:'pledged to him in marriage'}).evaluate(e=>{const f=e.querySelector('.mw-first').firstChild,t=e.querySelector('.mw-rest').firstChild;const a=document.createRange(),b=document.createRange(),c=document.createRange();a.setStart(f,f.length-1);a.setEnd(f,f.length);b.setStart(t,0);b.setEnd(t,1);c.setStart(t,1);c.setEnd(t,2);return{source:e.textContent,space:t.data[0],spaceWidth:b.getBoundingClientRect().width,inkGap:c.getBoundingClientRect().left-a.getBoundingClientRect().right,wrap:a.getBoundingClientRect().top!==c.getBoundingClientRect().top}});assert.equal(space.source,'pledged to him in marriage');assert.equal(space.space,' ');assert.ok(space.wrap||space.spaceWidth>=1&&space.inkGap>=1);
+ const space=await p.locator('#v-5 .marked-word').filter({hasText:'pledged to him in marriage'}).evaluate(e=>{const t=e.querySelector('.mw-text').firstChild;const i=t.data.indexOf(' ');const a=document.createRange(),b=document.createRange(),c=document.createRange();a.setStart(t,i-1);a.setEnd(t,i);b.setStart(t,i);b.setEnd(t,i+1);c.setStart(t,i+1);c.setEnd(t,i+2);return{source:e.textContent,space:t.data[i],spaceWidth:b.getBoundingClientRect().width,inkGap:c.getBoundingClientRect().left-a.getBoundingClientRect().right,wrap:a.getBoundingClientRect().top!==c.getBoundingClientRect().top}});assert.equal(space.source,'pledged to him in marriage');assert.equal(space.space,' ');assert.ok(space.wrap||space.spaceWidth>=1&&space.inkGap>=1);
  const start=await p.evaluate(()=>({y:scrollY,verse:document.querySelector('#v-5').getBoundingClientRect().top}));
  await p.getByRole('button',{name:'Study verse 5',exact:true}).click();await p.getByRole('button',{name:'Greek, word by word, verse 5',exact:true}).click();await p.getByRole('dialog',{name:'Word by word, Luke 2:5',exact:true}).locator('.inter-card').first().waitFor();await p.waitForTimeout(350);
  const opened=await p.evaluate(()=>({y:scrollY,verse:document.querySelector('#v-5').getBoundingClientRect().top,card:document.querySelector('.study-card').getBoundingClientRect().top,heading:document.querySelector('.study-card-head').getBoundingClientRect().top,chapterHeight:document.querySelector('.reader').getBoundingClientRect().height}));
@@ -29,6 +29,7 @@ const fs=require('node:fs');const assert=require('node:assert/strict');const {ch
  await p.screenshot({path:out+'/'+label+'-540-fields.png'});
  const dict=await wordCard.locator('.inter-dictionary').first().textContent();assert.match(dict,/^Dictionary form: \S/);
  assert.ok(fields.some(f=>f.startsWith('In the King James Bible: ')));
+ const wordNo=wordCard.locator('.inter-kjv').filter({hasText:/^Word no\./}).first();assert.match(await wordNo.evaluate(e=>e.firstChild.textContent),/^Word no\. [GH]\d+ · /);
  await p.getByLabel('Verse',{exact:true}).selectOption('2');
  const historyStart=await p.evaluate(()=>scrollY);
  await p.getByRole('button',{name:'Study verse 2',exact:true}).click();await p.getByRole('button',{name:'History for verse 2',exact:true}).click();

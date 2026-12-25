@@ -264,13 +264,13 @@ export default function Home() {
                       parts.push(verse.text.slice(last, g.at));
                       const label = g.ts.map((t) => `${kindLabel(t.kind, t.detail)}: ${t.name}`).join(" · ");
                       // The icon and the first word stay on one line.
-                      const words = verse.text.slice(g.at, g.end).split(/(?= )/);
+                      const phrase = verse.text.slice(g.at, g.end);
                       // Text that can be tapped, not a button box: it wraps with the
                       // sentence and keeps its comma. The icon comes first, in its
                       // own space, tied to the word so a line never splits them.
                       const open = () => openTagGroup(g.ts, verse.v);
                       parts.push(<span key={i} className="marked-word" role="button" tabIndex={0} title={label} aria-label={label} onClick={open}
-                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }}><span className="mw-head"><span className="mw-icons" aria-hidden="true">{[...new Set(g.ts.map((t) => t.kind))].map((k) => <Icon key={k} name={k} />)}</span><span className="mw-first">{words[0]}</span></span><span className="mw-rest">{words.slice(1).join("")}</span></span>);
+                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }}><span className="mw-head"><span className="mw-icons" aria-hidden="true">{[...new Set(g.ts.map((t) => t.kind))].map((k) => <Icon key={k} name={k} />)}</span><span className="mw-text">{phrase}</span></span></span>);
                       last = g.end;
                     });
                     parts.push(verse.text.slice(last));

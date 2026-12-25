@@ -81,7 +81,7 @@ function InterlinearStrip({ words, isHit, defs }: { words: InterWord[]; isHit?: 
         <div className="inter-def">
           <StrongMeaning entry={selDef} />
           {selDef.kjv && <div className="inter-kjv">{`In the King James Bible: ${selDef.kjv}`}</div>}
-          <div className="inter-kjv">Word no. {selWord.strongs}</div>
+          <div className="inter-kjv">{`Word no. ${selWord.strongs}`}</div>
         </div>
       )}
     </>
@@ -230,7 +230,7 @@ function WordCard({spec, ctx, onClose}: {spec: Extract<CardSpec,{type:"web"|"int
                 <div className="inter-definition">
                   <StrongMeaning entry={ctx.strongs[w.strongs]} />
                   {ctx.strongs[w.strongs].kjv && <div className="inter-kjv">{`In the King James Bible: ${ctx.strongs[w.strongs].kjv}`}</div>}
-                  <div className="inter-kjv">Word no. {w.strongs} · <button className="strong-link" onClick={() => ctx.openCard({type:"occurrence", strong:w.strongs, origin:ref, start:ref})}>Every verse with this word ({(ctx.occurrences[w.strongs] ?? []).length})</button></div>
+                  <div className="inter-kjv">{`Word no. ${w.strongs} · `}<button className="strong-link" onClick={() => ctx.openCard({type:"occurrence", strong:w.strongs, origin:ref, start:ref})}>Every verse with this word ({(ctx.occurrences[w.strongs] ?? []).length})</button></div>
                 </div>
               )}
             </div>
@@ -349,7 +349,7 @@ function OccurrenceCard({spec, ctx, onClose}: {spec: Extract<CardSpec,{type:"occ
     <StudyFrame title="Every verse with this word" className="transmission interlinear tv" onClose={onClose}>
       <div className="signal-line">Every verse with this word</div>
       <h3>{entry?.lemma ? <><span dir="auto">{entry.lemma}</span>{entry.translit ? ` (${entry.translit})` : ""} · </> : null}{list.length} verses</h3>
-      <p className="plain-note">Word no. {spec.strong}. {WORD_NUMBER_NOTE}</p>
+      <p className="plain-note">{`Word no. ${spec.strong}. ${WORD_NUMBER_NOTE}`}</p>
       {entry?.definition && <p className="t-text"><StrongMeaning entry={entry} /></p>}
       {ref && <>
         <div className="occ-channel">

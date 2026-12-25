@@ -88,7 +88,7 @@ const sizes=[[1366,768],[1097,800],[768,1024],[540,900],[390,844],[320,568],[844
   assert.equal(await archived.evaluate(e=>e.parentElement.className),'study-deck-list');
   const expected=JSON.parse(fs.readFileSync('public/data/bsb/LUK.json')).chapters['2'];
   const texts=await page.locator('.verse-copy').allTextContents();assert.deepEqual(texts,expected.map(x=>x.text));
-  const gaps=await page.locator('.verse-copy .mw-head').evaluateAll(es=>es.map(e=>{const last=e.querySelector('.mw-icons svg:last-child'),node=e.querySelector('.mw-first')?.firstChild;if(!last||!node)return null;const rg=document.createRange();rg.setStart(node,0);rg.setEnd(node,1);let r=rg.getBoundingClientRect(),i=last.getBoundingClientRect();return {text:node.textContent,gap:r.left-i.right}}).filter(Boolean));
+  const gaps=await page.locator('.verse-copy .mw-head').evaluateAll(es=>es.map(e=>{const last=e.querySelector('.mw-icons svg:last-child'),node=e.querySelector('.mw-text')?.firstChild;if(!last||!node)return null;const rg=document.createRange();rg.setStart(node,0);rg.setEnd(node,1);let r=rg.getBoundingClientRect(),i=last.getBoundingClientRect();return {text:node.textContent,gap:r.left-i.right}}).filter(Boolean));
   const minIconGap=Math.min(...gaps.map(x=>x.gap));assert.ok(minIconGap>=5,'visible icon-to-word gap');
   if(width===768||width===390||width===1097){await page.getByLabel('Verse',{exact:true}).selectOption('4');await page.screenshot({path:out+'/candidate-'+width+'-reader.png'});await page.getByRole('button',{name:'Study verse 4',exact:true}).click();await page.screenshot({path:out+'/candidate-'+width+'-options.png'});}
   await page.getByLabel('Book',{exact:true}).selectOption('GEN');
