@@ -2371,14 +2371,10 @@
     ],
     "history_records": [
       {
-        "text": "The Greek 'horkos' (ὅρκος) means an oath or solemn affirmation. Jewish tradition developed elaborate rules about binding vs. non-binding oaths.",
+        "text": "The Greek 'horkos' (ὅρκος) means an oath or solemn affirmation.",
         "sources": [
           {
             "strongs": "Strong's G3727"
-          },
-          {
-            "id": "mishnah-nedarim",
-            "label": "Mishnah, Nedarim"
           }
         ]
       }

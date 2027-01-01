@@ -326,6 +326,9 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 46rem); justify-
 .hist-title { margin: .2rem 0 .5rem; font-size: 1.2rem; line-height: 1.4; }
 .hist-entry p { margin: .5rem 0; font-size: 1.1rem; line-height: 1.6; }
 .hist-entry p.hist-ref { font-size: 1rem; line-height: 1.5; opacity: .8; margin-top: .2rem; }
+.hist-source summary.hist-ref { font-size: 1rem; line-height: 1.5; opacity: .8; margin: .2rem 0 .5rem; cursor: pointer; text-decoration: underline; }
+.hist-source summary.hist-ref:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.hist-source .hist-source-text { white-space: pre-wrap; }
 .hist-record + .hist-record { border-top: 1px solid rgba(0, 0, 0, .12); padding-top: .4rem; }
 .hist-also { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: .8rem; font-size: 1rem; }
 .web-history { background: #f5eddc; color: #1a1712; border-radius: 10px; padding: .2rem 1rem; }

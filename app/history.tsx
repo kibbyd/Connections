@@ -8,7 +8,7 @@ export interface HistoryEntry {
   verses: [string, number, number][];
   // What the Bible text itself says or leaves unsaid at this point.
   bible?: string;
-  records: { text: string; ref: string }[];
+  records: { text: string; ref: string; source?: { text: string; edition: string } }[];
   // A find goes in only with all four: where it is now, who found it, when,
   // and where that is published.
   find?: { held: string; by: string; when: string; published: string };
@@ -35,7 +35,13 @@ export default function HistoryList({ entries, here, refLabel, onGo }: { entries
             {e.records.map((r, i) => (
               <div key={i} className="hist-record">
                 <p>{r.text}</p>
-                <p className="hist-ref">{r.ref}</p>
+                {r.source ? (
+                  <details className="hist-source">
+                    <summary className="hist-ref">{r.ref}</summary>
+                    <p className="hist-source-text">{r.source.text}</p>
+                    <p className="hist-ref">{r.source.edition}</p>
+                  </details>
+                ) : <p className="hist-ref">{r.ref}</p>}
               </div>
             ))}
             {e.find && (
